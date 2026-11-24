@@ -1,0 +1,129 @@
+<p-toast position="top-right" />
+
+<section class="admin-page">
+  <app-admin-page-header
+    [title]="'ADMIN.COSMETICS.TITLE' | translate"
+    [subtitle]="'ADMIN.COSMETICS.SUBTITLE' | translate"
+    [breadcrumbs]="breadcrumbs"
+  />
+
+  @if (error()) {
+    <app-admin-error-alert [message]="error()!" />
+  }
+
+  <app-admin-section-card [title]="'ADMIN.COSMETICS.LIST' | translate" [description]="'ADMIN.COSMETICS.LIST_HELP' | translate">
+    <div class="admin-actions">
+      <p-button *hamboxHasPermission="permissions.Stars.ManageRules" icon="pi pi-plus" [label]="'ADMIN.COSMETICS.ADD' | translate" (onClick)="openCreate()" />
+    </div>
+
+    @if (!loading() && items().length === 0) {
+      <app-admin-empty-state icon="pi pi-id-card" [title]="'ADMIN.COSMETICS.EMPTY_TITLE' | translate" [description]="'ADMIN.COSMETICS.EMPTY_DESCRIPTION' | translate" />
+    } @else {
+      <p-table [value]="[...items()]" [loading]="loading()" dataKey="id" responsiveLayout="scroll">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>{{ 'ADMIN.COSMETICS.NAME' | translate }}</th>
+            <th>{{ 'ADMIN.COSMETICS.KIND_LABEL' | translate }}</th>
+            <th>{{ 'ADMIN.COSMETICS.UNLOCK_LABEL' | translate }}</th>
+            <th>{{ 'ADMIN.COSMETICS.STATUS' | translate }}</th>
+            <th></th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-c>
+          <tr>
+            <td>{{ c.nameEn }} <small>({{ c.key }})</small></td>
+            <td>{{ 'ADMIN.COSMETICS.KIND.' + c.kind | translate }}</td>
+            <td>
+              {{ 'ADMIN.COSMETICS.UNLOCK.' + c.unlock | translate }}
+              @if (c.unlock === 'Stars') { <small>({{ c.starsPrice }} ★)</small> }
+              @if (c.unlock === 'Rank') { <small>({{ c.unlockRankKey }})</small> }
+            </td>
+            <td><app-admin-status-badge [label]="(c.isActive ? 'ADMIN.REWARDS.ACTIVE' : 'ADMIN.REWARDS.INACTIVE') | translate" [tone]="c.isActive ? 'success' : 'neutral'" /></td>
+            <td class="admin-row-actions">
+              <ng-container *hamboxHasPermission="permissions.Stars.ManageRules">
+                <p-button [text]="true" size="small" icon="pi pi-pencil" [attr.aria-label]="'ADMIN.COSMETICS.EDIT' | translate" (onClick)="openEdit(c)" />
+                <p-button [text]="true" size="small" severity="danger" icon="pi pi-trash" [attr.aria-label]="'ADMIN.COSMETICS.DELETE' | translate" (onClick)="deleting.set(c)" />
+              </ng-container>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    }
+  </app-admin-section-card>
+</section>
+
+<p-dialog
+  [visible]="editorOpen()"
+  (visibleChange)="editorOpen.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '34rem', maxWidth: '95vw' }"
+  [header]="(editingId() ? 'ADMIN.COSMETICS.EDIT' : 'ADMIN.COSMETICS.ADD') | translate"
+>
+  <form class="admin-form" (ngSubmit)="save()">
+    <label class="admin-field">
+      <span>{{ 'ADMIN.COSMETICS.KIND_LABEL' | translate }}</span>
+      <p-select name="kind" appendTo="body" [options]="kinds" optionValue="value" [ngModel]="draft().kind" (ngModelChange)="patch({ kind: $event })">
+        <ng-template let-item pTemplate="selectedItem">{{ item.label | translate }}</ng-template>
+        <ng-template let-item pTemplate="item">{{ item.label | translate }}</ng-template>
+      </p-select>
+    </label>
+    <label class="admin-field">
+      <span>{{ 'ADMIN.COSMETICS.KEY' | translate }}</span>
+      <input pInputText name="key" maxlength="60" [ngModel]="draft().key" (ngModelChange)="patch({ key: $event })" />
+    </label>
+    <label class="admin-field">
+      <span>{{ 'ADMIN.COSMETICS.NAME_EN' | translate }}</span>
+      <input pInputText name="nameEn" maxlength="100" [ngModel]="draft().nameEn" (ngModelChange)="patch({ nameEn: $event })" />
+    </label>
+    <label class="admin-field">
+      <span>{{ 'ADMIN.COSMETICS.NAME_AR' | translate }}</span>
+      <input pInputText name="nameAr" maxlength="100" dir="rtl" [ngModel]="draft().nameAr" (ngModelChange)="patch({ nameAr: $event })" />
+    </label>
+    <label class="admin-field">
+      <span>{{ 'ADMIN.COSMETICS.IMAGE' | translate }}</span>
+      <input pInputText name="imageUrl" maxlength="500" [ngModel]="draft().imageUrl" (ngModelChange)="patch({ imageUrl: $event || null })" />
+    </label>
+    <label class="admin-field">
+      <span>{{ 'ADMIN.COSMETICS.ACCENT' | translate }}</span>
+      <input pInputText name="accent" maxlength="20" placeholder="#7c5cff" [ngModel]="draft().accentColor" (ngModelChange)="patch({ accentColor: $event || null })" />
+    </label>
+    <label class="admin-field">
+      <span>{{ 'ADMIN.COSMETICS.UNLOCK_LABEL' | translate }}</span>
+      <p-select name="unlock" appendTo="body" [options]="unlocks" optionValue="value" [ngModel]="draft().unlock" (ngModelChange)="patch({ unlock: $event })">
+        <ng-template let-item pTemplate="selectedItem">{{ item.label | translate }}</ng-template>
+        <ng-template let-item pTemplate="item">{{ item.label | translate }}</ng-template>
+      </p-select>
+    </label>
+    @if (draft().unlock === 'Rank') {
+      <label class="admin-field">
+        <span>{{ 'ADMIN.COSMETICS.RANK' | translate }}</span>
+        <p-select name="rank" appendTo="body" [options]="[...ranks()]" optionLabel="nameEn" optionValue="key" [ngModel]="draft().unlockRankKey" (ngModelChange)="patch({ unlockRankKey: $event })" />
+      </label>
+    }
+    @if (draft().unlock === 'Stars') {
+      <label class="admin-field">
+        <span>{{ 'ADMIN.COSMETICS.PRICE' | translate }}</span>
+        <p-inputNumber name="price" [min]="1" [ngModel]="draft().starsPrice" (ngModelChange)="patch({ starsPrice: $event })" />
+      </label>
+    }
+    <label class="admin-field">
+      <p-checkbox name="active" [binary]="true" [ngModel]="draft().isActive" (ngModelChange)="patch({ isActive: $event })" />
+      <span>{{ 'ADMIN.REWARDS.ACTIVE' | translate }}</span>
+    </label>
+
+    <div class="admin-actions">
+      <p-button type="button" [text]="true" [label]="'ADMIN.CONFIRM.CANCEL' | translate" (onClick)="editorOpen.set(false)" />
+      <p-button type="submit" [label]="'ADMIN.COSMETICS.SAVE' | translate" [disabled]="!canSave()" [loading]="saving()" />
+    </div>
+  </form>
+</p-dialog>
+
+<app-admin-confirm-dialog
+  [visible]="deleting() !== null"
+  [title]="'ADMIN.COSMETICS.DELETE' | translate"
+  [message]="'ADMIN.COSMETICS.DELETE_CONFIRM' | translate"
+  [destructive]="true"
+  (visibleChange)="!$event && deleting.set(null)"
+  (confirmed)="confirmDelete()"
+/>

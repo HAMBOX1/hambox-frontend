@@ -11,7 +11,7 @@ export type ThemeBaseMode = 'Dark' | 'Light';
  * assignments (see THEME_ASSIGNMENT_TYPE_OPTIONS). The real campaign mechanism is
  * features/admin/campaigns.
  */
-export type ThemeAssignmentType = 'Store' | 'Membership' | 'Campaign' | 'Region' | 'Tenant';
+export type ThemeAssignmentType = 'Store' | 'Membership' | 'Rank' | 'Campaign' | 'Region' | 'Tenant';
 
 export interface ThemeListItemDto {
   readonly id: string;
@@ -207,6 +207,15 @@ export const THEME_BASE_MODE_OPTIONS = [
 export const THEME_ASSIGNMENT_TYPE_OPTIONS = [
   { label: 'Store', value: 'Store' },
   { label: 'Membership', value: 'Membership' },
+  { label: 'Loyalty rank', value: 'Rank' },
+] as const;
+
+export const THEME_RANK_TARGET_OPTIONS = [
+  { label: 'Bronze', value: 'bronze' },
+  { label: 'Silver', value: 'silver' },
+  { label: 'Gold', value: 'gold' },
+  { label: 'Platinum', value: 'platinum' },
+  { label: 'Diamond', value: 'diamond' },
 ] as const;
 
 export function latestThemeVersion(detail: ThemeDetailDto | null): ThemeVersionDto | null {

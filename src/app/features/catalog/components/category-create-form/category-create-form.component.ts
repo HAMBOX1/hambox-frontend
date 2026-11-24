@@ -118,6 +118,7 @@ export class CategoryCreateFormComponent {
     categoryType: this.fb.nonNullable.control<'root' | 'child'>('root'),
     parentId: this.fb.control<string | null>(null),
     isActive: [true],
+    isDraft: [false],
     descriptionHtml: [''],
     iconUrl: this.fb.control<string | null>(null),
     newParent: this.fb.nonNullable.group({
@@ -152,6 +153,7 @@ export class CategoryCreateFormComponent {
           categoryType: parentId ? 'child' : 'root',
           parentId,
           isActive: editing ? category.isActive : true,
+          isDraft: editing ? (category.isDraft ?? false) : false,
           descriptionHtml: editing ? (category.descriptionHtml ?? '') : '',
           iconUrl: editing ? (category.iconUrl ?? null) : null,
           newParent: { nameEn: '', nameAr: '', slug: '' },
@@ -463,6 +465,7 @@ export class CategoryCreateFormComponent {
         nameAr: value.nameAr,
         slug: value.slug,
         isActive: value.isActive,
+        isDraft: value.isDraft,
         parentId: value.parentId,
         descriptionHtml: value.descriptionHtml.trim() || null,
         iconUrl: value.iconUrl || null,

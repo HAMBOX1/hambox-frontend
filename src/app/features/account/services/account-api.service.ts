@@ -22,6 +22,7 @@ import {
   CommunicationPreferencesApiDto,
   NotificationQuery,
   PointsHistoryQuery,
+  LoyaltyStatusApiDto,
   PointsSummaryApiDto,
   PointsTransactionApiDto,
   ReferralDashboardApiDto,
@@ -193,6 +194,15 @@ export class AccountApiService {
 
   getPointsSummary(): Observable<PointsSummaryApiDto> {
     return this.api.get<PointsSummaryApiDto>(ACCOUNT_API.points);
+  }
+
+  /** Links old-archive records that match the customer's verified e-mail (a no-op when there are none). */
+  claimArchive(): Observable<{ linked: number; starsCredited: number }> {
+    return this.api.post<{ linked: number; starsCredited: number }>(ACCOUNT_API.archiveClaim, {});
+  }
+
+  getLoyalty(): Observable<LoyaltyStatusApiDto> {
+    return this.api.get<LoyaltyStatusApiDto>(ACCOUNT_API.loyalty);
   }
 
   getPointsHistory(query: PointsHistoryQuery = {}): Observable<PagedResult<PointsTransactionApiDto>> {

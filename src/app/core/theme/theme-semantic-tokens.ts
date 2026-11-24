@@ -22,6 +22,9 @@ export const THEME_SEMANTIC_TOKENS = {
   Navbar: 'navbar',
   Sidebar: 'sidebar',
   Footer: 'footer',
+  HeroHeight: 'heroHeight',
+  SectionGap: 'sectionGap',
+  GridGap: 'gridGap',
 } as const;
 
 export type ThemeSemanticTokenKey =
@@ -60,6 +63,9 @@ export const THEME_TOKEN_CSS_VAR_MAP: Readonly<Record<ThemeSemanticTokenKey, str
   [THEME_SEMANTIC_TOKENS.Navbar]: '--theme-nav-bg',
   [THEME_SEMANTIC_TOKENS.Sidebar]: '--theme-sidebar',
   [THEME_SEMANTIC_TOKENS.Footer]: '--theme-footer-card',
+  [THEME_SEMANTIC_TOKENS.HeroHeight]: '--sf-hero-height',
+  [THEME_SEMANTIC_TOKENS.SectionGap]: '--sf-section-gap',
+  [THEME_SEMANTIC_TOKENS.GridGap]: '--sf-grid-gap',
 };
 
 export interface ThemeTokenSection {

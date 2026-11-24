@@ -1,0 +1,104 @@
+<p-toast position="top-right" />
+
+<section class="admin-page">
+  <app-admin-page-header
+    [title]="'ADMIN.MEMBERSHIP_CODES.TITLE' | translate"
+    [subtitle]="'ADMIN.MEMBERSHIP_CODES.SUBTITLE' | translate"
+    [breadcrumbs]="breadcrumbs"
+  />
+
+  @if (error()) {
+    <app-admin-error-alert [message]="error()!" />
+  }
+
+  <app-admin-section-card>
+    <div class="admin-actions">
+      <p-button *hamboxHasPermission="permissions.Memberships.Assign" icon="pi pi-plus" [label]="'ADMIN.MEMBERSHIP_CODES.ADD' | translate" (onClick)="openCreate()" />
+    </div>
+
+    @if (!loading() && codes().length === 0) {
+      <app-admin-empty-state icon="pi pi-ticket" [title]="'ADMIN.MEMBERSHIP_CODES.EMPTY_TITLE' | translate" [description]="'ADMIN.MEMBERSHIP_CODES.EMPTY_DESCRIPTION' | translate" />
+    } @else {
+      <p-table [value]="[...codes()]" [loading]="loading()" dataKey="id" responsiveLayout="scroll">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>{{ 'ADMIN.MEMBERSHIP_CODES.CODE' | translate }}</th>
+            <th>{{ 'ADMIN.MEMBERSHIP_CODES.KIND_LABEL' | translate }}</th>
+            <th>{{ 'ADMIN.MEMBERSHIP_CODES.PLAN' | translate }}</th>
+            <th>{{ 'ADMIN.MEMBERSHIP_CODES.USED' | translate }}</th>
+            <th>{{ 'ADMIN.MEMBERSHIP_CODES.EXPIRES' | translate }}</th>
+            <th>{{ 'ADMIN.MEMBERSHIP_CODES.STATUS' | translate }}</th>
+            <th></th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-c>
+          <tr>
+            <td><code>{{ c.code }}</code></td>
+            <td>{{ 'ADMIN.MEMBERSHIP_CODES.KIND.' + c.kind | translate }}@if (c.grantDays) { ({{ c.grantDays }}d) }</td>
+            <td>{{ c.planName }}</td>
+            <td>{{ c.redeemedCount }} / {{ c.maxRedemptions }}</td>
+            <td>{{ c.expiresOnUtc ? (c.expiresOnUtc | hamboxDate) : '—' }}</td>
+            <td><app-admin-status-badge [label]="(c.isActive ? 'ADMIN.MEMBERSHIP_CODES.ACTIVE' : 'ADMIN.MEMBERSHIP_CODES.INACTIVE') | translate" [tone]="c.isActive ? 'success' : 'neutral'" /></td>
+            <td>
+              <p-button
+                *hamboxHasPermission="permissions.Memberships.Assign"
+                [text]="true"
+                size="small"
+                [label]="(c.isActive ? 'ADMIN.MEMBERSHIP_CODES.DISABLE' : 'ADMIN.MEMBERSHIP_CODES.ENABLE') | translate"
+                (onClick)="toggle(c)"
+              />
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    }
+  </app-admin-section-card>
+</section>
+
+<p-dialog
+  [visible]="dialogOpen()"
+  (visibleChange)="dialogOpen.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '32rem', maxWidth: '95vw' }"
+  [header]="'ADMIN.MEMBERSHIP_CODES.ADD' | translate"
+>
+  <form class="admin-form" (ngSubmit)="create()">
+    <label class="admin-field">
+      <span>{{ 'ADMIN.MEMBERSHIP_CODES.KIND_LABEL' | translate }}</span>
+      <p-select name="kind" appendTo="body" [options]="kinds" optionValue="value" [ngModel]="draft().kind" (ngModelChange)="patch({ kind: $event })">
+        <ng-template let-item pTemplate="selectedItem">{{ item.label | translate }}</ng-template>
+        <ng-template let-item pTemplate="item">{{ item.label | translate }}</ng-template>
+      </p-select>
+    </label>
+    <label class="admin-field">
+      <span>{{ 'ADMIN.MEMBERSHIP_CODES.PLAN' | translate }}</span>
+      <p-select name="plan" appendTo="body" [options]="[...plans()]" optionLabel="name" optionValue="id" [ngModel]="draft().planId" (ngModelChange)="patch({ planId: $event })" />
+    </label>
+    <label class="admin-field">
+      <span>{{ 'ADMIN.MEMBERSHIP_CODES.CODE' | translate }}</span>
+      <input pInputText name="code" maxlength="64" [ngModel]="draft().code" (ngModelChange)="patch({ code: $event })" [placeholder]="'ADMIN.MEMBERSHIP_CODES.CODE_HELP' | translate" />
+    </label>
+    <label class="admin-field">
+      <span>{{ 'ADMIN.MEMBERSHIP_CODES.GRANT_DAYS' | translate }}</span>
+      <p-inputNumber name="grantDays" [min]="1" [max]="3650" [ngModel]="draft().grantDays" (ngModelChange)="patch({ grantDays: $event })" />
+      <small>{{ 'ADMIN.MEMBERSHIP_CODES.GRANT_DAYS_HELP' | translate }}</small>
+    </label>
+    <label class="admin-field">
+      <span>{{ 'ADMIN.MEMBERSHIP_CODES.MAX' | translate }}</span>
+      <p-inputNumber name="max" [min]="1" [ngModel]="draft().maxRedemptions" (ngModelChange)="patch({ maxRedemptions: $event ?? 1 })" />
+    </label>
+    <label class="admin-field">
+      <span>{{ 'ADMIN.MEMBERSHIP_CODES.EXPIRES' | translate }}</span>
+      <input pInputText type="datetime-local" name="expires" [ngModel]="draft().expiresOnUtc" (ngModelChange)="patch({ expiresOnUtc: $event || null })" />
+    </label>
+    <label class="admin-field">
+      <span>{{ 'ADMIN.MEMBERSHIP_CODES.NOTE' | translate }}</span>
+      <input pInputText name="note" maxlength="500" [ngModel]="draft().note" (ngModelChange)="patch({ note: $event })" />
+    </label>
+    <div class="admin-actions">
+      <p-button type="button" [text]="true" [label]="'ADMIN.CONFIRM.CANCEL' | translate" (onClick)="dialogOpen.set(false)" />
+      <p-button type="submit" [label]="'ADMIN.MEMBERSHIP_CODES.CREATE' | translate" [disabled]="!canSave()" [loading]="saving()" />
+    </div>
+  </form>
+</p-dialog>

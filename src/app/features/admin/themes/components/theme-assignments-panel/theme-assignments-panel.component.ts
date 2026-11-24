@@ -25,6 +25,7 @@ import { MembershipManagementFacade } from '../../../memberships/services/member
 import {
   AssignThemeRequest,
   THEME_ASSIGNMENT_TYPE_OPTIONS,
+  THEME_RANK_TARGET_OPTIONS,
   ThemeAssignmentDto,
 } from '../../models/theme-api.model';
 
@@ -65,6 +66,8 @@ export class ThemeAssignmentsPanelComponent implements OnInit {
   protected readonly membershipOptions = computed(() =>
     this.membershipPlans().map((plan) => ({ label: plan.name, value: plan.slug })),
   );
+  protected readonly rankOptions = [...THEME_RANK_TARGET_OPTIONS];
+  protected readonly isRankAssignment = computed(() => this.assignmentType() === 'Rank');
   protected readonly isMembershipAssignment = computed(() => this.assignmentType() === 'Membership');
 
   ngOnInit(): void {

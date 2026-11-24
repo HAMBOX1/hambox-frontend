@@ -1,7 +1,7 @@
 import { ProductStatus } from '../../models/product.model';
 
 export type CatalogPackageFormat = 'Hambox' | 'Xlsx' | 'Csv';
-export type CatalogImportEntityType = 'FullPackage' | 'Products' | 'Categories' | 'Inventory' | 'Codes' | 'Collections';
+export type CatalogImportEntityType = 'FullPackage' | 'Products' | 'Categories' | 'Inventory' | 'Codes' | 'Collections' | 'Pricing';
 export type CatalogDuplicateStrategy = 'Skip' | 'Update' | 'Merge' | 'Rename';
 export type CatalogImportRowStatus = 'New' | 'Updated' | 'Duplicate' | 'Invalid';
 export type CatalogPackageDirection = 'Export' | 'Import';

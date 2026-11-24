@@ -77,7 +77,7 @@ const PREVIEW_TOKEN_CACHE_KEY = 'hambox.theme.preview.token';
  * `hasThemedOverride` — instead of duplicated per call site, which is exactly how
  * `resolutionSource === 'membership'` and `'campaign'` drifted apart before.
  */
-const TOKEN_OVERRIDE_SOURCES = new Set(['membership', 'campaign', 'schedule']);
+const TOKEN_OVERRIDE_SOURCES = new Set(['membership', 'campaign', 'schedule', 'rank']);
 
 
 

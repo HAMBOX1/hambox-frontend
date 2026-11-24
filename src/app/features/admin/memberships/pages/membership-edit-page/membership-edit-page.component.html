@@ -62,6 +62,20 @@
           </label>
 
           <label class="admin-field">
+            <span class="admin-field__label">{{ 'ADMIN.MEMBERSHIPS.EDIT.DURATION_MONTHS' | translate }}</span>
+            <p-inputNumber
+              [ngModel]="durationMonths()"
+              (ngModelChange)="durationMonths.set($event ?? 0)"
+              name="durationMonths"
+              [min]="0"
+              [max]="120"
+              [minFractionDigits]="0"
+              [maxFractionDigits]="0"
+            />
+            <small>{{ 'ADMIN.MEMBERSHIPS.EDIT.DURATION_MONTHS_HELP' | translate }}</small>
+          </label>
+
+          <label class="admin-field">
             <span class="admin-field__label">{{ 'ADMIN.MEMBERSHIPS.EDIT.BADGE' | translate }}</span>
             <input
               pInputText

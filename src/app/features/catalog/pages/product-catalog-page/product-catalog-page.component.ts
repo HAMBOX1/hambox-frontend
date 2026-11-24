@@ -184,6 +184,7 @@ export class ProductCatalogPageComponent implements OnInit {
   protected readonly duplicateNameSuffix = signal(' Copy');
   protected readonly actionTarget = signal<Product | null>(null);
   protected readonly quickStockProduct = signal<Product | null>(null);
+  protected readonly quickStockVariantId = signal<string | null>(null);
   /** "Add promo code": open flag, and the single product it is for (null = the bulk selection). */
   protected readonly promoDialogOpen = signal(false);
   protected readonly promoProduct = signal<Product | null>(null);
@@ -577,6 +578,13 @@ export class ProductCatalogPageComponent implements OnInit {
 
   /** Opens the quick "Add stock" dialog; the full variants editor stays one click away inside it. */
   protected navigateToStock(product: Product): void {
+    this.quickStockVariantId.set(null);
+    this.quickStockProduct.set(product);
+  }
+
+  /** The "+" on a variant row: same dialog, with that variant already selected. */
+  protected navigateToVariantStock(product: Product, variantId: string): void {
+    this.quickStockVariantId.set(variantId);
     this.quickStockProduct.set(product);
   }
 

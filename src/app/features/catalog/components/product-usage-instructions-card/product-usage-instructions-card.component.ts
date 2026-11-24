@@ -12,6 +12,7 @@ import { PERMISSIONS } from '../../../../core/permissions/permission.constants';
 import { AdminSectionCardComponent } from '../../../../shared/components/admin';
 import { HasPermissionDirective } from '../../../../shared/directives/has-permission.directive';
 import { buildBasicEditorModules } from '../../../../core/editor/quill-config';
+import { DEFAULT_PRODUCT_DETAILS_EXTRAS } from '../../../products/services/storefront-products-data';
 import { ProductApiService } from '../../services/product-api.service';
 import { ProductInstructionsApiService } from '../../services/product-instructions-api.service';
 
@@ -49,6 +50,18 @@ import { ProductInstructionsApiService } from '../../services/product-instructio
             [disabled]="!dirty() || saving()"
             (click)="save()"
           ></button>
+          @if (!content().trim()) {
+            <button
+              *hamboxHasPermission="permissions.Catalog.Products.Edit"
+              pButton
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              icon="pi pi-file-edit"
+              [label]="'ADMIN.CATALOG_UI.USAGE_USE_STANDARD' | translate"
+              (click)="useStandardSteps()"
+            ></button>
+          }
           @if (saved()) {
             <button
               *hamboxHasPermission="permissions.Catalog.Products.Edit"
@@ -135,6 +148,15 @@ export class ProductUsageInstructionsCardComponent {
       this.content.set(incoming);
       this.savedContent.set(incoming);
     });
+  }
+
+  /** Loads the steps customers see when this is left empty, so they can be edited instead of retyped. */
+  protected useStandardSteps(): void {
+    this.content.set(
+      DEFAULT_PRODUCT_DETAILS_EXTRAS.redeemSteps
+        .map((step) => `<h3>${step.title}</h3><p>${step.description}</p>`)
+        .join(''),
+    );
   }
 
   protected async save(): Promise<void> {

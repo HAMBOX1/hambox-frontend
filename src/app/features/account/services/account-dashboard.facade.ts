@@ -31,6 +31,8 @@ export class AccountDashboardFacade {
     try {
       const dashboard = await firstValueFrom(this.api.getDashboard());
       this.dashboardState.set(dashboard);
+      // Quietly attach any old-archive history that matches this customer's verified e-mail.
+      void firstValueFrom(this.api.claimArchive()).catch(() => undefined);
     } catch {
       this.dashboardState.set(null);
       this.errorState.set('Unable to load your dashboard.');

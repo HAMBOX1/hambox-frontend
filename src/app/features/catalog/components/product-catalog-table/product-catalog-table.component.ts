@@ -172,6 +172,8 @@ export class ProductCatalogTableComponent {
   readonly bulkToggle = output<{ productId: string; shiftKey: boolean }>();
   readonly bulkToggleAllPage = output<boolean>();
   readonly manageStock = output<Product>();
+  /** The "+" on a variant row: opens the stock dialog with that variant already chosen. */
+  readonly manageVariantStock = output<{ product: Product; variantId: string }>();
   readonly previewProduct = output<Product>();
   readonly duplicateProduct = output<Product>();
   readonly archiveProduct = output<Product>();
@@ -900,6 +902,11 @@ export class ProductCatalogTableComponent {
   protected onStockClick(product: Product, event: Event): void {
     event.stopPropagation();
     this.manageStock.emit(product);
+  }
+
+  protected onVariantStockClick(product: Product, variantId: string, event: Event): void {
+    event.stopPropagation();
+    this.manageVariantStock.emit({ product, variantId });
   }
 
   protected isEditing(productId: string, field: EditableField): boolean {

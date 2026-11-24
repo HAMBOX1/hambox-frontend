@@ -60,7 +60,9 @@
     </div>
 
     <div class="category-tree-node__meta">
-      @if (!node().isActive) {
+      @if (node().isDraft) {
+        <span class="category-tree-node__inactive-badge">{{ 'ADMIN.CATALOG_UI.DRAFT' | translate }}</span>
+      } @else if (!node().isActive) {
         <span class="category-tree-node__inactive-badge">{{ 'ADMIN.CATALOG_UI.INACTIVE' | translate }}</span>
       }
       @if (node().childrenCount > 0) {

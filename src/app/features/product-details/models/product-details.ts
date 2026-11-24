@@ -28,6 +28,8 @@ export interface ProductDetailsItem {
   categoryInstructionsHtml?: string | null;
   /** The product's own "How to use" text (sanitized HTML from the admin editor); shown instead of the default redeem steps. */
   usageInstructionsHtml?: string | null;
+  /** Extra text shown under the description (plan details, restrictions), in the shopper's language. */
+  additionalDescription?: string | null;
   trustFeatures: readonly ProductDetailsTrustFeature[];
   redeemSteps: readonly ProductDetailsRedeemStep[];
   /** Null if already public; a future date if gated behind the Early Access membership benefit. */

@@ -8,7 +8,8 @@ import { SelectModule } from 'primeng/select';
 import { firstValueFrom } from 'rxjs';
 
 import { ApiError } from '../../../../core/models/api-error.model';
-import { ImportCodeDuplicateDto, ImportCodesResultDto, ProductVariantDto } from '../../models/inventory-api.model';
+import { ImportCodesResultDto, ProductVariantDto } from '../../models/inventory-api.model';
+import { ImportResultDialogComponent } from '../import-result-dialog/import-result-dialog.component';
 import { Product } from '../../models/product.model';
 import { readCodeFile } from '../../utils/read-code-file';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -28,7 +29,7 @@ interface VariantChoice {
 @Component({
   selector: 'app-quick-add-stock-dialog',
   standalone: true,
-  imports: [TranslatePipe, FormsModule, ButtonModule, DialogModule, SelectModule, DatePipe],
+  imports: [TranslatePipe, FormsModule, ButtonModule, DialogModule, SelectModule, ImportResultDialogComponent],
   templateUrl: './quick-add-stock-dialog.component.html',
   styleUrl: './quick-add-stock-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +40,8 @@ export class QuickAddStockDialogComponent {
 
   /** The product to add stock to; `null` keeps the dialog closed. */
   readonly product = input<Product | null>(null);
+  /** The variant whose "+" opened the dialog; chosen automatically once the variants have loaded. */
+  readonly preselectedVariantId = input<string | null>(null);
 
   readonly closed = output<void>();
   /** Fired after codes were stored, so the list can refresh its stock figures. */
@@ -52,8 +55,6 @@ export class QuickAddStockDialogComponent {
   protected readonly multiLine = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly result = signal<ImportCodesResultDto | null>(null);
-  /** The "Where are they?" list of codes that were skipped because they already exist. */
-  protected readonly duplicatesOpen = signal(false);
   protected readonly downloading = signal(false);
   protected readonly downloadNote = signal<string | null>(null);
 
@@ -81,15 +82,15 @@ export class QuickAddStockDialogComponent {
   constructor() {
     effect(() => {
       const product = this.product();
+      const preselected = this.preselectedVariantId();
       this.variants.set([]);
       this.variantId.set(null);
       this.codesText.set('');
       this.multiLine.set(false);
       this.error.set(null);
       this.result.set(null);
-      this.duplicatesOpen.set(false);
       if (product) {
-        void this.loadVariants(product.id);
+        void this.loadVariants(product.id, preselected ?? undefined);
       }
     });
   }
@@ -139,25 +140,6 @@ export class QuickAddStockDialogComponent {
     } finally {
       this.saving.set(false);
     }
-  }
-
-  /** The skipped codes with where / when / who as a CSV, so the list can be kept or shared. */
-  protected downloadDuplicates(duplicates: readonly ImportCodeDuplicateDto[]): void {
-    const cell = (value: string): string => {
-      // A cell that starts with = + - @ would run as a formula in a spreadsheet: neutralise it.
-      const safe = /^[=+\-@]/.test(value) ? `'${value}` : value;
-      return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-    };
-    const rows = duplicates.map((dup) =>
-      [dup.code, dup.productName, dup.variantName, dup.batchName ?? '', dup.addedOnUtc ?? '', dup.addedBy ?? ''].map(cell).join(','),
-    );
-    const csv = ['Code,Product,Variant,Batch,AddedOnUtc,AddedBy', ...rows].join('\n');
-    const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = 'codes-already-in-stock.csv';
-    anchor.click();
-    URL.revokeObjectURL(url);
   }
 
   protected openEditor(): void {

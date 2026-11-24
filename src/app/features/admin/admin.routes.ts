@@ -169,6 +169,21 @@ export const routes: Routes = [
       import('./customers/admin-customers.routes').then((m) => m.routes),
   },
   {
+    path: 'business',
+    loadChildren: () =>
+      import('./business/admin-business.routes').then((m) => m.routes),
+  },
+  {
+    path: 'loyalty',
+    loadChildren: () =>
+      import('./loyalty/admin-loyalty.routes').then((m) => m.routes),
+  },
+  {
+    path: 'stars',
+    loadChildren: () =>
+      import('./stars/admin-stars.routes').then((m) => m.routes),
+  },
+  {
     path: 'referrals',
     loadChildren: () =>
       import('./referrals/admin-referrals.routes').then((m) => m.routes),

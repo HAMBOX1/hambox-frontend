@@ -10,6 +10,8 @@ export interface Category {
   readonly descriptionHtml?: string | null;
   /** A small icon (e.g. the platform logo) shown on this category's product cards. */
   readonly iconUrl?: string | null;
+  /** Still being prepared: hidden like an inactive category, but not retired. */
+  readonly isDraft?: boolean;
 }
 
 /** One filter on a category's storefront filter list (admin). */
@@ -106,6 +108,7 @@ export interface UpdateCategoryRequest {
   readonly parentId?: string | null;
   readonly descriptionHtml?: string | null;
   readonly iconUrl?: string | null;
+  readonly isDraft?: boolean;
 }
 
 export interface CategoryListQuery {

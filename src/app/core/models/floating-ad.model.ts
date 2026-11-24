@@ -30,6 +30,7 @@ export interface FloatingAdPublic {
   readonly pages?: readonly FloatingAdPage[] | null;
   readonly priceText?: string | null;
   readonly oldPriceText?: string | null;
+  readonly minRankKey?: string | null;
 }
 
 /** An ad as the admin edits it. */
@@ -56,6 +57,7 @@ export interface FloatingAdAdmin {
   readonly pages: readonly FloatingAdPage[];
   readonly priceText: string | null;
   readonly oldPriceText: string | null;
+  readonly minRankKey: string | null;
 }
 
 export type FloatingAdInput = Omit<FloatingAdAdmin, 'id'>;

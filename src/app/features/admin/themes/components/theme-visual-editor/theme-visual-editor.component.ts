@@ -55,6 +55,18 @@ const RADIUS_TOKENS: readonly ThemeSemanticTokenKey[] = [
   THEME_SEMANTIC_TOKENS.BorderRadius,
 ];
 
+interface LayoutVariant {
+  readonly id: 'compact' | 'default' | 'spacious';
+  readonly tokens: Readonly<Record<string, string>>;
+}
+
+/** Storefront layout presets: hero height and the gaps between sections and cards. */
+const LAYOUT_VARIANTS: readonly LayoutVariant[] = [
+  { id: 'compact', tokens: { heroHeight: '420px', sectionGap: '20px', gridGap: '16px' } },
+  { id: 'default', tokens: { heroHeight: '600px', sectionGap: '32px', gridGap: '24px' } },
+  { id: 'spacious', tokens: { heroHeight: '680px', sectionGap: '48px', gridGap: '32px' } },
+];
+
 type SectionId = 'brand' | 'typography' | 'surfaces' | 'layout' | 'buttons' | 'effects';
 
 interface SectionNavItem {
@@ -118,6 +130,12 @@ export class ThemeVisualEditorComponent {
   protected readonly animationSpeed = computed(
     () => this.tokens()[THEME_SEMANTIC_TOKENS.AnimationSpeed] ?? '200ms',
   );
+  protected readonly layoutVariants = LAYOUT_VARIANTS;
+  protected readonly layoutVariant = computed(
+    () =>
+      LAYOUT_VARIANTS.find((v) => Object.entries(v.tokens).every(([key, value]) => this.tokens()[key] === value))?.id ??
+      null,
+  );
   protected readonly shadow = computed(() => this.tokens()[THEME_SEMANTIC_TOKENS.Shadow] ?? '');
 
   constructor() {
@@ -134,6 +152,10 @@ export class ThemeVisualEditorComponent {
 
   protected setToken(key: ThemeSemanticTokenKey, value: string): void {
     this.tokensChange.emit({ ...this.tokens(), [key]: value });
+  }
+
+  protected setLayoutVariant(variant: LayoutVariant): void {
+    this.tokensChange.emit({ ...this.tokens(), ...variant.tokens });
   }
 
   protected onFontChange(fontName: string): void {

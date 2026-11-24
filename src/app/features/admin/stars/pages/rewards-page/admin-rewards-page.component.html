@@ -1,0 +1,227 @@
+<p-toast position="top-right" />
+
+<section class="admin-page">
+  <app-admin-page-header
+    [title]="'ADMIN.REWARDS.TITLE' | translate"
+    [subtitle]="'ADMIN.REWARDS.SUBTITLE' | translate"
+    [breadcrumbs]="breadcrumbs"
+  />
+
+  @if (error()) {
+    <app-admin-error-alert [message]="error()!" />
+  }
+
+  <app-admin-section-card [title]="'ADMIN.REWARDS.CATALOG' | translate" [description]="'ADMIN.REWARDS.CATALOG_HELP' | translate">
+    <div class="admin-actions">
+      <p-button *hamboxHasPermission="permissions.Stars.ManageRules" icon="pi pi-plus" [label]="'ADMIN.REWARDS.ADD' | translate" (onClick)="openCreate()" />
+    </div>
+
+    @if (!loading() && rewards().length === 0) {
+      <app-admin-empty-state icon="pi pi-gift" [title]="'ADMIN.REWARDS.EMPTY_TITLE' | translate" [description]="'ADMIN.REWARDS.EMPTY_DESCRIPTION' | translate" />
+    } @else {
+      <p-table [value]="[...rewards()]" [loading]="loading()" dataKey="id" responsiveLayout="scroll">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>{{ 'ADMIN.REWARDS.PRODUCT' | translate }}</th>
+            <th>{{ 'ADMIN.REWARDS.STARS_PRICE' | translate }}</th>
+            <th>{{ 'ADMIN.REWARDS.STOCK' | translate }}</th>
+            <th>{{ 'ADMIN.REWARDS.ACCESS' | translate }}</th>
+            <th>{{ 'ADMIN.REWARDS.STATUS' | translate }}</th>
+            <th></th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-r>
+          <tr>
+            <td>
+              {{ r.productName }}
+              @if (r.couponPromotionId) { <small>({{ 'ADMIN.REWARDS.COUPON_TAG' | translate }})</small> } @else { <small>({{ r.variantSku }} · {{ r.fulfillmentMode }})</small> }
+            </td>
+            <td>
+              {{ r.starsPrice }}
+              @if (r.saleStarsPrice) { <app-admin-status-badge [label]="('ADMIN.REWARDS.ON_SALE' | translate) + ': ' + r.saleStarsPrice" tone="warning" /> }
+            </td>
+            <td>{{ r.remainingQuantity ?? ('ADMIN.REWARDS.FROM_INVENTORY' | translate) }}</td>
+            <td>
+              @if (r.requiresElite) { <app-admin-status-badge label="ELITE" tone="warning" /> }
+              @if (r.minRankKey) { <app-admin-status-badge [label]="r.minRankKey" tone="info" /> }
+              @if (r.isGiftOption) { <app-admin-status-badge [label]="'ADMIN.REWARDS.GIFT' | translate" tone="success" /> }
+            </td>
+            <td>
+              <app-admin-status-badge [label]="(r.isActive ? 'ADMIN.REWARDS.ACTIVE' : 'ADMIN.REWARDS.INACTIVE') | translate" [tone]="r.isActive ? 'success' : 'neutral'" />
+            </td>
+            <td class="admin-row-actions">
+              <ng-container *hamboxHasPermission="permissions.Stars.ManageRules">
+                <p-button [text]="true" size="small" icon="pi pi-pencil" [attr.aria-label]="'ADMIN.REWARDS.EDIT' | translate" (onClick)="openEdit(r)" />
+                <p-button [text]="true" size="small" severity="danger" icon="pi pi-trash" [attr.aria-label]="'ADMIN.REWARDS.DELETE' | translate" (onClick)="deleting.set(r)" />
+              </ng-container>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    }
+  </app-admin-section-card>
+
+  <app-admin-section-card [title]="'ADMIN.REWARDS.REDEMPTIONS' | translate" [description]="'ADMIN.REWARDS.REDEMPTIONS_HELP' | translate">
+    <p-table [value]="[...redemptions()]" dataKey="id" responsiveLayout="scroll">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>{{ 'ADMIN.REWARDS.DATE' | translate }}</th>
+          <th>{{ 'ADMIN.REWARDS.PRODUCT' | translate }}</th>
+          <th>{{ 'ADMIN.REWARDS.ORDER' | translate }}</th>
+          <th>{{ 'ADMIN.REWARDS.STARS_SPENT' | translate }}</th>
+          <th>{{ 'ADMIN.REWARDS.SOURCE' | translate }}</th>
+          <th>{{ 'ADMIN.REWARDS.STATUS' | translate }}</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-d>
+        <tr>
+          <td>{{ d.redeemedOnUtc | hamboxDate }}</td>
+          <td>{{ d.productName }} @if (d.couponCode) { <code>{{ d.couponCode }}</code> }</td>
+          <td>{{ d.orderNumber ?? '—' }}</td>
+          <td>{{ d.starsSpent }}</td>
+          <td>{{ 'ADMIN.REWARDS.SRC.' + d.source | translate }}</td>
+          <td><app-admin-status-badge [label]="d.status" [tone]="d.status === 'Completed' ? 'success' : d.status === 'Failed' ? 'danger' : 'warning'" /></td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </app-admin-section-card>
+</section>
+
+<p-dialog
+  [visible]="editorOpen()"
+  (visibleChange)="editorOpen.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '36rem', maxWidth: '95vw' }"
+  [header]="(editingId() ? 'ADMIN.REWARDS.EDIT' : 'ADMIN.REWARDS.ADD') | translate"
+>
+  <form class="admin-form" (ngSubmit)="save()">
+    <label class="admin-field">
+      <p-checkbox name="isCoupon" [binary]="true" [disabled]="!!editingId()" [ngModel]="!!draft().couponPromotionId" (ngModelChange)="setCoupon($event)" />
+      <span>{{ 'ADMIN.REWARDS.IS_COUPON' | translate }}</span>
+    </label>
+
+    @if (draft().couponPromotionId) {
+      <label class="admin-field">
+        <span>{{ 'ADMIN.REWARDS.COUPON_CAMPAIGN' | translate }}</span>
+        <p-select
+          name="campaign"
+          appendTo="body"
+          [options]="[...couponCampaigns()]"
+          optionLabel="name"
+          optionValue="id"
+          [ngModel]="draft().couponPromotionId"
+          (ngModelChange)="patch({ couponPromotionId: $event })"
+        />
+        <small>{{ 'ADMIN.REWARDS.COUPON_HELP' | translate }}</small>
+      </label>
+      <label class="admin-field">
+        <span>{{ 'ADMIN.REWARDS.TITLE_EN' | translate }}</span>
+        <input pInputText name="titleEn" maxlength="200" [ngModel]="draft().titleEn" (ngModelChange)="patch({ titleEn: $event })" />
+      </label>
+      <label class="admin-field">
+        <span>{{ 'ADMIN.REWARDS.TITLE_AR' | translate }}</span>
+        <input pInputText name="titleAr" maxlength="200" dir="rtl" [ngModel]="draft().titleAr" (ngModelChange)="patch({ titleAr: $event })" />
+      </label>
+      <label class="admin-field">
+        <span>{{ 'ADMIN.REWARDS.COUPON_VALID_DAYS' | translate }}</span>
+        <p-inputNumber name="validDays" [min]="1" [max]="3650" [ngModel]="draft().couponValidDays" (ngModelChange)="patch({ couponValidDays: $event ?? 30 })" />
+      </label>
+    } @else {
+      <div class="admin-field">
+        <span>{{ 'ADMIN.REWARDS.PRODUCT' | translate }}</span>
+        <app-product-picker [value]="draft().productId ? [draft().productId] : []" [maxItems]="1" (valueChange)="onProductChange($event)" />
+      </div>
+
+    <label class="admin-field">
+      <span>{{ 'ADMIN.REWARDS.VARIANT' | translate }}</span>
+      <p-select
+        name="variant"
+        appendTo="body"
+        [options]="[...variants()]"
+        optionLabel="sku"
+        optionValue="id"
+        [ngModel]="draft().productVariantId"
+        (ngModelChange)="patch({ productVariantId: $event })"
+        [placeholder]="'ADMIN.REWARDS.CHOOSE_VARIANT' | translate"
+      />
+      <small>{{ 'ADMIN.REWARDS.VARIANT_HELP' | translate }}</small>
+    </label>
+    }
+
+    <label class="admin-field">
+      <span>{{ 'ADMIN.REWARDS.STARS_PRICE' | translate }}</span>
+      <p-inputNumber name="price" [min]="1" [ngModel]="draft().starsPrice" (ngModelChange)="patch({ starsPrice: $event })" />
+    </label>
+
+    <label class="admin-field">
+      <span>{{ 'ADMIN.REWARDS.SALE_PRICE' | translate }}</span>
+      <p-inputNumber name="salePrice" [min]="1" [ngModel]="draft().saleStarsPrice" (ngModelChange)="patch({ saleStarsPrice: $event })" />
+      <small>{{ 'ADMIN.REWARDS.SALE_HELP' | translate }}</small>
+    </label>
+
+    @if (draft().saleStarsPrice) {
+      <label class="admin-field">
+        <span>{{ 'ADMIN.REWARDS.SALE_STARTS' | translate }}</span>
+        <input type="datetime-local" name="saleStarts" [ngModel]="toLocal(draft().saleStartsOnUtc)" (ngModelChange)="patch({ saleStartsOnUtc: fromLocal($event) })" />
+      </label>
+      <label class="admin-field">
+        <span>{{ 'ADMIN.REWARDS.SALE_ENDS' | translate }}</span>
+        <input type="datetime-local" name="saleEnds" [ngModel]="toLocal(draft().saleEndsOnUtc)" (ngModelChange)="patch({ saleEndsOnUtc: fromLocal($event) })" />
+      </label>
+    }
+
+    <label class="admin-field">
+      <span>{{ 'ADMIN.REWARDS.REMAINING' | translate }}</span>
+      <p-inputNumber name="remaining" [min]="0" [ngModel]="draft().remainingQuantity" (ngModelChange)="patch({ remainingQuantity: $event })" />
+      <small>{{ 'ADMIN.REWARDS.REMAINING_HELP' | translate }}</small>
+    </label>
+
+    <label class="admin-field">
+      <span>{{ 'ADMIN.REWARDS.MAX_PER_USER' | translate }}</span>
+      <p-inputNumber name="maxPerUser" [min]="1" [ngModel]="draft().maxPerUser" (ngModelChange)="patch({ maxPerUser: $event })" />
+    </label>
+
+    <label class="admin-field">
+      <span>{{ 'ADMIN.REWARDS.MIN_RANK' | translate }}</span>
+      <p-select
+        name="minRank"
+        appendTo="body"
+        [options]="rankOptions()"
+        optionLabel="name"
+        optionValue="key"
+        [ngModel]="draft().minRankKey"
+        (ngModelChange)="patch({ minRankKey: $event })"
+      />
+    </label>
+
+    <label class="admin-field">
+      <p-checkbox name="elite" [binary]="true" [ngModel]="draft().requiresElite" (ngModelChange)="patch({ requiresElite: $event })" />
+      <span>{{ 'ADMIN.REWARDS.REQUIRES_ELITE' | translate }}</span>
+    </label>
+    @if (!draft().couponPromotionId) {
+    <label class="admin-field">
+      <p-checkbox name="gift" [binary]="true" [ngModel]="draft().isGiftOption" (ngModelChange)="patch({ isGiftOption: $event })" />
+      <span>{{ 'ADMIN.REWARDS.GIFT_OPTION' | translate }}</span>
+    </label>
+    }
+    <label class="admin-field">
+      <p-checkbox name="active" [binary]="true" [ngModel]="draft().isActive" (ngModelChange)="patch({ isActive: $event })" />
+      <span>{{ 'ADMIN.REWARDS.ACTIVE' | translate }}</span>
+    </label>
+
+    <div class="admin-actions">
+      <p-button type="button" [text]="true" [label]="'ADMIN.CONFIRM.CANCEL' | translate" (onClick)="editorOpen.set(false)" />
+      <p-button type="submit" [label]="'ADMIN.REWARDS.SAVE' | translate" [disabled]="!canSave()" [loading]="saving()" />
+    </div>
+  </form>
+</p-dialog>
+
+<app-admin-confirm-dialog
+  [visible]="deleting() !== null"
+  [title]="'ADMIN.REWARDS.DELETE' | translate"
+  [message]="'ADMIN.REWARDS.DELETE_CONFIRM' | translate"
+  [destructive]="true"
+  (visibleChange)="!$event && deleting.set(null)"
+  (confirmed)="confirmDelete()"
+/>

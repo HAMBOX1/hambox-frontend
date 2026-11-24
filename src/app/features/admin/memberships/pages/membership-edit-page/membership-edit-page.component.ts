@@ -44,6 +44,7 @@ interface MembershipPlanFormSnapshot {
   readonly description: string;
   readonly price: number;
   readonly durationDays: number;
+  readonly durationMonths: number;
   readonly sortOrder: number;
   readonly badgeLabel: string;
   readonly isDefault: boolean;
@@ -113,6 +114,7 @@ export class MembershipEditPageComponent implements OnInit, HasUnsavedChanges {
   protected readonly description = signal('');
   protected readonly price = signal(0);
   protected readonly durationDays = signal(30);
+  protected readonly durationMonths = signal(0);
   protected readonly sortOrder = signal(0);
   protected readonly badgeLabel = signal('');
   protected readonly isDefault = signal(false);
@@ -132,6 +134,7 @@ export class MembershipEditPageComponent implements OnInit, HasUnsavedChanges {
     description: this.description(),
     price: this.price(),
     durationDays: this.durationDays(),
+    durationMonths: this.durationMonths(),
     sortOrder: this.sortOrder(),
     badgeLabel: this.badgeLabel(),
     isDefault: this.isDefault(),
@@ -156,6 +159,7 @@ export class MembershipEditPageComponent implements OnInit, HasUnsavedChanges {
       this.description.set(detail.description ?? '');
       this.price.set(detail.price);
       this.durationDays.set(detail.durationDays);
+      this.durationMonths.set(detail.durationMonths ?? 0);
       this.sortOrder.set(detail.sortOrder);
       this.badgeLabel.set(detail.badgeLabel ?? '');
       this.isDefault.set(detail.isDefault);
@@ -197,6 +201,7 @@ export class MembershipEditPageComponent implements OnInit, HasUnsavedChanges {
       description: this.description().trim() || null,
       price: this.price(),
       durationDays: this.durationDays(),
+      durationMonths: this.durationMonths(),
       sortOrder: this.sortOrder(),
       badgeLabel: this.badgeLabel().trim() || null,
       isDefault: this.isDefault(),

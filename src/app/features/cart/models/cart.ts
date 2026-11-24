@@ -35,4 +35,8 @@ export interface CartSummary {
   appliedPromotions: readonly AppliedPromotion[];
   validationErrors: readonly string[];
   appliedCouponCode: string | null;
+  starsRedeemed?: number;
+  starsDiscount?: number;
+  starsAvailable?: number;
+  starsRequested?: number;
 }

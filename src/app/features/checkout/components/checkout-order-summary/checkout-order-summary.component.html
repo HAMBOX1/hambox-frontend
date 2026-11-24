@@ -57,6 +57,34 @@
     }
   </div>
 
+  @if ((summary().starsAvailable ?? 0) > 0 || (summary().starsRedeemed ?? 0) > 0) {
+    <div class="order-summary__stars">
+      @if ((summary().starsRedeemed ?? 0) > 0) {
+        <span class="order-summary__coupon-chip">
+          {{ 'CHECKOUT.STARS_APPLIED' | translate: { stars: summary().starsRedeemed } }}
+        </span>
+        <button type="button" class="order-summary__remove-coupon" [disabled]="starsBusy()" (click)="clearStars()">
+          {{ 'CART.REMOVE' | translate }}
+        </button>
+      } @else {
+        <input
+          class="order-summary__discount-input"
+          type="number"
+          min="0"
+          step="1"
+          name="starsInput"
+          [(ngModel)]="starsInput"
+          [attr.aria-label]="'CHECKOUT.STARS_INPUT' | translate"
+          [placeholder]="'CHECKOUT.STARS_PLACEHOLDER' | translate: { count: summary().starsAvailable }"
+          [disabled]="starsBusy()"
+        />
+        <button type="button" class="order-summary__discount-btn" [disabled]="starsBusy() || !starsInput" (click)="applyStars()">
+          {{ 'CHECKOUT.STARS_USE' | translate }}
+        </button>
+      }
+    </div>
+  }
+
   @if (discountError()) {
     <p class="order-summary__promo-error" role="alert">{{ discountError() }}</p>
   }

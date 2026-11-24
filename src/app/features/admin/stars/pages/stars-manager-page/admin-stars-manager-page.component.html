@@ -1,0 +1,270 @@
+<p-toast position="top-right" />
+
+<section class="admin-page">
+  <app-admin-page-header
+    [title]="'ADMIN.STARS.TITLE' | translate"
+    [subtitle]="'ADMIN.STARS.SUBTITLE' | translate"
+    [breadcrumbs]="breadcrumbs"
+  />
+
+  @if (error()) {
+    <app-admin-error-alert [message]="error()!" />
+  }
+
+  <app-admin-section-card
+    [title]="'ADMIN.STARS.RULES.TITLE' | translate"
+    [description]="'ADMIN.STARS.RULES.DESCRIPTION' | translate"
+  >
+    <div class="admin-actions">
+      <p-button
+        *hamboxHasPermission="permissions.Stars.ManageRules"
+        icon="pi pi-plus"
+        [label]="'ADMIN.STARS.RULES.ADD' | translate"
+        (onClick)="openCreate()"
+      />
+    </div>
+
+    @if (!loading() && rules().length === 0) {
+      <app-admin-empty-state
+        icon="pi pi-star"
+        [title]="'ADMIN.STARS.RULES.EMPTY_TITLE' | translate"
+        [description]="'ADMIN.STARS.RULES.EMPTY_DESCRIPTION' | translate"
+      />
+    } @else {
+      <p-table [value]="[...rules()]" [loading]="loading()" dataKey="id" responsiveLayout="scroll">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>{{ 'ADMIN.STARS.RULES.NAME' | translate }}</th>
+            <th>{{ 'ADMIN.STARS.RULES.APPLIES_TO' | translate }}</th>
+            <th>{{ 'ADMIN.STARS.RULES.EFFECT' | translate }}</th>
+            <th>{{ 'ADMIN.STARS.RULES.PRIORITY' | translate }}</th>
+            <th>{{ 'ADMIN.STARS.RULES.WINDOW' | translate }}</th>
+            <th>{{ 'ADMIN.STARS.RULES.STATUS' | translate }}</th>
+            <th></th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-rule>
+          <tr>
+            <td>{{ rule.name }}</td>
+            <td>{{ 'ADMIN.STARS.SCOPE.' + rule.scope | translate }}</td>
+            <td>
+              {{ 'ADMIN.STARS.MODE.' + rule.mode | translate }}
+              @if (rule.mode !== 'Exclude') {
+                <strong>{{ rule.value }}</strong>
+              }
+            </td>
+            <td>{{ rule.priority }}</td>
+            <td>
+              @if (rule.startsOnUtc || rule.endsOnUtc) {
+                {{ rule.startsOnUtc ? (rule.startsOnUtc | hamboxDate) : '…' }} →
+                {{ rule.endsOnUtc ? (rule.endsOnUtc | hamboxDate) : '…' }}
+              } @else {
+                {{ 'ADMIN.STARS.RULES.ALWAYS' | translate }}
+              }
+            </td>
+            <td>
+              <app-admin-status-badge
+                [label]="(rule.isActive ? 'ADMIN.STARS.RULES.ACTIVE' : 'ADMIN.STARS.RULES.INACTIVE') | translate"
+                [tone]="rule.isActive ? 'success' : 'neutral'"
+              />
+            </td>
+            <td class="admin-row-actions">
+              <ng-container *hamboxHasPermission="permissions.Stars.ManageRules">
+                <p-button
+                  [text]="true"
+                  size="small"
+                  [label]="(rule.isActive ? 'ADMIN.STARS.RULES.DISABLE' : 'ADMIN.STARS.RULES.ENABLE') | translate"
+                  [disabled]="saving()"
+                  (onClick)="toggle(rule)"
+                />
+                <p-button [text]="true" size="small" icon="pi pi-pencil" [attr.aria-label]="'ADMIN.STARS.RULES.EDIT' | translate" (onClick)="openEdit(rule)" />
+                <p-button [text]="true" size="small" severity="danger" icon="pi pi-trash" [attr.aria-label]="'ADMIN.STARS.RULES.DELETE' | translate" (onClick)="deleting.set(rule)" />
+              </ng-container>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    }
+  </app-admin-section-card>
+
+  <app-admin-section-card
+    [title]="'ADMIN.STARS.ACCOUNT.TITLE' | translate"
+    [description]="'ADMIN.STARS.ACCOUNT.DESCRIPTION' | translate"
+  >
+    <form class="admin-actions" (ngSubmit)="lookup()">
+      <input
+        pInputText
+        name="userId"
+        [(ngModel)]="userId"
+        [placeholder]="'ADMIN.STARS.ACCOUNT.USER_ID' | translate"
+        [attr.aria-label]="'ADMIN.STARS.ACCOUNT.USER_ID' | translate"
+      />
+      <p-button type="submit" icon="pi pi-search" [label]="'ADMIN.STARS.ACCOUNT.LOOKUP' | translate" [loading]="accountLoading()" />
+    </form>
+
+    @if (account(); as acc) {
+      <app-admin-stat-grid>
+        <app-admin-stat-card [label]="'ADMIN.STARS.ACCOUNT.AVAILABLE' | translate" [value]="acc.available" tone="success" />
+        <app-admin-stat-card [label]="'ADMIN.STARS.ACCOUNT.PENDING' | translate" [value]="acc.pending" tone="warning" />
+        <app-admin-stat-card [label]="'ADMIN.STARS.ACCOUNT.RESERVED' | translate" [value]="acc.reserved" tone="info" />
+        <app-admin-stat-card [label]="'ADMIN.STARS.ACCOUNT.LIFETIME' | translate" [value]="acc.lifetimeEarned" />
+      </app-admin-stat-grid>
+
+      <form *hamboxHasPermission="permissions.Stars.Adjust" class="admin-actions" (ngSubmit)="applyAdjustment()">
+        <p-inputNumber
+          name="adjustPoints"
+          [(ngModel)]="adjustPoints"
+          [showButtons]="true"
+          [placeholder]="'ADMIN.STARS.ACCOUNT.POINTS' | translate"
+          [attr.aria-label]="'ADMIN.STARS.ACCOUNT.POINTS' | translate"
+        />
+        <input
+          pInputText
+          name="adjustReason"
+          maxlength="500"
+          [(ngModel)]="adjustReason"
+          [placeholder]="'ADMIN.STARS.ACCOUNT.REASON' | translate"
+          [attr.aria-label]="'ADMIN.STARS.ACCOUNT.REASON' | translate"
+        />
+        <p-button type="submit" [label]="'ADMIN.STARS.ACCOUNT.ADJUST' | translate" [disabled]="!canAdjust()" [loading]="saving()" />
+      </form>
+
+      <p-table [value]="[...acc.ledger.items]" dataKey="id" responsiveLayout="scroll">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>{{ 'ADMIN.STARS.LEDGER.DATE' | translate }}</th>
+            <th>{{ 'ADMIN.STARS.LEDGER.SOURCE' | translate }}</th>
+            <th>{{ 'ADMIN.STARS.LEDGER.POINTS' | translate }}</th>
+            <th>{{ 'ADMIN.STARS.LEDGER.STATUS' | translate }}</th>
+            <th>{{ 'ADMIN.STARS.LEDGER.DETAILS' | translate }}</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr>
+            <td>{{ row.occurredOnUtc | hamboxDate }}</td>
+            <td>{{ 'ADMIN.STARS.SOURCE.' + row.type | translate }}</td>
+            <td>{{ row.points > 0 ? '+' + row.points : row.points }}</td>
+            <td><app-admin-status-badge [label]="'ADMIN.STARS.STATUS.' + row.status | translate" [tone]="statusTone(row.status)" /></td>
+            <td>{{ row.description }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    }
+  </app-admin-section-card>
+</section>
+
+<p-dialog
+  [visible]="editorOpen()"
+  (visibleChange)="editorOpen.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '34rem', maxWidth: '95vw' }"
+  [header]="(editingId() ? 'ADMIN.STARS.RULES.EDIT' : 'ADMIN.STARS.RULES.ADD') | translate"
+>
+  <form class="admin-form" (ngSubmit)="saveRule()">
+    <label class="admin-field">
+      <span>{{ 'ADMIN.STARS.RULES.NAME' | translate }}</span>
+      <input pInputText name="name" maxlength="200" [ngModel]="draft().name" (ngModelChange)="patch({ name: $event })" />
+    </label>
+
+    <label class="admin-field">
+      <span>{{ 'ADMIN.STARS.RULES.APPLIES_TO' | translate }}</span>
+      <p-select
+        name="scope"
+        appendTo="body"
+        [options]="scopes"
+        optionValue="value"
+        [ngModel]="draft().scope"
+        (ngModelChange)="onScopeChange($event)"
+      >
+        <ng-template let-item pTemplate="selectedItem">{{ item.label | translate }}</ng-template>
+        <ng-template let-item pTemplate="item">{{ item.label | translate }}</ng-template>
+      </p-select>
+    </label>
+
+    @if (draft().scope === 'Product') {
+      <app-product-picker [value]="scopeIds()" [maxItems]="1" (valueChange)="patch({ scopeId: $event.at(0) ?? null })" />
+    } @else if (draft().scope === 'Category') {
+      <app-category-picker [value]="scopeIds()" (valueChange)="patch({ scopeId: $event.at(-1) ?? null })" />
+    }
+
+    <label class="admin-field">
+      <span>{{ 'ADMIN.STARS.RULES.EFFECT' | translate }}</span>
+      <p-select
+        name="mode"
+        appendTo="body"
+        [options]="modes"
+        optionValue="value"
+        [ngModel]="draft().mode"
+        (ngModelChange)="patch({ mode: $event })"
+      >
+        <ng-template let-item pTemplate="selectedItem">{{ item.label | translate }}</ng-template>
+        <ng-template let-item pTemplate="item">{{ item.label | translate }}</ng-template>
+      </p-select>
+    </label>
+
+    @if (draft().mode !== 'Exclude') {
+      <label class="admin-field">
+        <span>{{ (draft().mode === 'Multiplier' ? 'ADMIN.STARS.RULES.MULTIPLIER' : draft().mode === 'FlatBonus' ? 'ADMIN.STARS.RULES.FLAT' : 'ADMIN.STARS.RULES.PER_UNIT') | translate }}</span>
+        <p-inputNumber name="value" [min]="0" [max]="1000000" [maxFractionDigits]="2" [ngModel]="draft().value" (ngModelChange)="patch({ value: $event })" />
+      </label>
+    }
+
+    <label class="admin-field">
+      <span>{{ 'ADMIN.STARS.RULES.CONDITION' | translate }}</span>
+      <p-select
+        name="condition"
+        appendTo="body"
+        [options]="conditions"
+        optionValue="value"
+        [ngModel]="draft().condition"
+        (ngModelChange)="patch({ condition: $event })"
+      >
+        <ng-template let-item pTemplate="selectedItem">{{ item.label | translate }}</ng-template>
+        <ng-template let-item pTemplate="item">{{ item.label | translate }}</ng-template>
+      </p-select>
+    </label>
+
+    @if (draft().condition === 'ContainsAllProducts') {
+      <span class="admin-field">{{ 'ADMIN.STARS.RULES.CONDITION_PRODUCTS' | translate }}</span>
+      <app-product-picker [value]="draft().conditionProductIds" [maxItems]="10" (valueChange)="patch({ conditionProductIds: $event })" />
+    } @else if (draft().condition !== 'None' && draft().condition !== 'FirstOrder' && draft().condition !== 'Anniversary') {
+      <label class="admin-field">
+        <span>{{ 'ADMIN.STARS.RULES.CONDITION_VALUE' | translate }}</span>
+        <p-inputNumber name="conditionValue" [min]="0" [max]="1000000" [maxFractionDigits]="2" [ngModel]="draft().conditionValue" (ngModelChange)="patch({ conditionValue: $event ?? 0 })" />
+      </label>
+    }
+
+    <label class="admin-field">
+      <span>{{ 'ADMIN.STARS.RULES.BUDGET' | translate }}</span>
+      <p-inputNumber name="budgetStars" [min]="1" [max]="100000000" [ngModel]="draft().budgetStars" (ngModelChange)="patch({ budgetStars: $event })" />
+      <small>{{ 'ADMIN.STARS.RULES.BUDGET_HELP' | translate }}</small>
+    </label>
+
+    <label class="admin-field">
+      <span>{{ 'ADMIN.STARS.RULES.PER_CUSTOMER' | translate }}</span>
+      <p-inputNumber name="maxStarsPerCustomer" [min]="1" [max]="100000000" [ngModel]="draft().maxStarsPerCustomer" (ngModelChange)="patch({ maxStarsPerCustomer: $event })" />
+    </label>
+
+    <label class="admin-field">
+      <span>{{ 'ADMIN.STARS.RULES.PRIORITY' | translate }}</span>
+      <p-inputNumber name="priority" [min]="-10000" [max]="10000" [ngModel]="draft().priority" (ngModelChange)="patch({ priority: $event })" />
+      <small>{{ 'ADMIN.STARS.RULES.PRIORITY_HELP' | translate }}</small>
+    </label>
+
+    <div class="admin-actions">
+      <p-button type="button" [text]="true" [label]="'ADMIN.CONFIRM.CANCEL' | translate" (onClick)="editorOpen.set(false)" />
+      <p-button type="submit" [label]="'ADMIN.STARS.RULES.SAVE' | translate" [disabled]="!canSaveDraft()" [loading]="saving()" />
+    </div>
+  </form>
+</p-dialog>
+
+<app-admin-confirm-dialog
+  [visible]="deleting() !== null"
+  [title]="'ADMIN.STARS.RULES.DELETE' | translate"
+  [message]="'ADMIN.STARS.RULES.DELETE_CONFIRM' | translate"
+  [destructive]="true"
+  [loading]="saving()"
+  (visibleChange)="!$event && deleting.set(null)"
+  (confirmed)="confirmDelete()"
+/>

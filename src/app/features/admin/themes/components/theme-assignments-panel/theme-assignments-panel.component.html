@@ -23,6 +23,15 @@
           name="targetKey"
           [placeholder]="'ADMIN.THEMES.ASSIGNMENTS.SELECT_MEMBERSHIP' | translate"
         />
+      } @else if (isRankAssignment()) {
+        <p-select
+          [options]="rankOptions"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="targetKey()"
+          (ngModelChange)="targetKey.set($event)"
+          name="targetKey"
+        />
       } @else {
         <input pInputText [ngModel]="targetKey()" (ngModelChange)="targetKey.set($event)" name="targetKey" required />
       }

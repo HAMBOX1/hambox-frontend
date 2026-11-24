@@ -68,6 +68,9 @@ export class CheckoutFacade {
   private readonly configurationLoadingState = signal(false);
   private readonly gatewayPreviewState = signal<CartSummary | null>(null);
   private previewRequestToken = 0;
+  private readonly starsChosenState = signal(false);
+  private readonly starsBusyState = signal(false);
+  readonly starsBusy = this.starsBusyState.asReadonly();
 
   readonly paymentMethod = this.paymentMethodState.asReadonly();
   readonly billingDetails = this.billingDetailsState.asReadonly();
@@ -143,6 +146,10 @@ export class CheckoutFacade {
       appliedPromotions: cartSummary.appliedPromotions,
       validationErrors: cartSummary.validationErrors,
       appliedCouponCode: cartSummary.appliedCouponCode,
+      starsRedeemed: cartSummary.starsRedeemed ?? 0,
+      starsDiscount: cartSummary.starsDiscount ?? 0,
+      starsAvailable: cartSummary.starsAvailable ?? 0,
+      starsRequested: cartSummary.starsRequested ?? 0,
     };
   });
 
@@ -226,7 +233,8 @@ export class CheckoutFacade {
    */
   private async refreshGatewayPreview(): Promise<void> {
     const method = this.paymentMethodState();
-    if (method === 'card' || method === 'development') {
+    // The placeholder methods normally use the cart's own totals, but a Stars discount only exists in the server preview.
+    if ((method === 'card' || method === 'development') && !this.starsChosenState()) {
       this.gatewayPreviewState.set(null);
       return;
     }
@@ -250,6 +258,18 @@ export class CheckoutFacade {
     value: BillingDetails[K],
   ): void {
     this.billingDetailsState.update((details) => ({ ...details, [field]: value }));
+  }
+
+  /** Chooses how many Stars to spend on this checkout (0 clears it); the server quotes what is actually usable. */
+  async setStars(stars: number): Promise<void> {
+    this.starsBusyState.set(true);
+    try {
+      await firstValueFrom(this.checkoutService.setStars(Math.max(Math.floor(stars), 0)));
+      this.starsChosenState.set(stars > 0);
+      await this.refreshGatewayPreview();
+    } finally {
+      this.starsBusyState.set(false);
+    }
   }
 
   setDiscountCode(code: string): void {

@@ -206,3 +206,44 @@
     grid-template-columns: 1fr;
   }
 }
+
+.points-page__rank {
+  margin-bottom: 1.25rem;
+  padding: 1.25rem;
+  border: 1px solid var(--rank-accent, var(--color-panel-border));
+  border-radius: var(--sf-radius-lg);
+  background: var(--color-panel-bg);
+}
+
+.points-page__rank-name {
+  margin: 0 0 0.75rem;
+  color: var(--rank-accent, var(--color-text-primary));
+  font-family: var(--sf-font-heading);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.points-page__progress {
+  height: 0.5rem;
+  margin-bottom: 0.5rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--color-panel-border);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--rank-accent, var(--color-primary));
+  }
+}
+
+.points-page__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}

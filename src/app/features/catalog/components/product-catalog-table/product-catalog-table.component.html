@@ -754,7 +754,7 @@
                       [pTooltip]="'ADMIN.CATALOG_PAGE.STOCK.ADD_STOCK' | translate"
                       tooltipPosition="top"
                       [attr.aria-label]="'ADMIN.CATALOG_PAGE.STOCK.ADD_STOCK' | translate"
-                      (click)="onStockClick(product, $event)"
+                      (click)="onVariantStockClick(product, variant.id, $event)"
                     >
                       <i class="pi pi-plus" aria-hidden="true"></i>
                     </button>

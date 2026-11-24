@@ -2,6 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import {
+  LoyaltyStatusApiDto,
   PointsSummaryApiDto,
   PointsTransactionApiDto,
   PointsTransactionType,
@@ -26,6 +27,9 @@ export class AccountPointsFacade {
   private readonly pageSizeState = signal(10);
   private readonly totalCountState = signal(0);
 
+  private readonly loyaltyState = signal<LoyaltyStatusApiDto | null>(null);
+
+  readonly loyalty = this.loyaltyState.asReadonly();
   readonly summary = this.summaryState.asReadonly();
   readonly loading = this.loadingState.asReadonly();
   readonly error = this.errorState.asReadonly();
@@ -52,6 +56,14 @@ export class AccountPointsFacade {
       this.errorState.set(true);
     } finally {
       this.loadingState.set(false);
+    }
+  }
+
+  async loadLoyalty(): Promise<void> {
+    try {
+      this.loyaltyState.set(await firstValueFrom(this.api.getLoyalty()));
+    } catch {
+      this.loyaltyState.set(null);
     }
   }
 

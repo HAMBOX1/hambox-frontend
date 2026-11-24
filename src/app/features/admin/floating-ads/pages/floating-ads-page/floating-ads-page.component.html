@@ -171,6 +171,17 @@
         (ngModelChange)="patch('audience', $event)"
       />
     </label>
+    <label class="floating-ads__field">
+      <span>Minimum loyalty rank</span>
+      <p-select
+        [options]="rankOptions"
+        optionLabel="label"
+        optionValue="value"
+        appendTo="body"
+        [ngModel]="form().minRankKey"
+        (ngModelChange)="patch('minRankKey', $event)"
+      />
+    </label>
     <div class="floating-ads__row">
       <label class="floating-ads__field">
         <span>Starts (optional)</span>

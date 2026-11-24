@@ -21,6 +21,10 @@ export function isOptionCompatible(
   optionId: string,
   selectedByGroup: Readonly<Record<string, string>>,
 ): boolean {
+  // Rows nested under this one (e.g. Region -> Account Type) belong to the CURRENT choice here and get re-picked once
+  // another option is chosen, so their selections must not veto the alternatives (else you can't switch Region back).
+  const dependentGroupIds = descendantGroupIds(configuration, groupId);
+
   return configuration.variants.some((variant) => {
     if (!isPurchasableVariant(variant)) {
       return false;
@@ -31,7 +35,7 @@ export function isOptionCompatible(
     }
 
     return configuration.optionGroups.every((group) => {
-      if (group.id === groupId) {
+      if (group.id === groupId || dependentGroupIds.has(group.id)) {
         return true;
       }
 
@@ -39,6 +43,21 @@ export function isOptionCompatible(
       return !selected || variant.optionIds.includes(selected);
     });
   });
+}
+
+function descendantGroupIds(configuration: StorefrontProductConfigurationDto, groupId: string): Set<string> {
+  const found = new Set<string>();
+  let frontier = new Set(configuration.optionGroups.find((group) => group.id === groupId)?.options.map((o) => o.id));
+
+  while (frontier.size > 0) {
+    const children = configuration.optionGroups.filter(
+      (group) => group.parentOptionId !== null && frontier.has(group.parentOptionId) && !found.has(group.id),
+    );
+    children.forEach((group) => found.add(group.id));
+    frontier = new Set(children.flatMap((group) => group.options.map((option) => option.id)));
+  }
+
+  return found;
 }
 
 /**

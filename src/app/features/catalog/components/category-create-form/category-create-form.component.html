@@ -334,6 +334,10 @@
           <p-checkbox formControlName="isActive" inputId="category-active" [binary]="true" />
           <label for="category-active">{{ 'ADMIN.CATALOG_UI.VISIBLE_ON_STOREFRONT' | translate }}</label>
         </div>
+        <div class="admin-field admin-field--checkbox category-create-form__visibility">
+          <p-checkbox formControlName="isDraft" inputId="category-draft" [binary]="true" />
+          <label for="category-draft">{{ 'ADMIN.CATALOG_UI.CATEGORY_DRAFT' | translate }}</label>
+        </div>
 
         <button
           pButton

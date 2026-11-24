@@ -95,6 +95,9 @@
             </div>
 
             <p class="pdp__description">{{ product()!.description }}</p>
+            @if (product()!.additionalDescription) {
+              <p class="pdp__description">{{ product()!.additionalDescription }}</p>
+            }
 
             <ng-container [ngTemplateOutlet]="purchaseCore" />
 
@@ -109,34 +112,27 @@
           </section>
         </div>
 
-        <section class="pdp__redeem" aria-labelledby="pdp-redeem-title">
-          <h2 id="pdp-redeem-title" class="pdp__redeem-title">
-            {{ 'PRODUCT.HOW_TO_REDEEM' | translate }}
-          </h2>
-          <p class="pdp__redeem-subtitle">
-            {{ 'PRODUCT.REDEEM_SUBTITLE' | translate }}
-          </p>
-          @if (product()!.usageInstructionsHtml) {
-            <!-- The product's own "How to use" text, written by the admin; replaces the standard steps. -->
-            <div class="pdp__usage" [innerHTML]="product()!.usageInstructionsHtml | instructionHtml"></div>
-          } @else {
-            <ol class="pdp__steps">
-              @for (step of product()!.redeemSteps; track step.id) {
-                <li class="pdp__step">
-                  <h3 class="pdp__step-title">{{ step.title }}</h3>
-                  <p class="pdp__step-text">{{ step.description }}</p>
-                </li>
-              }
-            </ol>
-          }
+        <!-- Only shown once the admin has written the product's own "How to use" text (or the category has instructions). -->
+        @if (product()!.usageInstructionsHtml || product()!.categoryInstructionsHtml) {
+          <section class="pdp__redeem" aria-labelledby="pdp-redeem-title">
+            @if (product()!.usageInstructionsHtml) {
+              <h2 id="pdp-redeem-title" class="pdp__redeem-title">
+                {{ 'PRODUCT.HOW_TO_REDEEM' | translate }}
+              </h2>
+              <p class="pdp__redeem-subtitle">
+                {{ 'PRODUCT.REDEEM_SUBTITLE' | translate }}
+              </p>
+              <div class="pdp__usage" [innerHTML]="product()!.usageInstructionsHtml | instructionHtml"></div>
+            }
 
-          @if (product()!.categoryInstructionsHtml) {
-            <div class="pdp__category-instructions">
-              <h3 class="pdp__step-title">{{ 'PRODUCT.CATEGORY_INSTRUCTIONS' | translate }}</h3>
-              <div class="pdp__step-text" [innerHTML]="product()!.categoryInstructionsHtml | instructionHtml"></div>
-            </div>
-          }
-        </section>
+            @if (product()!.categoryInstructionsHtml) {
+              <div class="pdp__category-instructions">
+                <h3 class="pdp__step-title">{{ 'PRODUCT.CATEGORY_INSTRUCTIONS' | translate }}</h3>
+                <div class="pdp__step-text" [innerHTML]="product()!.categoryInstructionsHtml | instructionHtml"></div>
+              </div>
+            }
+          </section>
+        }
       }
     </main>
 

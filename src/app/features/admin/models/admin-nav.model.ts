@@ -2,6 +2,13 @@ import { PERMISSIONS } from '../../../core/permissions/permission.constants';
 
 export type AdminNavId =
   | 'dashboard'
+  | 'stars'
+  | 'missions'
+  | 'business'
+  | 'membership-codes'
+  | 'rewards'
+  | 'cosmetics'
+  | 'loyalty'
   | 'products'
   | 'categories'
   | 'image-library'
@@ -128,11 +135,60 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     permission: PERMISSIONS.Memberships.View,
   },
   {
+    id: 'membership-codes',
+    labelKey: 'ADMIN.NAV.MEMBERSHIP_CODES',
+    route: '/admin/memberships/codes',
+    icon: 'pi pi-ticket',
+    permission: PERMISSIONS.Memberships.Assign,
+  },
+  {
     id: 'customers',
     labelKey: 'ADMIN.NAV.CUSTOMERS',
     route: '/admin/customers',
     icon: 'pi pi-users',
     permission: PERMISSIONS.Security.ManageUsers,
+  },
+  {
+    id: 'business',
+    labelKey: 'ADMIN.NAV.BUSINESS',
+    route: '/admin/business',
+    icon: 'pi pi-briefcase',
+    permission: PERMISSIONS.B2B.View,
+  },
+  {
+    id: 'loyalty',
+    labelKey: 'ADMIN.NAV.LOYALTY',
+    route: '/admin/loyalty',
+    icon: 'pi pi-crown',
+    permission: PERMISSIONS.Loyalty.View,
+  },
+  {
+    id: 'missions',
+    labelKey: 'ADMIN.NAV.MISSIONS',
+    route: '/admin/stars/missions',
+    icon: 'pi pi-flag',
+    permission: PERMISSIONS.Stars.View,
+  },
+  {
+    id: 'rewards',
+    labelKey: 'ADMIN.NAV.REWARDS',
+    route: '/admin/stars/rewards',
+    icon: 'pi pi-gift',
+    permission: PERMISSIONS.Stars.View,
+  },
+  {
+    id: 'cosmetics',
+    labelKey: 'ADMIN.NAV.COSMETICS',
+    route: '/admin/stars/cosmetics',
+    icon: 'pi pi-id-card',
+    permission: PERMISSIONS.Stars.View,
+  },
+  {
+    id: 'stars',
+    labelKey: 'ADMIN.NAV.STARS',
+    route: '/admin/stars',
+    icon: 'pi pi-star-fill',
+    permission: PERMISSIONS.Stars.View,
   },
   {
     id: 'referrals',

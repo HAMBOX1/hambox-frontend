@@ -32,6 +32,10 @@ export interface CartTotalsApiDto {
   readonly appliedPromotions: readonly AppliedPromotionApiDto[];
   readonly validationErrors: readonly string[];
   readonly appliedCouponCode: string | null;
+  readonly starsRedeemed?: number;
+  readonly starsDiscount?: number;
+  readonly starsAvailable?: number;
+  readonly starsRequested?: number;
 }
 
 export interface CartApiDto {

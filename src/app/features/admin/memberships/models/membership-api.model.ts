@@ -32,6 +32,7 @@ export interface MembershipPlanDetailDto {
   readonly description: string | null;
   readonly price: number;
   readonly durationDays: number;
+  readonly durationMonths?: number;
   readonly status: string;
   readonly sortOrder: number;
   readonly badgeLabel: string | null;
@@ -70,6 +71,7 @@ export interface CreateMembershipPlanRequest {
   readonly description?: string | null;
   readonly price: number;
   readonly durationDays: number;
+  readonly durationMonths?: number;
   readonly sortOrder: number;
   readonly badgeLabel?: string | null;
   readonly themeKey?: string | null;
@@ -85,6 +87,7 @@ export interface UpdateMembershipPlanRequest {
   readonly description?: string | null;
   readonly price: number;
   readonly durationDays: number;
+  readonly durationMonths?: number;
   readonly sortOrder: number;
   readonly badgeLabel?: string | null;
   readonly themeKey?: string | null;

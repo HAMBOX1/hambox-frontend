@@ -1,0 +1,124 @@
+<p-dialog
+  [visible]="result() !== null"
+  (visibleChange)="$event ? null : closed.emit()"
+  [header]="'ADMIN.CATALOG_UI.IMPORT_COMPLETED' | translate"
+  [modal]="true"
+  [dismissableMask]="true"
+  [draggable]="false"
+  [resizable]="false"
+  appendTo="body"
+  [style]="{ width: 'min(34rem, 92vw)' }"
+  [contentStyle]="{ 'max-height': '70vh', overflow: 'auto' }"
+  styleClass="admin-dialog import-result"
+>
+  @if (result(); as result) {
+    <div class="import-result__summary">
+      <i class="pi pi-check-circle import-result__summary-icon" aria-hidden="true"></i>
+      <div>
+        <p class="import-result__summary-headline">{{ summaryLine() }}</p>
+        <p class="import-result__summary-sub">{{ result.totalSubmitted }} codes processed</p>
+      </div>
+    </div>
+
+    <div class="import-result__stats">
+      <div class="import-result__stat import-result__stat--success">
+        <i class="pi pi-check" aria-hidden="true"></i>
+        <span>{{ result.importedCount }} new code(s) imported</span>
+      </div>
+      @if (result.duplicateCount > 0) {
+        <div class="import-result__stat import-result__stat--warn">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <span>{{ result.duplicateCount }} duplicate code(s) skipped</span>
+        </div>
+      }
+      @if (result.invalidCount > 0) {
+        <div class="import-result__stat import-result__stat--muted">
+          <i class="pi pi-ban" aria-hidden="true"></i>
+          <span>{{ result.invalidCount }} blank line(s) skipped</span>
+        </div>
+      }
+    </div>
+
+    @if (result.rejected?.length) {
+      <div class="import-result__rejected">
+        <p><strong>Rejected lines ({{ result.rejected!.length }})</strong></p>
+        <ul class="import-result__list">
+          @for (row of result.rejected!; track row.position) {
+            <li class="import-result__item">
+              <span>#{{ row.position }}</span>
+              <code class="import-result__code">{{ row.maskedCode || '-' }}</code>
+              <span class="import-result__reason">{{ row.reason }}</span>
+              <span class="import-result__meta">{{ row.detail }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    @if (result.duplicateCount > 0) {
+      <div class="import-result__duplicates">
+        <button
+          type="button"
+          class="import-result__toggle"
+          [attr.aria-expanded]="duplicatesExpanded()"
+          (click)="duplicatesExpanded.set(!duplicatesExpanded())"
+        >
+          <i class="pi" [class.pi-chevron-down]="!duplicatesExpanded()" [class.pi-chevron-up]="duplicatesExpanded()"></i>
+          Duplicate Codes ({{ result.duplicateCount }})
+        </button>
+
+        @if (duplicatesExpanded()) {
+          <ul class="import-result__list">
+            @for (dup of result.duplicates; track $index) {
+              <li class="import-result__item">
+                <code class="import-result__code" title="{{ dup.code }}">{{ dup.code }}</code>
+                <span class="import-result__reason">{{ 'ADMIN.CATALOG_UI.ALREADY_EXISTS' | translate }}</span>
+                <span class="import-result__meta">
+                  {{ 'ADMIN.CATALOG_UI.PRODUCT' | translate }} <strong>{{ dup.productName }}</strong>
+                </span>
+                <span class="import-result__meta">
+                  {{ 'ADMIN.CATALOG_UI.VARIANT_2' | translate }} <strong>{{ dup.variantName }}</strong>
+                </span>
+                @if (dup.batchName) {
+                  <span class="import-result__meta">
+                    {{ 'ADMIN.CATALOG_UI.BATCH_2' | translate }} <strong>{{ dup.batchName }}</strong>
+                  </span>
+                }
+                @if (dup.addedOnUtc) {
+                  <span class="import-result__meta">
+                    Added <strong>{{ dup.addedOnUtc | date: 'medium' }}</strong>@if (dup.addedBy) { by <strong>{{ dup.addedBy }}</strong> }
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+
+          <div class="import-result__actions">
+            <button
+              pButton
+              type="button"
+              [label]="'ADMIN.CATALOG_UI.COPY_DUPLICATE_LIST' | translate"
+              [icon]="copied() ? 'pi pi-check' : 'pi pi-copy'"
+              severity="secondary"
+              size="small"
+              (click)="copyDuplicates()"
+            ></button>
+            <button
+              pButton
+              type="button"
+              [label]="'ADMIN.CATALOG_UI.EXPORT_TXT' | translate"
+              icon="pi pi-download"
+              severity="secondary"
+              size="small"
+              (click)="exportDuplicates()"
+            ></button>
+          </div>
+        }
+      </div>
+    }
+
+    <div class="import-result__footer">
+      <button pButton type="button" [label]="'ADMIN.CATALOG_UI.DONE' | translate" (click)="closed.emit()"></button>
+    </div>
+  }
+</p-dialog>

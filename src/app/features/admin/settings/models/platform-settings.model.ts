@@ -220,6 +220,17 @@ export const PURCHASE_POINTS_AMOUNT_BASIS_OPTIONS: SettingsFieldOption[] = [
   { label: OPT('PURCHASE_POINTS_AMOUNT_BASIS.TOTAL'), value: 'Total' },
 ];
 
+export const STARS_STACKING_MODE_OPTIONS: SettingsFieldOption[] = [
+  { label: OPT('STARS_STACKING_MODE.HIGHEST_OFFER'), value: 'HighestOffer' },
+  { label: OPT('STARS_STACKING_MODE.COMBINE'), value: 'Combine' },
+];
+
+/** Values match LoyaltyCriterion in PlatformSettingsContracts.cs. */
+export const LOYALTY_CRITERION_OPTIONS: SettingsFieldOption[] = [
+  { label: OPT('LOYALTY_CRITERION.SPEND_USD'), value: 'SpendUsd' },
+  { label: OPT('LOYALTY_CRITERION.COMPLETED_ORDERS'), value: 'CompletedOrders' },
+];
+
 export const CUSTOMER_REVEAL_OTP_OPTIONS: SettingsFieldOption[] = [
   { label: OPT('CUSTOMER_REVEAL_OTP.OFF'), value: 'Off' },
   { label: OPT('CUSTOMER_REVEAL_OTP.FIRST_REVEAL'), value: 'FirstReveal' },
@@ -603,6 +614,12 @@ export const SETTINGS_FIELD_CONFIGS: Record<string, SettingsFieldConfig[]> = {
   // default, and no trial concept exists in that flow. See HIDDEN_CATEGORY_KEYS.
   referral: [
     { key: 'enabled', control: 'toggle', ...fieldKeys('REFERRAL.ENABLED') },
+    { key: 'inviteeStars', control: 'stepper', min: 0, unit: 'points', validators: { min: 0 }, ...fieldKeys('REFERRAL.INVITEE_STARS') },
+    { key: 'minOrderUsd', control: 'number', min: 0, step: 0.01, unit: '$', validators: { min: 0 }, ...fieldKeys('REFERRAL.MIN_ORDER_USD') },
+    { key: 'holdDays', control: 'stepper', min: 0, max: 365, unit: 'days', validators: { min: 0, max: 365 }, ...fieldKeys('REFERRAL.HOLD_DAYS') },
+    { key: 'maxRewardedPerReferrer', control: 'stepper', min: 0, validators: { min: 0 }, ...fieldKeys('REFERRAL.MAX_REWARDED_PER_REFERRER') },
+    { key: 'milestoneReferrals', control: 'stepper', min: 0, validators: { min: 0 }, ...fieldKeys('REFERRAL.MILESTONE_REFERRALS') },
+    { key: 'milestoneBonusStars', control: 'stepper', min: 0, unit: 'points', validators: { min: 0 }, ...fieldKeys('REFERRAL.MILESTONE_BONUS_STARS') },
     {
       key: 'pointsPerReferral',
       control: 'stepper',
@@ -647,6 +664,13 @@ export const SETTINGS_FIELD_CONFIGS: Record<string, SettingsFieldConfig[]> = {
       options: PURCHASE_POINTS_AMOUNT_BASIS_OPTIONS,
       ...fieldKeys('PURCHASE_POINTS.AMOUNT_BASIS'),
     },
+    { key: 'holdDays', control: 'stepper', min: 0, max: 365, unit: 'days', validators: { min: 0, max: 365 }, ...fieldKeys('PURCHASE_POINTS.HOLD_DAYS') },
+    { key: 'expiryDays', control: 'stepper', min: 0, max: 3650, unit: 'days', validators: { min: 0, max: 3650 }, ...fieldKeys('PURCHASE_POINTS.EXPIRY_DAYS') },
+    { key: 'redeemStarsPerUsd', control: 'number', min: 1, max: 1000000, step: 1, validators: { min: 1, max: 1000000 }, ...fieldKeys('PURCHASE_POINTS.REDEEM_STARS_PER_USD') },
+    { key: 'redeemMaxPercent', control: 'stepper', min: 0, max: 100, unit: '%', validators: { min: 0, max: 100 }, ...fieldKeys('PURCHASE_POINTS.REDEEM_MAX_PERCENT') },
+    { key: 'stackingMode', control: 'select', options: STARS_STACKING_MODE_OPTIONS, ...fieldKeys('PURCHASE_POINTS.STACKING_MODE') },
+    { key: 'maxMultiplier', control: 'number', min: 0, max: 100, step: 0.5, validators: { min: 0, max: 100 }, ...fieldKeys('PURCHASE_POINTS.MAX_MULTIPLIER') },
+    { key: 'minRedeemStars', control: 'number', min: 0, max: 1000000, step: 1, validators: { min: 0, max: 1000000 }, ...fieldKeys('PURCHASE_POINTS.MIN_REDEEM_STARS') },
   ],
   inventory: [
     {
@@ -830,6 +854,24 @@ export const SETTINGS_FIELD_CONFIGS: Record<string, SettingsFieldConfig[]> = {
       ...fieldKeys('MAINTENANCE.ALLOWED_ROLE_NAMES'),
     },
     { key: 'bypassPassword', control: 'text', ...fieldKeys('MAINTENANCE.BYPASS_PASSWORD') },
+  ],
+  loyalty: [
+    { key: 'criterion', control: 'select', options: LOYALTY_CRITERION_OPTIONS, ...fieldKeys('LOYALTY.CRITERION') },
+    { key: 'allowDowngrade', control: 'toggle', ...fieldKeys('LOYALTY.ALLOW_DOWNGRADE') },
+  ],
+  features: [
+    { key: 'starsShop', control: 'toggle', ...fieldKeys('FEATURES.STARS_SHOP') },
+    { key: 'loyaltyRanks', control: 'toggle', ...fieldKeys('FEATURES.LOYALTY_RANKS') },
+    { key: 'rankThemes', control: 'toggle', ...fieldKeys('FEATURES.RANK_THEMES') },
+    { key: 'eliteSubscription', control: 'toggle', ...fieldKeys('FEATURES.ELITE_SUBSCRIPTION') },
+    { key: 'eliteVault', control: 'toggle', ...fieldKeys('FEATURES.ELITE_VAULT') },
+    { key: 'giftPass', control: 'toggle', ...fieldKeys('FEATURES.GIFT_PASS') },
+    { key: 'referralGiveAndGet', control: 'toggle', ...fieldKeys('FEATURES.REFERRAL_GIVE_AND_GET') },
+    { key: 'starsCampaigns', control: 'toggle', ...fieldKeys('FEATURES.STARS_CAMPAIGNS') },
+    { key: 'missions', control: 'toggle', ...fieldKeys('FEATURES.MISSIONS') },
+    { key: 'watchlist', control: 'toggle', ...fieldKeys('FEATURES.WATCHLIST') },
+    { key: 'eliteBusiness', control: 'toggle', ...fieldKeys('FEATURES.ELITE_BUSINESS') },
+    { key: 'profileStyle', control: 'toggle', ...fieldKeys('FEATURES.PROFILE_STYLE') },
   ],
   // `legal` category removed entirely — superseded by the dedicated Legal module
   // (/api/v1/legal/public/documents/{slug}), which is what the real Terms/Privacy/Refund pages

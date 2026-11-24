@@ -47,7 +47,7 @@ export interface ProductVariantDto {
   readonly comparePrice: number | null;
   /** What this variant costs to acquire — basis for the % markup helper on `priceOverride`/`memberPrice`. */
   readonly costPrice: number | null;
-  /** Discounted price for members of an eligible plan. Not yet applied at checkout. */
+  /** Price charged at checkout to customers with an active ELITE subscription (when lower than the normal price). */
   readonly memberPrice: number | null;
   readonly sortOrder: number;
   readonly status: string;

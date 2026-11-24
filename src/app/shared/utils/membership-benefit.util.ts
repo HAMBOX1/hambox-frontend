@@ -15,7 +15,11 @@ export type MembershipBenefitType =
   | 'EarlyAccess'
   | 'MaxPurchasesPerMonth'
   | 'ThemeUnlock'
-  | 'FeatureFlag';
+  | 'FeatureFlag'
+  | 'BonusStars'
+  | 'PriceSlots'
+  | 'MonthlyGift'
+  | 'VaultAccess';
 
 export type MembershipBenefitEnforcementStatus = 'enforced';
 
@@ -95,6 +99,34 @@ export const MEMBERSHIP_BENEFIT_TYPE_META: readonly MembershipBenefitTypeMeta[] 
     status: 'enforced',
     valueKind: 'flags',
     hint: 'Unlocks the selected application capabilities for this member — evaluated centrally, the same way permissions are.',
+  },
+  {
+    value: 'BonusStars',
+    label: 'Bonus Stars',
+    status: 'enforced',
+    valueKind: 'percentage',
+    hint: 'Adds this percentage on top of the Stars every paid order earns for an active member.',
+  },
+  {
+    value: 'MonthlyGift',
+    label: 'Monthly gift claims',
+    status: 'enforced',
+    valueKind: 'number',
+    hint: 'How many gifts an active member can claim each calendar month from the rewards marked as monthly gift options (needs the ELITE Vault feature on).',
+  },
+  {
+    value: 'PriceSlots',
+    label: 'Price slots',
+    status: 'enforced',
+    valueKind: 'number',
+    hint: 'How many units an active member can buy at the member price each calendar month. When the slots run out they pay the normal price; a failed or cancelled order frees its slots. Leave the benefit off for no limit.',
+  },
+  {
+    value: 'VaultAccess',
+    label: 'ELITE Vault access',
+    status: 'enforced',
+    valueKind: 'boolean',
+    hint: 'Gives active members the members-only Vault page listing this plan\'s exclusive products (needs the ELITE Vault feature on).',
   },
 ];
 

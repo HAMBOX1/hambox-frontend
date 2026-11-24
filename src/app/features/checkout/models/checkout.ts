@@ -72,6 +72,10 @@ export interface CheckoutSummary {
   appliedPromotions: readonly AppliedPromotion[];
   validationErrors: readonly string[];
   appliedCouponCode: string | null;
+  starsRedeemed?: number;
+  starsDiscount?: number;
+  starsAvailable?: number;
+  starsRequested?: number;
 }
 
 export interface BillingDetails {

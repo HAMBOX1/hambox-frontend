@@ -52,13 +52,14 @@ const STEP_LABELS: readonly AdminStepperStep[] = [
   { label: 'Summary', icon: 'pi-check-circle' },
 ];
 
-// Inventory (variants) and Digital codes are deliberately not offered here — variants are
-// generated after a Products import via the existing "Generate Variants" action in the product
-// editor, and codes are added per-variant in the catalog admin UI, not bulk-imported.
+// The sheets match the client's files: Categories, Products (parent and variant rows), Pricing and Stock
+// (the 'Codes' entity). Product filters have their own import under Filters.
 const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityType; hint?: string }[] = [
   { label: 'Full catalog package (.hambox)', value: 'FullPackage' },
   { label: 'Products', value: 'Products' },
   { label: 'Categories', value: 'Categories' },
+  { label: 'Pricing', value: 'Pricing' },
+  { label: 'Stock', value: 'Codes' },
   { label: 'Internal Categories', value: 'Collections', hint: 'Import/export column: Collections' },
 ];
 
@@ -87,7 +88,7 @@ const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityT
     <p-toast />
     <app-admin-page-header
       title="Import Catalog"
-      subtitle="Upload a .hambox package or a Products/Categories/Collections/Inventory/Codes template. Nothing is written until you review and confirm."
+      subtitle="Upload a .hambox package or a Categories/Products/Pricing/Stock sheet. Nothing is written until you review and confirm."
       [breadcrumbs]="breadcrumbs"
     />
 
@@ -655,7 +656,7 @@ export class CatalogImportWizardPageComponent {
 
   /** Admin-facing name for an entity type — only "Collections" differs from its file/column name (kept as-is in the actual template/contract). */
   protected entityTypeDisplayLabel(entityType: CatalogImportEntityType): string {
-    return entityType === 'Collections' ? 'Internal Categories' : entityType;
+    return entityType === 'Collections' ? 'Internal Categories' : entityType === 'Codes' ? 'Stock' : entityType;
   }
 
   protected toneFor(status: CatalogImportRowStatus): 'success' | 'info' | 'neutral' | 'danger' {
@@ -863,7 +864,7 @@ export class CatalogImportWizardPageComponent {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `${entityType}-template.xlsx`;
+    anchor.download = `${this.entityTypeDisplayLabel(entityType)}-template.xlsx`;
     anchor.click();
     URL.revokeObjectURL(url);
   }

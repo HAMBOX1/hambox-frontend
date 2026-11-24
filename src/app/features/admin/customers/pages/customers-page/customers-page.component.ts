@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
 import { firstValueFrom } from 'rxjs';
@@ -7,11 +8,19 @@ import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../../../../../core/models/api-error.model';
 import { AdminPageHeaderComponent } from '../../../../../shared/components/admin';
 import { adminBreadcrumbs } from '../../../../../shared/components/admin/admin-breadcrumb.helpers';
-import { CustomerFilters, CustomerListItem, CustomersApiService } from '../../services/customers-api.service';
+import { PERMISSIONS } from '../../../../../core/permissions/permission.constants';
+import { PermissionService } from '../../../../../core/permissions/permission.service';
+import {
+  Customer360,
+  CUSTOMER_EXPORT_COLUMNS,
+  CustomerFilters,
+  CustomerListItem,
+  CustomersApiService,
+} from '../../services/customers-api.service';
 
 const PAGE_SIZE = 25;
 
-const EMPTY_FILTERS: CustomerFilters = { searchTerm: '', status: '', member: '', registeredFrom: '', registeredTo: '' };
+const EMPTY_FILTERS: CustomerFilters = { searchTerm: '', status: '', member: '', registeredFrom: '', registeredTo: '', rank: '' };
 
 /**
  * Customers: every account with what the store knows about it (orders and spend, membership, Stars balance, referral code),
@@ -21,7 +30,7 @@ const EMPTY_FILTERS: CustomerFilters = { searchTerm: '', status: '', member: '',
 @Component({
   selector: 'app-customers-page',
   standalone: true,
-  imports: [FormsModule, ButtonModule, DrawerModule, AdminPageHeaderComponent],
+  imports: [FormsModule, RouterLink, ButtonModule, DrawerModule, AdminPageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="admin-page customers">
@@ -30,7 +39,13 @@ const EMPTY_FILTERS: CustomerFilters = { searchTerm: '', status: '', member: '',
         subtitle="Every account with its orders, spend, membership, Stars and referral code. Search by email, name or phone."
         [breadcrumbs]="breadcrumbs"
       >
-        <button adminHeaderActions pButton type="button" icon="pi pi-download" label="Export CSV" severity="secondary" [loading]="exporting()" (click)="exportCsv()"></button>
+        @if (canExport()) {
+          <button adminHeaderActions pButton type="button" icon="pi pi-file-excel" label="Export Excel" severity="secondary" [loading]="exporting()" (click)="exportFile('xlsx')"></button>
+          <button adminHeaderActions pButton type="button" icon="pi pi-download" label="Export CSV" severity="secondary" [loading]="exporting()" (click)="exportFile('csv')"></button>
+        }
+        @if (canImport()) {
+          <a adminHeaderActions pButton routerLink="/admin/customers/archive" icon="pi pi-upload" label="Import archive" severity="secondary"></a>
+        }
       </app-admin-page-header>
 
       <form class="customers__filters" (submit)="$event.preventDefault(); apply()">
@@ -48,11 +63,34 @@ const EMPTY_FILTERS: CustomerFilters = { searchTerm: '', status: '', member: '',
           <option value="yes">Active members only</option>
           <option value="no">Not members</option>
         </select>
+        <select [ngModel]="filters().rank" (ngModelChange)="patch({ rank: $event })" name="rank" aria-label="Loyalty rank">
+          <option value="">Any rank</option>
+          <option value="normal">Normal</option>
+          <option value="bronze">Bronze</option>
+          <option value="silver">Silver</option>
+          <option value="gold">Gold</option>
+          <option value="platinum">Platinum</option>
+          <option value="diamond">Diamond</option>
+        </select>
         <label>Registered from <input type="date" [ngModel]="filters().registeredFrom" (ngModelChange)="patch({ registeredFrom: $event })" name="from" /></label>
         <label>to <input type="date" [ngModel]="filters().registeredTo" (ngModelChange)="patch({ registeredTo: $event })" name="to" /></label>
         <button pButton type="submit" label="Search" icon="pi pi-search"></button>
         <button pButton type="button" severity="secondary" [text]="true" label="Clear" (click)="clear()"></button>
       </form>
+
+      @if (canExport()) {
+        <details class="customers__columns">
+          <summary>Export columns ({{ exportColumns().length }})</summary>
+          <div class="customers__columns-list">
+            @for (column of allColumns; track column.key) {
+              <label>
+                <input type="checkbox" [checked]="exportColumns().includes(column.key)" (change)="toggleColumn(column.key)" />
+                {{ column.label }}
+              </label>
+            }
+          </div>
+        </details>
+      }
 
       @if (error(); as message) {
         <p class="customers__error" role="alert">{{ message }}</p>
@@ -69,6 +107,7 @@ const EMPTY_FILTERS: CustomerFilters = { searchTerm: '', status: '', member: '',
               <th class="num">Spend (USD)</th>
               <th>Elite</th>
               <th class="num">Stars</th>
+              <th>Rank</th>
               <th>Referral code</th>
             </tr>
           </thead>
@@ -93,12 +132,13 @@ const EMPTY_FILTERS: CustomerFilters = { searchTerm: '', status: '', member: '',
                     <span class="customers__sub">—</span>
                   }
                 </td>
-                <td class="num">{{ customer.pointsBalance }}</td>
+                <td class="num">{{ customer.pointsBalance }}@if (customer.starsPending) { <span class="customers__sub">+{{ customer.starsPending }} pending</span> }</td>
+                <td>{{ customer.rankKey ?? '—' }}</td>
                 <td>{{ customer.referralCode ?? '—' }}</td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="8" class="customers__empty">{{ loading() ? 'Loading…' : 'No customers match.' }}</td>
+                <td colspan="9" class="customers__empty">{{ loading() ? 'Loading…' : 'No customers match.' }}</td>
               </tr>
             }
           </tbody>
@@ -138,6 +178,60 @@ const EMPTY_FILTERS: CustomerFilters = { searchTerm: '', status: '', member: '',
             <dt>Stars balance</dt><dd>{{ c.pointsBalance }}</dd>
             <dt>Referral</dt><dd>{{ c.referralCode ?? '—' }} {{ c.referralTier ? '· ' + c.referralTier : '' }}</dd>
           </dl>
+
+          @if (profile(); as p) {
+            <h4>Stars</h4>
+            <p>{{ p.store.starsAvailable }} available · {{ p.store.starsPending }} pending · {{ p.store.starsLifetime }} earned in total</p>
+            <ul class="customers__list">
+              @for (entry of p.store.recentLedger; track $index) {
+                <li>{{ date(entry.occurredOnUtc) }} — <strong>{{ entry.points > 0 ? '+' : '' }}{{ entry.points }}</strong> {{ entry.type }} ({{ entry.status }}) <span class="customers__sub">{{ entry.description }}</span></li>
+              } @empty {
+                <li class="customers__sub">No Stars activity.</li>
+              }
+            </ul>
+
+            <h4>Loyalty rank</h4>
+            <p>{{ p.store.rankKey ?? 'normal' }}</p>
+            <ul class="customers__list">
+              @for (e of p.store.rankHistory; track $index) {
+                <li>{{ date(e.occurredOnUtc) }} — {{ e.from ?? '—' }} → {{ e.to }} <span class="customers__sub">{{ e.reason }}</span></li>
+              }
+            </ul>
+
+            <h4>ELITE subscriptions</h4>
+            <ul class="customers__list">
+              @for (s of p.store.subscriptions; track $index) {
+                <li>{{ s.planName }} · {{ s.status }} · {{ date(s.startsOnUtc) }} → {{ date(s.expiresOnUtc) }}</li>
+              } @empty {
+                <li class="customers__sub">None.</li>
+              }
+            </ul>
+
+            <h4>Recent orders</h4>
+            <ul class="customers__list">
+              @for (o of p.store.recentOrders; track o.id) {
+                <li>{{ o.orderNumber }} · {{ o.status }} / {{ o.paymentStatus }} · $ {{ o.totalUsd.toFixed(2) }} · {{ o.paymentMethod }} <span class="customers__sub">{{ date(o.createdOnUtc) }}</span></li>
+              } @empty {
+                <li class="customers__sub">No orders.</li>
+              }
+            </ul>
+
+            <h4>Referrals</h4>
+            <p>{{ p.store.referralsMade }} made · {{ p.store.referralsRewarded }} rewarded</p>
+
+            @if (p.store.legacyRecords.length > 0) {
+              <h4>Old archive</h4>
+              <ul class="customers__list">
+                @for (l of p.store.legacyRecords; track l.legacyId) {
+                  <li>#{{ l.legacyId }} · {{ l.orderCount }} old orders · {{ l.promisedStars }} Stars carried over <span class="customers__sub">linked {{ date(l.linkedOnUtc) }}</span></li>
+                }
+              </ul>
+            }
+
+            <a routerLink="/admin/loyalty" class="customers__sub">Manage rank and Stars…</a>
+          } @else if (profileLoading()) {
+            <p class="customers__sub">Loading history…</p>
+          }
         </div>
       }
     </p-drawer>
@@ -259,6 +353,28 @@ const EMPTY_FILTERS: CustomerFilters = { searchTerm: '', status: '', member: '',
       color: var(--color-text-secondary);
     }
 
+    .customers__columns {
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+    }
+
+    .customers__columns-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+      gap: 0.25rem 1rem;
+      padding-top: 0.5rem;
+    }
+
+    .customers__list {
+      margin: 0 0 1rem;
+      padding-inline-start: 1.1rem;
+      font-size: 0.85rem;
+    }
+
+    .customers__detail h4 {
+      margin: 1rem 0 0.25rem;
+    }
+
     .customers__detail dd {
       margin: 0;
       overflow-wrap: anywhere;
@@ -267,6 +383,14 @@ const EMPTY_FILTERS: CustomerFilters = { searchTerm: '', status: '', member: '',
 })
 export class CustomersPageComponent implements OnInit {
   private readonly api = inject(CustomersApiService);
+  private readonly permissions = inject(PermissionService);
+
+  protected readonly allColumns = CUSTOMER_EXPORT_COLUMNS;
+  protected readonly exportColumns = signal<readonly string[]>(CUSTOMER_EXPORT_COLUMNS.map((c) => c.key));
+  protected readonly canExport = computed(() => this.permissions.hasPermission(PERMISSIONS.Customers.Export));
+  protected readonly canImport = computed(() => this.permissions.hasPermission(PERMISSIONS.Customers.Import));
+  protected readonly profile = signal<Customer360 | null>(null);
+  protected readonly profileLoading = signal(false);
 
   protected readonly breadcrumbs = adminBreadcrumbs({ label: 'ADMIN.NAV.CUSTOMERS' });
 
@@ -285,6 +409,32 @@ export class CustomersPageComponent implements OnInit {
 
   ngOnInit(): void {
     void this.load(1);
+    effect(() => {
+      const current = this.selected();
+      untracked(() => void this.loadProfile(current));
+    });
+  }
+
+  protected toggleColumn(key: string): void {
+    this.exportColumns.update((current) =>
+      current.includes(key) ? (current.length > 1 ? current.filter((k) => k !== key) : current) : [...current, key],
+    );
+  }
+
+  private async loadProfile(customer: CustomerListItem | null): Promise<void> {
+    this.profile.set(null);
+    if (!customer) {
+      return;
+    }
+
+    this.profileLoading.set(true);
+    try {
+      this.profile.set(await firstValueFrom(this.api.get360(customer.id)));
+    } catch {
+      this.profile.set(null);
+    } finally {
+      this.profileLoading.set(false);
+    }
   }
 
   protected patch(change: Partial<CustomerFilters>): void {
@@ -313,7 +463,7 @@ export class CustomersPageComponent implements OnInit {
     return value ? new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
   }
 
-  protected async exportCsv(): Promise<void> {
+  protected async exportFile(format: 'csv' | 'xlsx'): Promise<void> {
     if (this.exporting()) {
       return;
     }
@@ -321,11 +471,11 @@ export class CustomersPageComponent implements OnInit {
     this.exporting.set(true);
     this.error.set(null);
     try {
-      const blob = await firstValueFrom(this.api.export(this.applied()));
+      const blob = await firstValueFrom(this.api.export(this.applied(), format, this.exportColumns()));
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = `customers-${new Date().toISOString().slice(0, 10)}.csv`;
+      anchor.download = `customers-${new Date().toISOString().slice(0, 10)}.${format}`;
       anchor.click();
       URL.revokeObjectURL(url);
     } catch (error) {

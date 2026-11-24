@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { HamboxCurrencyPipe } from '../../../../shared/pipes/hambox-currency.pipe';
@@ -9,7 +10,7 @@ import { CartFacade } from '../../../cart/services/cart.facade';
 @Component({
   selector: 'app-checkout-order-summary',
   standalone: true,
-  imports: [HamboxCurrencyPipe, TranslatePipe, ImageFallbackDirective],
+  imports: [FormsModule, HamboxCurrencyPipe, TranslatePipe, ImageFallbackDirective],
   templateUrl: './checkout-order-summary.component.html',
   styleUrl: './checkout-order-summary.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,6 +30,17 @@ export class CheckoutOrderSummaryComponent {
   protected readonly error = this.checkout.error;
   protected readonly isDevelopmentCheckout = this.checkout.isDevelopmentCheckout;
   protected readonly actionError = signal<string | null>(null);
+  protected readonly starsBusy = this.checkout.starsBusy;
+  protected starsInput = 0;
+
+  protected async applyStars(): Promise<void> {
+    await this.checkout.setStars(this.starsInput);
+  }
+
+  protected async clearStars(): Promise<void> {
+    this.starsInput = 0;
+    await this.checkout.setStars(0);
+  }
 
   protected onDiscountInput(event: Event): void {
     this.checkout.setDiscountCode((event.target as HTMLInputElement).value);

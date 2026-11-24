@@ -100,6 +100,7 @@ interface AdForm {
   pages: FloatingAdPage[];
   priceText: string;
   oldPriceText: string;
+  minRankKey: string | null;
 }
 
 const EMPTY_FORM: AdForm = {
@@ -125,6 +126,7 @@ const EMPTY_FORM: AdForm = {
   pages: [],
   priceText: '',
   oldPriceText: '',
+  minRankKey: null,
 };
 
 /**
@@ -162,6 +164,14 @@ export class FloatingAdsPageComponent implements OnInit {
   protected readonly permissions = PERMISSIONS;
   protected readonly breadcrumbs = adminBreadcrumbs({ label: 'ADMIN.NAV.FLOATING_ADS' });
   protected readonly audienceOptions = AUDIENCE_OPTIONS;
+  protected readonly rankOptions = [
+    { label: 'Any rank', value: null },
+    { label: 'Bronze and above', value: 'bronze' },
+    { label: 'Silver and above', value: 'silver' },
+    { label: 'Gold and above', value: 'gold' },
+    { label: 'Platinum and above', value: 'platinum' },
+    { label: 'Diamond only', value: 'diamond' },
+  ];
   protected readonly styleOptions = STYLE_OPTIONS;
   protected readonly desktopPositionOptions = DESKTOP_POSITION_OPTIONS;
   protected readonly mobilePositionOptions = MOBILE_POSITION_OPTIONS;
@@ -250,6 +260,7 @@ export class FloatingAdsPageComponent implements OnInit {
       pages: [...(ad.pages ?? [])],
       priceText: ad.priceText ?? '',
       oldPriceText: ad.oldPriceText ?? '',
+      minRankKey: ad.minRankKey ?? null,
     });
     this.formError.set(null);
     this.dialogOpen.set(true);
@@ -293,6 +304,7 @@ export class FloatingAdsPageComponent implements OnInit {
       pages: f.pages,
       priceText: f.style === 'Product' ? f.priceText.trim() || null : null,
       oldPriceText: f.style === 'Product' ? f.oldPriceText.trim() || null : null,
+      minRankKey: f.minRankKey || null,
     };
 
     this.saving.set(true);

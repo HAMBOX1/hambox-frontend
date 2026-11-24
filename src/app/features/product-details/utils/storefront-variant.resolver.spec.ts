@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { StorefrontProductConfigurationDto, StorefrontVariantDto } from '../../catalog/models/inventory-api.model';
-import { defaultSelections, repairSelections, resolveVariant } from './storefront-variant.resolver';
+import { defaultSelections, getAvailableOptionsForGroup, repairSelections, resolveVariant } from './storefront-variant.resolver';
 
 function variant(overrides: Partial<StorefrontVariantDto> = {}): StorefrontVariantDto {
   return {
@@ -116,5 +116,22 @@ describe('picking an option (repairSelections)', () => {
 
     expect(next).toEqual({ platform: 'psn' });
     expect(resolveVariant(withChild, next).variant?.id).toBe('p');
+  });
+
+  it('keeps every parent option pickable while one of its nested options is selected', () => {
+    const nested = {
+      productId: 'p',
+      basePrice: 10,
+      optionGroups: [
+        group('region', ['general', 'us']),
+        group('type', ['gift'], { parentOptionId: 'general' }),
+        group('duration', ['1m'], { parentOptionId: 'gift' }),
+      ],
+      variants: [variant({ id: 'g', optionIds: ['general', 'gift', '1m'] }), variant({ id: 'u', optionIds: ['us'] })],
+    } as unknown as StorefrontProductConfigurationDto;
+
+    const options = getAvailableOptionsForGroup(nested, 'region', { region: 'general', type: 'gift', duration: '1m' });
+
+    expect(options.map((option) => option.disabled)).toEqual([false, false]);
   });
 });

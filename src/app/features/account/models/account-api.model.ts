@@ -294,18 +294,51 @@ export interface PointsSummaryApiDto {
   readonly totalEarned: number;
   readonly enabled: boolean;
   readonly pointsPerUsd: number;
+  readonly pendingBalance: number;
+  readonly reservedBalance: number;
 }
 
-export type PointsTransactionType = 'Earned' | 'Reversed';
+export type PointsTransactionType =
+  | 'Earned'
+  | 'Reversed'
+  | 'ReferralReward'
+  | 'Redeemed'
+  | 'AdminAdjustment'
+  | 'Expired'
+  | 'Bonus'
+  | 'RedemptionRefund';
+
+export interface LoyaltyRankApiDto {
+  readonly key: string;
+  readonly nameEn: string;
+  readonly nameAr: string;
+  readonly threshold: number;
+  readonly accentColor: string | null;
+}
+
+export interface LoyaltyStatusApiDto {
+  readonly enabled: boolean;
+  readonly criterion: 'SpendUsd' | 'CompletedOrders';
+  readonly current: LoyaltyRankApiDto;
+  readonly achievedOnUtc: string;
+  readonly isManual: boolean;
+  readonly next: LoyaltyRankApiDto | null;
+  readonly metric: number;
+  readonly remaining: number;
+  readonly progressPercent: number;
+}
 
 export interface PointsTransactionApiDto {
   readonly id: string;
   readonly type: PointsTransactionType;
   readonly points: number;
-  readonly orderId: string;
-  readonly orderNumber: string;
+  readonly orderId: string | null;
+  readonly orderNumber: string | null;
   readonly description: string;
   readonly occurredOnUtc: string;
+  readonly status: 'Available' | 'Pending' | 'Reserved' | 'Cancelled';
+  readonly availableOnUtc: string | null;
+  readonly expiresOnUtc: string | null;
 }
 
 export interface PointsHistoryQuery {

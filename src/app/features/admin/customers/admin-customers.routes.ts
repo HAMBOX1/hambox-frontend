@@ -9,4 +9,10 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/customers-page/customers-page.component').then((c) => c.CustomersPageComponent),
     canActivate: [permissionGuard([PERMISSIONS.Security.ManageUsers])],
   },
+  {
+    path: 'archive',
+    loadComponent: () =>
+      import('./pages/archive-import-page/archive-import-page.component').then((c) => c.ArchiveImportPageComponent),
+    canActivate: [permissionGuard([PERMISSIONS.Customers.Import])],
+  },
 ];

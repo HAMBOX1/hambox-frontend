@@ -111,7 +111,7 @@ type ExportScopeMode = 'entire' | 'filtered' | 'selected';
           </div>
           <div class="export-page__checkbox-item">
             <p-checkbox [binary]="true" inputId="opt-suppliers" [ngModel]="options().includeSuppliers" (ngModelChange)="patchOption('includeSuppliers', $event)" label="Suppliers" />
-            <p class="export-page__checkbox-hint">Supplier product mappings, buying prices, and priority — internal cost data.</p>
+            <p class="export-page__checkbox-hint">Supplier product mappings, buying prices and priority, and each variant's cost price in the Pricing sheet — internal cost data.</p>
           </div>
           <div class="export-page__checkbox-item">
             <p-checkbox [binary]="true" inputId="opt-collections" [ngModel]="options().includeCollections" (ngModelChange)="patchOption('includeCollections', $event)" label="Internal Categories" />

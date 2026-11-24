@@ -12,6 +12,7 @@ import { ToastModule } from 'primeng/toast';
 
 
 
+import { RedeemCodeBoxComponent } from '../../components/redeem-code-box/redeem-code-box.component';
 import { HamboxTranslateRefreshDirective } from '../../../../shared/directives/hambox-translate-refresh.directive';
 import { HamboxCurrencyPipe } from '../../../../shared/pipes/hambox-currency.pipe';
 import { HamboxDatePipe } from '../../../../shared/pipes/hambox-date.pipe';
@@ -47,6 +48,8 @@ const BENEFIT_PREVIEW_COUNT = 3;
     HamboxCurrencyPipe,
 
     HamboxTranslateRefreshDirective,
+
+    RedeemCodeBoxComponent,
 
   ],
 
@@ -162,6 +165,10 @@ export class AccountMembershipPageComponent implements OnInit {
   }
 
 
+
+  protected reloadMembership(): void {
+    void this.facade.load();
+  }
 
   protected retry(): void {
 

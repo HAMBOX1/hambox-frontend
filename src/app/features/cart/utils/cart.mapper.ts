@@ -56,6 +56,10 @@ export function mapCartSummary(totals: CartTotalsApiDto): CartSummary {
     appliedPromotions: (totals.appliedPromotions ?? []).map(mapAppliedPromotion),
     validationErrors: totals.validationErrors ?? [],
     appliedCouponCode: totals.appliedCouponCode,
+    starsRedeemed: totals.starsRedeemed ?? 0,
+    starsDiscount: totals.starsDiscount ?? 0,
+    starsAvailable: totals.starsAvailable ?? 0,
+    starsRequested: totals.starsRequested ?? 0,
   };
 }
 

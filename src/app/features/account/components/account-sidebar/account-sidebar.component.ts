@@ -35,6 +35,8 @@ export class AccountSidebarComponent {
     { labelKey: 'ACCOUNT.SIDEBAR_UI.NAV_WISHLIST', route: '/account/wishlist', icon: 'pi-heart' },
     { labelKey: 'ACCOUNT.SIDEBAR_UI.NAV_ALERTS', route: '/account/alerts', icon: 'pi-bell' },
     { labelKey: 'ACCOUNT.SIDEBAR_UI.NAV_POINTS', route: '/account/points', icon: 'pi-star' },
+    { labelKey: 'ACCOUNT.SIDEBAR_UI.NAV_REWARDS', route: '/account/rewards', icon: 'pi-gift' },
+    { labelKey: 'ACCOUNT.SIDEBAR_UI.NAV_BUSINESS', route: '/account/business', icon: 'pi-briefcase' },
     { labelKey: 'ACCOUNT.SIDEBAR_UI.NAV_REFERRAL', route: '/account/referral', icon: 'pi-users' },
     { labelKey: 'ACCOUNT.SIDEBAR_UI.NAV_NOTIFICATIONS', route: '/account/notifications', icon: 'pi-bell' },
     { labelKey: 'ACCOUNT.SIDEBAR_UI.NAV_MARKETPLACE', route: '/products', icon: 'pi-shopping-bag' },

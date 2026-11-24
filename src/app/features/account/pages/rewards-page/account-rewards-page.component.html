@@ -1,0 +1,291 @@
+<section class="rewards-page" hamboxTranslateRefresh>
+  <header class="rewards-page__header">
+    <h1>{{ 'ACCOUNT.REWARDS_UI.TITLE' | translate }}</h1>
+    <p>{{ 'ACCOUNT.REWARDS_UI.SUBTITLE' | translate }}</p>
+  </header>
+
+  @if (doneOrder(); as order) {
+    <p class="rewards-page__notice" role="status">
+      {{ 'ACCOUNT.REWARDS_UI.DONE' | translate: { order: order } }}
+      <a routerLink="/account/library">{{ 'ACCOUNT.REWARDS_UI.GO_LIBRARY' | translate }}</a>
+    </p>
+  }
+
+  @if (doneCoupon(); as code) {
+    <p class="rewards-page__notice" role="status">
+      {{ 'ACCOUNT.REWARDS_UI.COUPON_DONE' | translate }} <strong>{{ code }}</strong>
+    </p>
+  }
+
+  @if (actionError(); as message) {
+    <p class="rewards-page__alert" role="alert">{{ message }}</p>
+  }
+
+  @if (loading() && !catalog()) {
+    <p class="rewards-page__state" role="status">{{ 'ACCOUNT.REWARDS_UI.LOADING' | translate }}</p>
+  } @else if (error()) {
+    <div class="rewards-page__state" role="alert">
+      <p>{{ 'ACCOUNT.REWARDS_UI.ERROR' | translate }}</p>
+      <button type="button" class="rewards-page__btn" (click)="ngOnInit()">
+        {{ 'ACCOUNT.REWARDS_UI.RETRY' | translate }}
+      </button>
+    </div>
+  } @else {
+    @if (gift(); as g) {
+      @if (g.enabled && g.isMember) {
+        <section class="rewards-page__section">
+          <h2>{{ 'ACCOUNT.REWARDS_UI.GIFT_TITLE' | translate }}</h2>
+          <p class="rewards-page__muted">
+            {{ 'ACCOUNT.REWARDS_UI.GIFT_STATUS' | translate: { used: g.claimsUsed, allowed: g.claimsAllowed } }}
+          </p>
+          @if (g.claimsUsed >= g.claimsAllowed) {
+            <p class="rewards-page__muted">{{ 'ACCOUNT.REWARDS_UI.GIFT_CLAIMED' | translate }}</p>
+          } @else if (g.options.length === 0) {
+            <p class="rewards-page__muted">{{ 'ACCOUNT.REWARDS_UI.GIFT_NONE' | translate }}</p>
+          } @else {
+            <ul class="rewards-grid">
+              @for (option of g.options; track option.rewardId) {
+                <li class="rewards-card">
+                  @if (option.imageUrl) {
+                    <img [src]="option.imageUrl" [alt]="name(option)" loading="lazy" />
+                  }
+                  <h3>{{ name(option) }}</h3>
+                  <button type="button" class="rewards-page__btn" [disabled]="!option.inStock || busy()" (click)="selectedGift.set(option)">
+                    {{ (option.inStock ? 'ACCOUNT.REWARDS_UI.CLAIM' : 'ACCOUNT.REWARDS_UI.OUT_OF_STOCK') | translate }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+    }
+
+    @if (missions().length > 0) {
+      <section class="rewards-page__section">
+        <h2>{{ 'ACCOUNT.REWARDS_UI.MISSIONS_TITLE' | translate }}</h2>
+        <ul class="rewards-grid">
+          @for (m of missions(); track m.id) {
+            <li class="rewards-card">
+              <h3>{{ name(m) }}</h3>
+              @if (m.descriptionEn || m.descriptionAr) {
+                <p class="rewards-page__muted">{{ translate.currentLang() === 'ar' ? (m.descriptionAr || m.descriptionEn) : (m.descriptionEn || m.descriptionAr) }}</p>
+              }
+              <div class="rewards-card__bar" role="progressbar" aria-valuemin="0" [attr.aria-valuemax]="m.target" [attr.aria-valuenow]="m.current">
+                <span [style.width.%]="(m.current / m.target) * 100"></span>
+              </div>
+              <p class="rewards-card__price">
+                {{ m.completed ? ('ACCOUNT.REWARDS_UI.MISSION_DONE' | translate) : (m.current | number: '1.0-2') + ' / ' + (m.target | number: '1.0-2') }}
+                · +{{ m.rewardStars | number }} ★
+              </p>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (vault(); as v) {
+      <section class="rewards-page__section">
+        <h2>{{ 'ACCOUNT.REWARDS_UI.VAULT_TITLE' | translate }}</h2>
+        @if (v.products.length === 0) {
+          <p class="rewards-page__muted">{{ 'ACCOUNT.REWARDS_UI.VAULT_EMPTY' | translate }}</p>
+        } @else {
+          <ul class="rewards-grid">
+            @for (p of v.products; track p.productId) {
+              <li class="rewards-card">
+                @if (p.imageUrl) {
+                  <img [src]="p.imageUrl" [alt]="name(p)" loading="lazy" />
+                }
+                <h3>{{ name(p) }}</h3>
+                <p class="rewards-card__price">{{ p.price | number: '1.2-2' }} USD</p>
+                <a class="rewards-page__btn" [routerLink]="['/products', p.productId]">
+                  {{ 'ACCOUNT.REWARDS_UI.VIEW_PRODUCT' | translate }}
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    @if (style(); as s) {
+      @if (s.enabled && s.items.length > 0) {
+        <section class="rewards-page__section">
+          <h2>{{ 'ACCOUNT.REWARDS_UI.STYLE_TITLE' | translate }}</h2>
+          <ul class="rewards-grid">
+            @for (c of s.items; track c.id) {
+              <li class="rewards-card" [class.rewards-card--locked]="!c.owned" [style.border-color]="c.accentColor">
+                @if (c.imageUrl) {
+                  <img [src]="c.imageUrl" [alt]="name(c)" loading="lazy" />
+                }
+                <h3>{{ name(c) }}</h3>
+                <p class="rewards-page__muted">{{ 'ACCOUNT.REWARDS_UI.STYLE_KIND_' + c.kind.toUpperCase() | translate }}</p>
+                @if (c.owned) {
+                  <button type="button" class="rewards-page__btn" [attr.aria-pressed]="c.equipped" [disabled]="busy()" (click)="toggleCosmetic(c.id)">
+                    {{ (c.equipped ? 'ACCOUNT.REWARDS_UI.STYLE_REMOVE' : 'ACCOUNT.REWARDS_UI.STYLE_WEAR') | translate }}
+                  </button>
+                } @else if (c.unlock === 'Stars') {
+                  <button type="button" class="rewards-page__btn" [disabled]="busy()" (click)="buyCosmetic(c.id)">
+                    {{ c.starsPrice | number }} ★
+                  </button>
+                } @else {
+                  <p class="rewards-card__note">{{ 'ACCOUNT.REWARDS_UI.STYLE_LOCK_' + c.unlock.toUpperCase() | translate }}</p>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+
+    @if (catalog(); as c) {
+      @if (c.enabled) {
+        <section class="rewards-page__section">
+          <h2>{{ 'ACCOUNT.REWARDS_UI.SHOP_TITLE' | translate }}</h2>
+          <p class="rewards-page__muted">
+            {{ 'ACCOUNT.REWARDS_UI.YOUR_STARS' | translate: { count: (c.available | number) } }}
+          </p>
+          @if (c.items.length === 0) {
+            <p class="rewards-page__state">{{ 'ACCOUNT.REWARDS_UI.SHOP_EMPTY' | translate }}</p>
+          } @else {
+            <ul class="rewards-grid">
+              @for (item of c.items; track item.id) {
+                <li class="rewards-card" [class.rewards-card--locked]="!canRedeem(item)">
+                  @if (item.imageUrl) {
+                    <img [src]="item.imageUrl" [alt]="name(item)" loading="lazy" />
+                  }
+                  <h3>{{ name(item) }}</h3>
+                  <p class="rewards-card__price">
+                    @if (item.wasStarsPrice) {
+                      <s>{{ item.wasStarsPrice | number }}</s>
+                    }
+                    {{ item.starsPrice | number }} ★
+                  </p>
+                  @if (item.summary) {
+                    <p class="rewards-page__muted">{{ item.summary }}</p>
+                  }
+                  @if (item.lockReason === 'Elite') {
+                    <p class="rewards-card__note">{{ 'ACCOUNT.REWARDS_UI.LOCK_ELITE' | translate }}</p>
+                  } @else if (item.lockReason === 'Rank') {
+                    <p class="rewards-card__note">{{ 'ACCOUNT.REWARDS_UI.LOCK_RANK' | translate }}</p>
+                  } @else if (!item.inStock) {
+                    <p class="rewards-card__note">{{ 'ACCOUNT.REWARDS_UI.OUT_OF_STOCK' | translate }}</p>
+                  } @else if (item.missingStars > 0) {
+                    <p class="rewards-card__note">
+                      {{ 'ACCOUNT.REWARDS_UI.MISSING' | translate: { count: (item.missingStars | number) } }}
+                    </p>
+                  }
+                  <div class="rewards-card__actions">
+                    <button type="button" class="rewards-page__btn" [disabled]="!canRedeem(item) || busy()" (click)="selected.set(item)">
+                      {{ 'ACCOUNT.REWARDS_UI.REDEEM' | translate }}
+                    </button>
+                    <button type="button" class="rewards-page__btn rewards-page__btn--ghost" [attr.aria-pressed]="item.isGoal" (click)="toggleGoal(item)">
+                      {{ (item.isGoal ? 'ACCOUNT.REWARDS_UI.GOAL_REMOVE' : 'ACCOUNT.REWARDS_UI.GOAL_ADD') | translate }}
+                    </button>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+    }
+
+    <section class="rewards-page__section">
+      <h2>{{ 'ACCOUNT.REWARDS_UI.HISTORY_TITLE' | translate }}</h2>
+      @if (redemptions().length === 0) {
+        <p class="rewards-page__muted">{{ 'ACCOUNT.REWARDS_UI.HISTORY_EMPTY' | translate }}</p>
+      } @else {
+        <div class="rewards-table-wrap">
+          <table class="rewards-table">
+            <thead>
+              <tr>
+                <th>{{ 'ACCOUNT.REWARDS_UI.COL_DATE' | translate }}</th>
+                <th>{{ 'ACCOUNT.REWARDS_UI.COL_REWARD' | translate }}</th>
+                <th>{{ 'ACCOUNT.REWARDS_UI.COL_STARS' | translate }}</th>
+                <th>{{ 'ACCOUNT.REWARDS_UI.COL_STATUS' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of redemptions(); track r.id) {
+                <tr>
+                  <td>{{ r.redeemedOnUtc | hamboxDate: 'mediumDate' }}</td>
+                  <td>
+                    @if (r.couponCode) {
+                      {{ r.productName }} <code>{{ r.couponCode }}</code>
+                    } @else {
+                      <a [routerLink]="['/account/orders', r.orderId]">{{ r.productName }}</a>
+                    }
+                  </td>
+                  <td>{{ r.starsSpent | number }}</td>
+                  <td>{{ 'ACCOUNT.REWARDS_UI.STATUS_' + r.status.toUpperCase() | translate }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</section>
+
+<p-dialog
+  [visible]="selected() !== null"
+  (visibleChange)="!$event && selected.set(null)"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '30rem', maxWidth: '95vw' }"
+  [header]="'ACCOUNT.REWARDS_UI.CONFIRM_TITLE' | translate"
+>
+  @if (selected(); as item) {
+    <div class="rewards-confirm">
+      <h3>{{ name(item) }}</h3>
+      <p class="rewards-card__price">{{ item.starsPrice | number }} ★</p>
+      <ul class="rewards-confirm__facts">
+        @if (item.platform) {
+          <li>{{ 'ACCOUNT.REWARDS_UI.FACT_PLATFORM' | translate }}: {{ item.platform }}</li>
+        }
+        @if (item.edition) {
+          <li>{{ 'ACCOUNT.REWARDS_UI.FACT_EDITION' | translate }}: {{ item.edition }}</li>
+        }
+        @if (item.region) {
+          <li>{{ 'ACCOUNT.REWARDS_UI.FACT_REGION' | translate }}: {{ item.region }}</li>
+        }
+        <li>{{ 'ACCOUNT.REWARDS_UI.FACT_DELIVERY_' + item.deliveryMode.toUpperCase() | translate }}</li>
+      </ul>
+      <p class="rewards-page__muted">{{ 'ACCOUNT.REWARDS_UI.CONFIRM_TERMS' | translate }}</p>
+      <div class="rewards-confirm__actions">
+        <button type="button" class="rewards-page__btn rewards-page__btn--ghost" (click)="selected.set(null)">
+          {{ 'ACCOUNT.REWARDS_UI.CANCEL' | translate }}
+        </button>
+        <button type="button" class="rewards-page__btn" [disabled]="busy()" (click)="confirmRedeem()">
+          {{ 'ACCOUNT.REWARDS_UI.CONFIRM' | translate }}
+        </button>
+      </div>
+    </div>
+  }
+</p-dialog>
+
+<p-dialog
+  [visible]="selectedGift() !== null"
+  (visibleChange)="!$event && selectedGift.set(null)"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '28rem', maxWidth: '95vw' }"
+  [header]="'ACCOUNT.REWARDS_UI.GIFT_CONFIRM_TITLE' | translate"
+>
+  @if (selectedGift(); as option) {
+    <div class="rewards-confirm">
+      <h3>{{ name(option) }}</h3>
+      <p class="rewards-page__muted">{{ 'ACCOUNT.REWARDS_UI.GIFT_CONFIRM_TERMS' | translate }}</p>
+      <div class="rewards-confirm__actions">
+        <button type="button" class="rewards-page__btn rewards-page__btn--ghost" (click)="selectedGift.set(null)">
+          {{ 'ACCOUNT.REWARDS_UI.CANCEL' | translate }}
+        </button>
+        <button type="button" class="rewards-page__btn" [disabled]="busy()" (click)="confirmGift()">
+          {{ 'ACCOUNT.REWARDS_UI.CLAIM' | translate }}
+        </button>
+      </div>
+    </div>
+  }
+</p-dialog>

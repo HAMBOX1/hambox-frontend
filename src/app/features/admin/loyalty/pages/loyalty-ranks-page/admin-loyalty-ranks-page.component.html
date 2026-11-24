@@ -1,0 +1,193 @@
+<p-toast position="top-right" />
+
+<section class="admin-page">
+  <app-admin-page-header
+    [title]="'ADMIN.LOYALTY.TITLE' | translate"
+    [subtitle]="'ADMIN.LOYALTY.SUBTITLE' | translate"
+    [breadcrumbs]="breadcrumbs"
+  />
+
+  @if (error()) {
+    <app-admin-error-alert [message]="error()!" />
+  }
+
+  <app-admin-section-card
+    [title]="'ADMIN.LOYALTY.RANKS.TITLE' | translate"
+    [description]="'ADMIN.LOYALTY.RANKS.DESCRIPTION' | translate"
+  >
+    <div class="admin-actions">
+      <p-button
+        *hamboxHasPermission="permissions.Loyalty.Manage"
+        icon="pi pi-refresh"
+        [text]="true"
+        [label]="'ADMIN.LOYALTY.RANKS.RECALCULATE' | translate"
+        [loading]="saving()"
+        (onClick)="recalculate()"
+      />
+    </div>
+
+    <p-table [value]="[...ranks()]" [loading]="loading()" dataKey="id" responsiveLayout="scroll">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>{{ 'ADMIN.LOYALTY.RANKS.NAME' | translate }}</th>
+          <th>{{ 'ADMIN.LOYALTY.RANKS.THRESHOLD' | translate }}</th>
+          <th>{{ 'ADMIN.LOYALTY.RANKS.ACCENT' | translate }}</th>
+          <th>{{ 'ADMIN.LOYALTY.RANKS.VISIBILITY' | translate }}</th>
+          <th></th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-rank>
+        <tr>
+          <td>{{ rank.nameEn }} / {{ rank.nameAr }}</td>
+          <td>{{ rank.threshold }}</td>
+          <td>
+            @if (rank.accentColor) {
+              <span class="admin-swatch" [style.background]="rank.accentColor" [attr.aria-label]="rank.accentColor"></span>
+            }
+          </td>
+          <td>
+            <app-admin-status-badge
+              [label]="(rank.isVisible ? 'ADMIN.LOYALTY.RANKS.SHOWN' : 'ADMIN.LOYALTY.RANKS.HIDDEN') | translate"
+              [tone]="rank.isVisible ? 'success' : 'neutral'"
+            />
+          </td>
+          <td>
+            <p-button
+              *hamboxHasPermission="permissions.Loyalty.Manage"
+              [text]="true"
+              size="small"
+              icon="pi pi-pencil"
+              [attr.aria-label]="'ADMIN.LOYALTY.RANKS.EDIT' | translate"
+              (onClick)="openEdit(rank)"
+            />
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </app-admin-section-card>
+
+  <app-admin-section-card
+    *hamboxHasPermission="permissions.Reports.Export"
+    [title]="'ADMIN.LOYALTY.REPORTS.TITLE' | translate"
+    [description]="'ADMIN.LOYALTY.REPORTS.DESCRIPTION' | translate"
+  >
+    <div class="admin-actions">
+      <label>{{ 'ADMIN.LOYALTY.REPORTS.FROM' | translate }} <input type="date" [(ngModel)]="reportFrom" name="reportFrom" /></label>
+      <label>{{ 'ADMIN.LOYALTY.REPORTS.TO' | translate }} <input type="date" [(ngModel)]="reportTo" name="reportTo" /></label>
+    </div>
+    <div class="admin-actions">
+      @for (kind of reportKinds; track kind) {
+        <p-button [text]="true" size="small" icon="pi pi-file-excel" [label]="('ADMIN.LOYALTY.REPORTS.KIND.' + kind) | translate" (onClick)="downloadReport(kind, 'xlsx')" />
+        <p-button [text]="true" size="small" severity="secondary" icon="pi pi-download" label="CSV" (onClick)="downloadReport(kind, 'csv')" />
+      }
+    </div>
+  </app-admin-section-card>
+
+  <app-admin-section-card
+    [title]="'ADMIN.LOYALTY.CUSTOMER.TITLE' | translate"
+    [description]="'ADMIN.LOYALTY.CUSTOMER.DESCRIPTION' | translate"
+  >
+    <form class="admin-actions" (ngSubmit)="lookup()">
+      <input
+        pInputText
+        name="userId"
+        [(ngModel)]="userId"
+        [placeholder]="'ADMIN.LOYALTY.CUSTOMER.USER_ID' | translate"
+        [attr.aria-label]="'ADMIN.LOYALTY.CUSTOMER.USER_ID' | translate"
+      />
+      <p-button type="submit" icon="pi pi-search" [label]="'ADMIN.LOYALTY.CUSTOMER.LOOKUP' | translate" />
+    </form>
+
+    @if (customer(); as c) {
+      <p>
+        <strong>{{ c.displayName }}</strong> —
+        {{ c.status.current.nameEn }} ({{ c.status.metric }}
+        {{ 'ADMIN.LOYALTY.CRITERION.' + c.status.criterion | translate }})
+        @if (c.status.isManual) {
+          <app-admin-status-badge [label]="'ADMIN.LOYALTY.CUSTOMER.PINNED' | translate" tone="warning" />
+        }
+        @if (c.status.next) {
+          · {{ 'ADMIN.LOYALTY.CUSTOMER.NEXT' | translate: { rank: c.status.next.nameEn, remaining: c.status.remaining } }}
+        }
+      </p>
+
+      <form *hamboxHasPermission="permissions.Loyalty.AdjustRank" class="admin-actions" (ngSubmit)="applyPin(false)">
+        <p-select
+          name="pinKey"
+          appendTo="body"
+          [options]="[...ranks()]"
+          optionLabel="nameEn"
+          optionValue="key"
+          [(ngModel)]="pinKey"
+          [placeholder]="'ADMIN.LOYALTY.CUSTOMER.CHOOSE_RANK' | translate"
+        />
+        <input
+          pInputText
+          name="pinReason"
+          maxlength="500"
+          [(ngModel)]="pinReason"
+          [placeholder]="'ADMIN.LOYALTY.CUSTOMER.REASON' | translate"
+          [attr.aria-label]="'ADMIN.LOYALTY.CUSTOMER.REASON' | translate"
+        />
+        <p-button type="submit" [label]="'ADMIN.LOYALTY.CUSTOMER.SET_RANK' | translate" [disabled]="!pinKey || !canPin()" [loading]="saving()" />
+        <p-button type="button" [text]="true" [label]="'ADMIN.LOYALTY.CUSTOMER.RELEASE' | translate" [disabled]="!canPin() || !c.status.isManual" (onClick)="applyPin(true)" />
+      </form>
+
+      <p-table [value]="[...c.history]" responsiveLayout="scroll">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>{{ 'ADMIN.LOYALTY.HISTORY.DATE' | translate }}</th>
+            <th>{{ 'ADMIN.LOYALTY.HISTORY.CHANGE' | translate }}</th>
+            <th>{{ 'ADMIN.LOYALTY.HISTORY.REASON' | translate }}</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-h>
+          <tr>
+            <td>{{ h.occurredOnUtc | hamboxDate }}</td>
+            <td>{{ rankName(h.from) }} → {{ rankName(h.to) }}</td>
+            <td>{{ h.reason }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    }
+  </app-admin-section-card>
+</section>
+
+<p-dialog
+  [visible]="editing() !== null"
+  (visibleChange)="!$event && editing.set(null)"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '30rem', maxWidth: '95vw' }"
+  [header]="'ADMIN.LOYALTY.RANKS.EDIT' | translate"
+>
+  @if (draft(); as d) {
+    <form class="admin-form" (ngSubmit)="saveRank()">
+      <label class="admin-field">
+        <span>{{ 'ADMIN.LOYALTY.RANKS.NAME_EN' | translate }}</span>
+        <input pInputText name="nameEn" maxlength="60" [ngModel]="d.nameEn" (ngModelChange)="patch({ nameEn: $event })" />
+      </label>
+      <label class="admin-field">
+        <span>{{ 'ADMIN.LOYALTY.RANKS.NAME_AR' | translate }}</span>
+        <input pInputText name="nameAr" maxlength="60" dir="rtl" [ngModel]="d.nameAr" (ngModelChange)="patch({ nameAr: $event })" />
+      </label>
+      <label class="admin-field">
+        <span>{{ 'ADMIN.LOYALTY.RANKS.THRESHOLD' | translate }}</span>
+        <p-inputNumber name="threshold" [min]="0" [maxFractionDigits]="2" [ngModel]="d.threshold" (ngModelChange)="patch({ threshold: $event })" />
+        <small>{{ 'ADMIN.LOYALTY.RANKS.THRESHOLD_HELP' | translate }}</small>
+      </label>
+      <label class="admin-field">
+        <span>{{ 'ADMIN.LOYALTY.RANKS.ACCENT' | translate }}</span>
+        <input pInputText name="accent" maxlength="20" [ngModel]="d.accentColor" (ngModelChange)="patch({ accentColor: $event })" />
+      </label>
+      <label class="admin-field">
+        <p-checkbox name="visible" [binary]="true" [ngModel]="d.isVisible" (ngModelChange)="patch({ isVisible: $event })" [disabled]="editing()?.key === 'normal'" />
+        <span>{{ 'ADMIN.LOYALTY.RANKS.VISIBLE' | translate }}</span>
+      </label>
+      <div class="admin-actions">
+        <p-button type="button" [text]="true" [label]="'ADMIN.CONFIRM.CANCEL' | translate" (onClick)="editing.set(null)" />
+        <p-button type="submit" [label]="'ADMIN.LOYALTY.RANKS.SAVE' | translate" [loading]="saving()" />
+      </div>
+    </form>
+  }
+</p-dialog>

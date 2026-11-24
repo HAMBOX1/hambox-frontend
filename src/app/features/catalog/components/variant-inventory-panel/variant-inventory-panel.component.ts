@@ -35,6 +35,7 @@ import {
   InventoryAuditLogDto,
 } from '../../models/inventory-api.model';
 import { ProductEditorFacade } from '../../services/product-editor.facade';
+import { ImportResultDialogComponent } from '../import-result-dialog/import-result-dialog.component';
 import { parseCodeFile } from '../../utils/parse-code-file';
 
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
@@ -80,6 +81,7 @@ const IMPORT_ACTIONS = new Set(['CodeImported', 'BatchImported']);
   standalone: true,
   imports: [TranslatePipe, 
     DatePipe,
+    ImportResultDialogComponent,
     SlicePipe,
     FormsModule,
     ButtonModule,
@@ -156,8 +158,6 @@ export class VariantInventoryPanelComponent {
 
   /** Rich post-import summary (goal: never just a toast) — set once an import call returns, cleared on close. */
   protected readonly importResult = signal<ImportCodesResultDto | null>(null);
-  protected readonly importResultDialogOpen = signal(false);
-  protected readonly duplicatesExpanded = signal(false);
   protected readonly selectedCodeIds = signal<string[]>([]);
   protected readonly bulkDeleteDialogOpen = signal(false);
 
@@ -269,9 +269,7 @@ export class VariantInventoryPanelComponent {
 
       const result = await this.facade.importPictures(files);
       if (result) {
-        this.duplicatesExpanded.set(false);
         this.importResult.set(result);
-        this.importResultDialogOpen.set(true);
       } else {
         this.messageService.add({
           severity: 'error',
@@ -357,9 +355,7 @@ export class VariantInventoryPanelComponent {
         if (grouping) {
           this.batchName.set('');
         }
-        this.duplicatesExpanded.set(false);
         this.importResult.set(result);
-        this.importResultDialogOpen.set(true);
       } else {
         this.messageService.add({
           severity: 'error',
@@ -372,51 +368,8 @@ export class VariantInventoryPanelComponent {
     }
   }
 
-  /** "120 codes imported successfully." or "120 imported • 8 skipped because they already exist." */
-  protected importSummaryLine(result: ImportCodesResultDto): string {
-    if (result.duplicateCount === 0) {
-      return `${result.importedCount} codes imported successfully.`;
-    }
-    return `${result.importedCount} imported • ${result.duplicateCount} skipped because they already exist.`;
-  }
-
   protected closeImportResultDialog(): void {
-    this.importResultDialogOpen.set(false);
     this.importResult.set(null);
-  }
-
-  protected toggleDuplicatesExpanded(): void {
-    this.duplicatesExpanded.update((current) => !current);
-  }
-
-  protected async copyDuplicates(): Promise<void> {
-    const result = this.importResult();
-    if (!result?.duplicates.length) {
-      return;
-    }
-
-    await navigator.clipboard.writeText(result.duplicates.map((d) => d.code).join('\n'));
-    this.messageService.add({
-      severity: 'success',
-      summary: this.translate.instant('ADMIN.CATALOG_TOASTS.COPIED'),
-      detail: this.translate.instant('ADMIN.CATALOG_TOASTS.DUP_CODES_COPIED', { p0: result.duplicates.length }),
-    });
-  }
-
-  protected exportDuplicates(): void {
-    const result = this.importResult();
-    if (!result?.duplicates.length) {
-      return;
-    }
-
-    const text = result.duplicates.map((d) => d.code).join('\n');
-    const blob = new Blob([text], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `duplicate-codes-${Date.now()}.txt`;
-    anchor.click();
-    URL.revokeObjectURL(url);
   }
 
   private buildInternalBatchName(): string {

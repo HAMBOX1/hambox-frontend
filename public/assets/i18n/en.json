@@ -414,7 +414,11 @@
     "CARDHOLDER_NAME": "Cardholder Name",
     "CARD_NUMBER": "Card Number",
     "EXPIRY_DATE": "Expiry Date",
-    "CVC": "CVC/CVV"
+    "CVC": "CVC/CVV",
+    "STARS_USE": "Use Stars",
+    "STARS_INPUT": "Stars to spend",
+    "STARS_PLACEHOLDER": "Stars to use (you have {{count}})",
+    "STARS_APPLIED": "{{stars}} Stars applied"
   },
   "ACCOUNT": {
     "DASHBOARD": "Dashboard",
@@ -598,7 +602,9 @@
       "NAV_REFERRAL": "Referral",
       "NAV_NOTIFICATIONS": "Notifications",
       "NAV_MARKETPLACE": "Marketplace",
-      "NAV_SETTINGS": "Settings"
+      "NAV_SETTINGS": "Settings",
+      "NAV_REWARDS": "Rewards",
+      "NAV_BUSINESS": "ELITE Business"
     },
     "DASHBOARD_UI": {
       "DEFAULT_USER": "Gamer",
@@ -786,7 +792,20 @@
       "PREVIOUS": "Previous",
       "NEXT": "Next",
       "PAGE_OF": "Page {{page}} of {{total}}",
-      "PAGINATION_ARIA": "Points history pagination"
+      "PAGINATION_ARIA": "Points history pagination",
+      "TYPE_REFERRALREWARD": "Referral",
+      "TYPE_REDEEMED": "Redeemed",
+      "TYPE_ADMINADJUSTMENT": "Adjustment",
+      "TYPE_BONUS": "Bonus",
+      "TYPE_EXPIRED": "Expired",
+      "RANK_TITLE": "Your rank",
+      "RANK_NEXT": "{{remaining}} more to reach {{rank}}",
+      "RANK_TOP": "You have reached the highest rank.",
+      "PENDING": "{{count}} pending",
+      "STATUS_PENDING": "Pending",
+      "STATUS_RESERVED": "Reserved",
+      "STATUS_CANCELLED": "Cancelled",
+      "USE_ORIGINAL_DESIGN": "Use the original HAMBOX design"
     },
     "REVIEW_DIALOG_UI": {
       "TITLE": "Write a Review",
@@ -874,6 +893,111 @@
       "MEMBERSHIP": "Membership",
       "NOTIFICATION": "Notification",
       "PURCHASE": "Purchase"
+    },
+    "REWARDS_UI": {
+      "TITLE": "Rewards",
+      "SUBTITLE": "Spend your Stars, claim your ELITE gift and browse the Vault.",
+      "LOADING": "Loading rewards...",
+      "ERROR": "We couldn't load your rewards. Please try again.",
+      "RETRY": "Try again",
+      "DONE": "Done! Your order {{order}} was created.",
+      "GO_LIBRARY": "Open my library",
+      "SHOP_TITLE": "Stars Shop",
+      "SHOP_EMPTY": "No rewards are available right now.",
+      "YOUR_STARS": "You have {{count}} Stars available.",
+      "REDEEM": "Redeem",
+      "CLAIM": "Claim",
+      "OUT_OF_STOCK": "Out of stock",
+      "MISSING": "{{count}} more Stars needed",
+      "LOCK_ELITE": "For active ELITE members",
+      "LOCK_RANK": "Reach a higher rank to unlock",
+      "GOAL_ADD": "Set as goal",
+      "GOAL_REMOVE": "Remove goal",
+      "CONFIRM_TITLE": "Confirm redemption",
+      "CONFIRM": "Confirm and spend Stars",
+      "CANCEL": "Cancel",
+      "CONFIRM_TERMS": "This works like a normal order: the same region, activation and support terms apply. Stars are spent only once delivery succeeds.",
+      "FACT_PLATFORM": "Platform",
+      "FACT_EDITION": "Edition",
+      "FACT_REGION": "Region",
+      "FACT_DELIVERY_MANUALONLY": "Delivered instantly from stock",
+      "FACT_DELIVERY_MANUALFIRST": "Delivered instantly, or shortly after from our supplier",
+      "FACT_DELIVERY_SUPPLIERFIRST": "Delivered shortly after by our supplier",
+      "FACT_DELIVERY_SUPPLIERONLY": "Delivered shortly after by our supplier",
+      "FACT_DELIVERY_CHATDELIVERY": "Delivered by our support team in chat",
+      "GIFT_TITLE": "Your ELITE monthly gift",
+      "GIFT_STATUS": "{{used}} of {{allowed}} claimed this month.",
+      "GIFT_CLAIMED": "You have claimed this month's gift. Come back next month.",
+      "GIFT_NONE": "No gift is available right now.",
+      "GIFT_CONFIRM_TITLE": "Claim your monthly gift",
+      "GIFT_CONFIRM_TERMS": "You can claim this month's gift once.",
+      "VAULT_TITLE": "ELITE Vault",
+      "VAULT_EMPTY": "New Vault items are coming soon.",
+      "VIEW_PRODUCT": "View",
+      "HISTORY_TITLE": "My redemptions",
+      "HISTORY_EMPTY": "You haven't redeemed anything yet.",
+      "COL_DATE": "Date",
+      "COL_REWARD": "Reward",
+      "COL_STARS": "Stars",
+      "COL_STATUS": "Status",
+      "STATUS_PROCESSING": "Processing",
+      "STATUS_COMPLETED": "Delivered",
+      "STATUS_FAILED": "Failed",
+      "MISSIONS_TITLE": "Missions",
+      "MISSION_DONE": "Completed",
+      "COUPON_DONE": "Your coupon code is ready:",
+      "FACT_DELIVERY_COUPON": "Delivered instantly as a single-use coupon code",
+      "STYLE_TITLE": "Profile style",
+      "STYLE_KIND_FRAME": "Frame",
+      "STYLE_KIND_BADGE": "Badge",
+      "STYLE_KIND_PROGRESSANIMATION": "Progress animation",
+      "STYLE_WEAR": "Wear",
+      "STYLE_REMOVE": "Remove",
+      "STYLE_LOCK_RANK": "Reach a higher rank to unlock",
+      "STYLE_LOCK_MISSION": "Complete a mission to unlock",
+      "STYLE_LOCK_ELITE": "For ELITE members",
+      "STYLE_LOCK_FREE": "Available"
+    },
+    "REDEEM_CODE": {
+      "LABEL": "Have a gift or trial code?",
+      "PLACEHOLDER": "Enter your code",
+      "SUBMIT": "Redeem"
+    },
+    "BUSINESS_UI": {
+      "TITLE": "ELITE Business",
+      "SUBTITLE": "For companies, stores and distributors: wholesale prices and quotes handled by our sales team.",
+      "LOADING": "Loading...",
+      "UNAVAILABLE": "ELITE Business is not available right now.",
+      "PENDING": "Your application is being reviewed. We will let you know once it is approved.",
+      "APPLY_TITLE": "Apply for a business account",
+      "COMPANY": "Company name",
+      "TAX_ID": "Tax / registration number",
+      "COUNTRY": "Country (2-letter code)",
+      "WEBSITE": "Website",
+      "PHONE": "Contact phone",
+      "NOTES": "About your business and the products you want to buy",
+      "SUBMIT": "Submit application",
+      "PRICES": "Your wholesale prices",
+      "NO_PRICES": "No wholesale prices have been set for you yet.",
+      "PRODUCT": "Product",
+      "FROM_QTY": "From quantity",
+      "UNIT_PRICE": "Unit price",
+      "QUOTES": "Quotes",
+      "NO_QUOTES": "No quotes yet. Contact our sales team to request one.",
+      "VALID_UNTIL": "valid until",
+      "QUOTE_NOTE": "A quote does not reserve stock; availability is confirmed when your order is fulfilled.",
+      "ACCEPT": "Accept quote",
+      "DECLINE": "Decline",
+      "STATUS_DRAFT": "Draft",
+      "STATUS_SENT": "Waiting for your answer",
+      "STATUS_ACCEPTED": "Accepted",
+      "STATUS_DECLINED": "Declined",
+      "STATUS_EXPIRED": "Expired",
+      "STATUS_ORDERED": "Ordered",
+      "STATUS_REJECTED": "Your application was not approved",
+      "STATUS_SUSPENDED": "Your business account is suspended",
+      "STATUS_APPROVED": "Approved",
+      "STATUS_PENDING": "Pending"
     }
   },
   "VALIDATION": {
@@ -1549,7 +1673,14 @@
       "WHATSAPP": "WhatsApp Bot",
       "IMAGE_LIBRARY": "Image Library",
       "STOREFRONT_FILTERS": "Filters",
-      "DELETED_CODES": "Deleted Codes"
+      "DELETED_CODES": "Deleted Codes",
+      "STARS": "Stars",
+      "LOYALTY": "Loyalty ranks",
+      "REWARDS": "Stars Shop rewards",
+      "MEMBERSHIP_CODES": "Membership codes",
+      "BUSINESS": "ELITE Business",
+      "MISSIONS": "Missions",
+      "COSMETICS": "Profile style"
     },
     "WHATSAPP": {
       "BREADCRUMB": "WhatsApp Bot",
@@ -2272,7 +2403,9 @@
         "CATEGORY_ANALYTICS": "Analytics",
         "CATEGORY_INTEGRATIONS": "Integrations",
         "CATEGORY_MAINTENANCE": "Maintenance Mode",
-        "CATEGORY_LEGAL": "Legal"
+        "CATEGORY_LEGAL": "Legal",
+        "CATEGORY_FEATURES": "Feature Center",
+        "CATEGORY_LOYALTY": "Loyalty Ranks"
       },
       "TOAST": {
         "SAVED_SUMMARY": "Settings saved",
@@ -2447,6 +2580,14 @@
         "PURCHASE_POINTS_AMOUNT_BASIS": {
           "NET_OF_TAX": "Price after discounts (excludes tax and gateway fees)",
           "TOTAL": "Total paid (includes tax and gateway fees)"
+        },
+        "LOYALTY_CRITERION": {
+          "SPEND_USD": "Amount spent (USD)",
+          "COMPLETED_ORDERS": "Number of completed orders"
+        },
+        "STARS_STACKING_MODE": {
+          "HIGHEST_OFFER": "Highest offer only",
+          "COMBINE": "Combine offers"
         }
       },
       "FIELDS": {
@@ -2928,6 +3069,36 @@
             "LABEL": "Reward Expiry",
             "HELP": "How many days a referral stays claimable before it expires if the referred customer hasn't completed an order yet.",
             "TOOLTIP": "Applies to new referrals going forward."
+          },
+          "INVITEE_STARS": {
+            "LABEL": "Welcome Stars for the invited customer",
+            "HELP": "Stars the new customer receives when their first qualifying order is delivered (needs Feature Center → Referral Give & Get).",
+            "TOOLTIP": "Stars the new customer receives when their first qualifying order is delivered (needs Feature Center → Referral Give & Get)."
+          },
+          "MIN_ORDER_USD": {
+            "LABEL": "Minimum qualifying order",
+            "HELP": "The invited customer's first order must reach this net amount (USD) to qualify. 0 = any order.",
+            "TOOLTIP": "The invited customer's first order must reach this net amount (USD) to qualify. 0 = any order."
+          },
+          "HOLD_DAYS": {
+            "LABEL": "Review hold",
+            "HELP": "Days referral Stars stay Pending after the referral qualifies. 0 = available immediately.",
+            "TOOLTIP": "Days referral Stars stay Pending after the referral qualifies. 0 = available immediately."
+          },
+          "MAX_REWARDED_PER_REFERRER": {
+            "LABEL": "Rewarded referrals cap",
+            "HELP": "Most rewarded referrals one customer can earn. 0 = unlimited.",
+            "TOOLTIP": "Most rewarded referrals one customer can earn. 0 = unlimited."
+          },
+          "MILESTONE_REFERRALS": {
+            "LABEL": "Bonus at N referrals",
+            "HELP": "Number of rewarded referrals that unlocks a one-time bonus. 0 = off.",
+            "TOOLTIP": "Number of rewarded referrals that unlocks a one-time bonus. 0 = off."
+          },
+          "MILESTONE_BONUS_STARS": {
+            "LABEL": "Milestone bonus Stars",
+            "HELP": "One-time Stars bonus paid at the milestone above.",
+            "TOOLTIP": "One-time Stars bonus paid at the milestone above."
           }
         },
         "PURCHASE_POINTS": {
@@ -2945,6 +3116,41 @@
             "LABEL": "Eligible Purchase Amount",
             "HELP": "Which part of the order points are calculated from. Both options already reflect promotions, coupons and member discounts.",
             "TOOLTIP": "Orders are stored in US dollars, so points are always calculated from the US-dollar amount regardless of the currency a customer browses in."
+          },
+          "HOLD_DAYS": {
+            "LABEL": "Stars hold period",
+            "HELP": "Days a purchase credit stays Pending after delivery. 0 = available immediately.",
+            "TOOLTIP": "Days a purchase credit stays Pending after delivery. 0 = available immediately."
+          },
+          "EXPIRY_DAYS": {
+            "LABEL": "Stars expiry",
+            "HELP": "Days before unspent earned Stars lapse. 0 = never.",
+            "TOOLTIP": "Days before unspent earned Stars lapse. 0 = never."
+          },
+          "REDEEM_STARS_PER_USD": {
+            "LABEL": "Stars per $1 discount",
+            "HELP": "How many Stars equal US$1 off at checkout (e.g. 100).",
+            "TOOLTIP": "How many Stars equal US$1 off at checkout (e.g. 100)."
+          },
+          "REDEEM_MAX_PERCENT": {
+            "LABEL": "Maximum discount share",
+            "HELP": "Highest share of an order that Stars may cover.",
+            "TOOLTIP": "Highest share of an order that Stars may cover."
+          },
+          "MIN_REDEEM_STARS": {
+            "LABEL": "Minimum Stars to redeem",
+            "HELP": "Smallest Stars amount a customer can spend at once.",
+            "TOOLTIP": "Smallest Stars amount a customer can spend at once."
+          },
+          "STACKING_MODE": {
+            "LABEL": "When several campaigns match",
+            "HELP": "Highest offer: only the top-priority rule applies. Combine: multipliers and fixed bonuses add together (an Exclude rule still wins).",
+            "TOOLTIP": "Highest offer is the safe default; nothing stacks by accident."
+          },
+          "MAX_MULTIPLIER": {
+            "LABEL": "Maximum combined multiplier",
+            "HELP": "Caps the total multiplier when offers are combined. 0 = no cap.",
+            "TOOLTIP": "Caps the total multiplier when offers are combined. 0 = no cap."
           }
         },
         "INVENTORY": {
@@ -3230,6 +3436,80 @@
             "LABEL": "Support Policy",
             "HELP": "The full text of your support policy page.",
             "TOOLTIP": "Supports HTML formatting. Applies immediately to the public support policy page."
+          }
+        },
+        "FEATURES": {
+          "STARS_SHOP": {
+            "LABEL": "Stars Shop",
+            "HELP": "Lets customers spend Stars on rewards.",
+            "TOOLTIP": "Lets customers spend Stars on rewards."
+          },
+          "LOYALTY_RANKS": {
+            "LABEL": "Loyalty ranks",
+            "HELP": "Bronze to Diamond ranks and rank progress.",
+            "TOOLTIP": "Bronze to Diamond ranks and rank progress."
+          },
+          "RANK_THEMES": {
+            "LABEL": "Rank storefront themes",
+            "HELP": "Per-rank storefront design.",
+            "TOOLTIP": "Per-rank storefront design."
+          },
+          "ELITE_SUBSCRIPTION": {
+            "LABEL": "ELITE subscription",
+            "HELP": "Sell ELITE plans and apply member benefits.",
+            "TOOLTIP": "Sell ELITE plans and apply member benefits."
+          },
+          "ELITE_VAULT": {
+            "LABEL": "ELITE Vault",
+            "HELP": "Members-only deals and the monthly gift.",
+            "TOOLTIP": "Members-only deals and the monthly gift."
+          },
+          "GIFT_PASS": {
+            "LABEL": "Gift Pass and trials",
+            "HELP": "Gift, trial and offer codes for ELITE.",
+            "TOOLTIP": "Gift, trial and offer codes for ELITE."
+          },
+          "REFERRAL_GIVE_AND_GET": {
+            "LABEL": "Referral Give & Get",
+            "HELP": "Stars for both the referrer and the new customer.",
+            "TOOLTIP": "Stars for both the referrer and the new customer."
+          },
+          "STARS_CAMPAIGNS": {
+            "LABEL": "Stars campaigns",
+            "HELP": "Campaign Manager rules for Stars.",
+            "TOOLTIP": "Campaign Manager rules for Stars."
+          },
+          "MISSIONS": {
+            "LABEL": "Missions and milestones",
+            "HELP": "Goals and achievements that reward Stars.",
+            "TOOLTIP": "Goals and achievements that reward Stars."
+          },
+          "WATCHLIST": {
+            "LABEL": "Watchlist and Stars goals",
+            "HELP": "Product watchlist and Stars goals.",
+            "TOOLTIP": "Product watchlist and Stars goals."
+          },
+          "ELITE_BUSINESS": {
+            "LABEL": "ELITE Business (B2B)",
+            "HELP": "Business accounts, wholesale prices and quotes.",
+            "TOOLTIP": "Business accounts, wholesale prices and quotes."
+          },
+          "PROFILE_STYLE": {
+            "LABEL": "Profile style",
+            "HELP": "Frames, badges and progress animations on customer profiles.",
+            "TOOLTIP": "Frames, badges and progress animations on customer profiles."
+          }
+        },
+        "LOYALTY": {
+          "CRITERION": {
+            "LABEL": "Rank criterion",
+            "HELP": "What counts towards a loyalty rank.",
+            "TOOLTIP": "Completed, paid product orders only. Stars balance is never used."
+          },
+          "ALLOW_DOWNGRADE": {
+            "LABEL": "Allow downgrades",
+            "HELP": "Lower a rank when a refund drops qualifying activity below the threshold.",
+            "TOOLTIP": "Off by default: customers keep the rank they earned."
           }
         }
       },
@@ -4225,7 +4505,11 @@
         "SHADOW_ELEVATED": "Elevated",
         "PRIMARY_RAMP": "Auto-generated tint & shade ramp",
         "UNDO": "Undo",
-        "REDO": "Redo"
+        "REDO": "Redo",
+        "LAYOUT_VARIANT": "Storefront layout",
+        "LAYOUT_COMPACT": "Compact",
+        "LAYOUT_DEFAULT": "Default",
+        "LAYOUT_SPACIOUS": "Spacious"
       },
       "SCHEDULE": {
         "TITLE": "Schedules",
@@ -4304,7 +4588,10 @@
           "inputRadius": "Input radius",
           "navbar": "Navbar",
           "sidebar": "Sidebar",
-          "footer": "Footer"
+          "footer": "Footer",
+          "heroHeight": "Hero height",
+          "sectionGap": "Section gap",
+          "gridGap": "Card grid gap"
         }
       },
       "CONFIRM": {
@@ -5469,7 +5756,9 @@
         "IS_DEFAULT": "Default plan for new members",
         "ADVANCED": "Advanced",
         "ADVANCED_HINT": "Slug and sort order — rarely changed after a plan is created.",
-        "SLUG_HINT": "Generated automatically from the name. Only change it if you need a specific URL."
+        "SLUG_HINT": "Generated automatically from the name. Only change it if you need a specific URL.",
+        "DURATION_MONTHS": "Duration in calendar months",
+        "DURATION_MONTHS_HELP": "Set 1, 6 or 12 to run for whole calendar months (the plan ends at the same clock time). Leave 0 to use the days above."
       },
       "BENEFITS": {
         "TITLE": "Benefits",
@@ -6638,6 +6927,7 @@
       "USAGE_TITLE": "How to use (shown on the product page)",
       "USAGE_DESC": "Steps or notes every visitor sees on this product's page, in the “How to Redeem” section. Leave it empty to show the standard steps.",
       "USAGE_SAVE": "Save",
+      "USAGE_USE_STANDARD": "Start from the standard steps",
       "USAGE_CLEAR": "Clear",
       "USAGE_SAVED": "Saved — the product page now shows it.",
       "USAGE_CLEARED": "Cleared — the product page shows the standard steps again.",
@@ -6806,7 +7096,298 @@
       "PRICE_MODE_PERCENT": "% over cost",
       "SKU_REQUIRED": "SKU is required.",
       "EG_20": "e.g. 20",
-      "EG_10": "e.g. 10"
+      "EG_10": "e.g. 10",
+      "CATEGORY_DRAFT": "Draft (hidden until you make it visible)"
+    },
+    "STARS": {
+      "TITLE": "Stars Manager",
+      "SUBTITLE": "Earning rules, customer balances and manual adjustments.",
+      "RULES": {
+        "TITLE": "Earning rules",
+        "DESCRIPTION": "Decide how many Stars each product, category or the whole store earns. Highest priority wins; an Exclude rule earns nothing.",
+        "ADD": "Add rule",
+        "EDIT": "Edit rule",
+        "DELETE": "Delete rule",
+        "DELETE_CONFIRM": "Delete this rule? Orders already placed keep the Stars they earned.",
+        "SAVE": "Save rule",
+        "NAME": "Name",
+        "APPLIES_TO": "Applies to",
+        "EFFECT": "Effect",
+        "MULTIPLIER": "Multiplier (×)",
+        "PER_UNIT": "Stars per unit",
+        "PRIORITY": "Priority",
+        "PRIORITY_HELP": "Higher numbers win. Give exclusions a high priority.",
+        "WINDOW": "Active window",
+        "ALWAYS": "Always",
+        "STATUS": "Status",
+        "ACTIVE": "Active",
+        "INACTIVE": "Off",
+        "ENABLE": "Enable",
+        "DISABLE": "Disable",
+        "EMPTY_TITLE": "No rules yet",
+        "EMPTY_DESCRIPTION": "Every order earns the standard rate until you add a rule.",
+        "CONDITION": "Condition",
+        "CONDITION_VALUE": "Value",
+        "CONDITION_PRODUCTS": "Required products (all must be in the order)",
+        "BUDGET": "Total Stars budget",
+        "BUDGET_HELP": "Stop giving the bonus once this many Stars have been awarded. Leave empty for no limit.",
+        "PER_CUSTOMER": "Max bonus Stars per customer",
+        "AWARDED": "Awarded so far: {{count}}",
+        "FLAT": "Bonus Stars per order",
+        "COND": {
+          "None": "Always",
+          "FirstOrder": "Customer's first order",
+          "SpendThreshold": "Order total at least (USD)",
+          "Comeback": "Comeback after N days away",
+          "NthOrder": "Every Nth order",
+          "Anniversary": "Registration anniversary",
+          "MinItems": "At least N items in the order",
+          "ContainsAllProducts": "Bundle: all chosen products together"
+        }
+      },
+      "SCOPE": {
+        "Store": "Whole store",
+        "Product": "One product",
+        "Category": "Category"
+      },
+      "MODE": {
+        "Multiplier": "Multiply by",
+        "FixedPerUnit": "Fixed Stars per unit",
+        "Exclude": "Earns 0 Stars",
+        "FlatBonus": "Flat bonus Stars"
+      },
+      "ACCOUNT": {
+        "TITLE": "Customer Stars",
+        "DESCRIPTION": "Look up a customer's balance and history, or make a recorded adjustment.",
+        "USER_ID": "Customer ID",
+        "LOOKUP": "Look up",
+        "AVAILABLE": "Available",
+        "PENDING": "Pending",
+        "RESERVED": "Reserved",
+        "LIFETIME": "Lifetime earned",
+        "POINTS": "Stars (+/−)",
+        "REASON": "Reason (required)",
+        "ADJUST": "Apply adjustment"
+      },
+      "LEDGER": {
+        "DATE": "Date",
+        "SOURCE": "Source",
+        "POINTS": "Stars",
+        "STATUS": "Status",
+        "DETAILS": "Details"
+      },
+      "SOURCE": {
+        "Earned": "Purchase",
+        "Reversed": "Reversal",
+        "ReferralReward": "Referral",
+        "Redeemed": "Redemption",
+        "AdminAdjustment": "Adjustment",
+        "Expired": "Expired",
+        "Bonus": "Bonus",
+        "RedemptionRefund": "Redemption refund"
+      },
+      "STATUS": {
+        "Available": "Available",
+        "Pending": "Pending",
+        "Reserved": "Reserved",
+        "Cancelled": "Cancelled"
+      },
+      "TOAST": {
+        "RULE_SAVED": "Rule saved",
+        "RULE_DELETED": "Rule deleted",
+        "ADJUSTED": "Adjustment recorded"
+      }
+    },
+    "LOYALTY": {
+      "TITLE": "Loyalty ranks",
+      "SUBTITLE": "Bronze to Diamond ranks, qualifying thresholds and manual rank changes.",
+      "RANKS": {
+        "TITLE": "Rank ladder",
+        "DESCRIPTION": "A customer reaches a rank when their qualifying activity reaches its threshold. Spending Stars never lowers a rank. ELITE is a separate subscription.",
+        "RECALCULATE": "Recalculate all customers",
+        "NAME": "Rank",
+        "NAME_EN": "Name (English)",
+        "NAME_AR": "Name (Arabic)",
+        "THRESHOLD": "Threshold",
+        "THRESHOLD_HELP": "USD spent or completed orders, depending on the criterion in Settings → Loyalty Ranks.",
+        "ACCENT": "Accent colour",
+        "VISIBILITY": "Visibility",
+        "SHOWN": "Shown",
+        "HIDDEN": "Hidden",
+        "VISIBLE": "Show this rank to customers",
+        "EDIT": "Edit rank",
+        "SAVE": "Save rank"
+      },
+      "CUSTOMER": {
+        "TITLE": "Customer rank",
+        "DESCRIPTION": "Look up a customer, see their progress and rank history, or pin a rank with a recorded reason.",
+        "USER_ID": "Customer ID",
+        "LOOKUP": "Look up",
+        "PINNED": "Pinned by staff",
+        "NEXT": "{{remaining}} to reach {{rank}}",
+        "CHOOSE_RANK": "Choose a rank",
+        "REASON": "Reason (required)",
+        "SET_RANK": "Pin rank",
+        "RELEASE": "Release pin"
+      },
+      "CRITERION": {
+        "SpendUsd": "USD spent",
+        "CompletedOrders": "completed orders"
+      },
+      "HISTORY": {
+        "DATE": "Date",
+        "CHANGE": "Change",
+        "REASON": "Reason"
+      },
+      "TOAST": {
+        "SAVED": "Rank saved",
+        "RECALCULATED": "Ranks recalculated",
+        "RANK_SET": "Rank updated"
+      },
+      "REPORTS": {
+        "TITLE": "Downloadable reports",
+        "DESCRIPTION": "Live figures from the database. Optional period; large exports are capped.",
+        "FROM": "From",
+        "TO": "To",
+        "KIND": {
+          "stars": "Stars ledger",
+          "stars-summary": "Stars summary",
+          "subscriptions": "ELITE subscriptions",
+          "referrals": "Referrals",
+          "redemptions": "Redemptions",
+          "business-orders": "Business orders"
+        }
+      }
+    },
+    "REWARDS": {
+      "TITLE": "Rewards catalog",
+      "SUBTITLE": "Products customers can redeem with Stars, and every redemption.",
+      "CATALOG": "Stars Shop rewards",
+      "CATALOG_HELP": "A reward reuses the product's own delivery, region and support terms. Only products with real stock or a ready supplier should be offered.",
+      "ADD": "Add reward",
+      "EDIT": "Edit reward",
+      "DELETE": "Delete reward",
+      "DELETE_CONFIRM": "Remove this reward from the shop? Past redemptions keep their orders.",
+      "SAVE": "Save reward",
+      "PRODUCT": "Product",
+      "VARIANT": "Variant",
+      "CHOOSE_VARIANT": "Choose a variant",
+      "VARIANT_HELP": "The variant whose codes or supplier route deliver this reward.",
+      "STARS_PRICE": "Stars price",
+      "STOCK": "Reward stock",
+      "FROM_INVENTORY": "Inventory",
+      "REMAINING": "Reward quantity",
+      "REMAINING_HELP": "Leave empty to be limited only by real inventory.",
+      "MAX_PER_USER": "Limit per customer",
+      "MIN_RANK": "Minimum rank",
+      "ANY_RANK": "Any rank",
+      "REQUIRES_ELITE": "ELITE members only",
+      "GIFT_OPTION": "Offer in the ELITE monthly gift",
+      "ACCESS": "Access",
+      "GIFT": "Monthly gift",
+      "STATUS": "Status",
+      "ACTIVE": "Active",
+      "INACTIVE": "Off",
+      "REDEMPTIONS": "Redemptions",
+      "REDEMPTIONS_HELP": "Every redemption becomes a normal order; follow delivery here.",
+      "DATE": "Date",
+      "ORDER": "Order",
+      "STARS_SPENT": "Stars",
+      "SOURCE": "Source",
+      "SRC": {
+        "StarsShop": "Stars Shop",
+        "EliteMonthlyGift": "ELITE gift"
+      },
+      "EMPTY_TITLE": "No rewards yet",
+      "EMPTY_DESCRIPTION": "Add a product to start the Stars Shop.",
+      "GENERIC_ERROR": "Something went wrong. Please try again.",
+      "TOAST": {
+        "SAVED": "Reward saved",
+        "DELETED": "Reward deleted"
+      },
+      "IS_COUPON": "This reward is a coupon code",
+      "COUPON_CAMPAIGN": "Coupon campaign",
+      "COUPON_HELP": "Each redemption generates one single-use code from this campaign. Create the campaign under Promotions first.",
+      "TITLE_EN": "Title (English)",
+      "TITLE_AR": "Title (Arabic)",
+      "COUPON_VALID_DAYS": "Code valid for (days)",
+      "COUPON_TAG": "Coupon",
+      "SALE_PRICE": "Redemption sale price (Stars)",
+      "SALE_HELP": "A cheaper Stars price shown with the old price crossed out while the sale runs. Leave empty for no sale.",
+      "SALE_STARTS": "Sale starts",
+      "SALE_ENDS": "Sale ends",
+      "ON_SALE": "Sale"
+    },
+    "MEMBERSHIP_CODES": {
+      "TITLE": "Membership codes",
+      "SUBTITLE": "Gift passes, trials and promotional offers that grant ELITE for a set period.",
+      "ADD": "New code",
+      "CREATE": "Create code",
+      "CODE": "Code",
+      "CODE_HELP": "Leave empty to generate one",
+      "KIND_LABEL": "Type",
+      "KIND": {
+        "Gift": "Gift pass",
+        "Trial": "Trial",
+        "Offer": "Offer",
+        "AdminGrant": "Admin grant"
+      },
+      "PLAN": "Plan",
+      "GRANT_DAYS": "Grant days",
+      "GRANT_DAYS_HELP": "For trials: grant this many days instead of the plan's duration. A granted period never renews automatically.",
+      "MAX": "Total uses",
+      "USED": "Used",
+      "EXPIRES": "Code expires",
+      "NOTE": "Internal note",
+      "STATUS": "Status",
+      "ACTIVE": "Active",
+      "INACTIVE": "Off",
+      "ENABLE": "Enable",
+      "DISABLE": "Disable",
+      "EMPTY_TITLE": "No codes yet",
+      "EMPTY_DESCRIPTION": "Create a gift or trial code to share with customers.",
+      "GENERIC_ERROR": "Something went wrong. Please try again.",
+      "TOAST": {
+        "CREATED": "Code created"
+      }
+    },
+    "COSMETICS": {
+      "TITLE": "Profile style",
+      "SUBTITLE": "Frames, badges and progress animations customers can wear on their profile.",
+      "LIST": "Profile items",
+      "LIST_HELP": "Turn the feature on under Settings > Features. Rank, mission and ELITE unlocks follow the customer's real state; Stars purchases are kept.",
+      "ADD": "Add item",
+      "EDIT": "Edit item",
+      "DELETE": "Delete item",
+      "DELETE_CONFIRM": "Delete this item? Customers will no longer see it.",
+      "SAVE": "Save",
+      "SAVED": "Item saved",
+      "DELETED": "Item deleted",
+      "EMPTY_TITLE": "No profile items yet",
+      "EMPTY_DESCRIPTION": "Add a frame or badge to give customers something to unlock.",
+      "NAME": "Name",
+      "NAME_EN": "Name (English)",
+      "NAME_AR": "Name (Arabic)",
+      "KEY": "Key (letters, digits, dashes)",
+      "IMAGE": "Image (upload path or https address)",
+      "ACCENT": "Accent colour",
+      "RANK": "Required rank",
+      "PRICE": "Price (Stars)",
+      "STATUS": "Status",
+      "KIND_LABEL": "Type",
+      "UNLOCK_LABEL": "Unlocked by",
+      "KIND": {
+        "Frame": "Frame",
+        "Badge": "Badge",
+        "ProgressAnimation": "Progress animation"
+      },
+      "UNLOCK": {
+        "Free": "Everyone",
+        "Rank": "Loyalty rank",
+        "Mission": "Mission",
+        "Elite": "ELITE membership",
+        "Stars": "Bought with Stars"
+      }
     }
   },
   "ASSISTANT": {

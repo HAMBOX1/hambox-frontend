@@ -97,6 +97,7 @@ export function mapProductToDetailsItem(product: Product, lang: SupportedLanguag
     categoryName: resolveLocalizedText(product.categoryName, product.categoryNameAr, lang),
     categoryInstructionsHtml: product.categoryDescriptionHtml ?? null,
     usageInstructionsHtml: product.usageInstructionsHtml ?? null,
+    additionalDescription: resolveLocalizedText(product.additionalDescriptionEn ?? '', product.additionalDescriptionAr ?? '', lang) || null,
     ...DEFAULT_PRODUCT_DETAILS_EXTRAS,
     publicReleaseOnUtc: product.publicReleaseOnUtc ?? null,
     isMembersOnly: !!product.isMembersOnly,

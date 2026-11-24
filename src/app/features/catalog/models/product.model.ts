@@ -55,6 +55,9 @@ export interface Product {
   readonly primaryImageUrl?: string | null;
   /** The product's own public "How to use" text (sanitized HTML) - shown on its page instead of the default redeem steps. */
   readonly usageInstructionsHtml?: string | null;
+  /** Extra text under the description (plan details, restrictions). */
+  readonly additionalDescriptionEn?: string | null;
+  readonly additionalDescriptionAr?: string | null;
   readonly images?: readonly ProductImage[] | null;
   readonly createdOnUtc?: string;
   readonly availableStock?: number;

@@ -14,10 +14,52 @@
       </button>
     </div>
   } @else if (summary(); as data) {
+    @if (loyalty(); as rank) {
+      @if (rank.enabled) {
+        <section class="points-page__rank" [style.--rank-accent]="rank.current.accentColor">
+          <p class="points-page__label">{{ 'ACCOUNT.POINTS_UI.RANK_TITLE' | translate }}</p>
+          <p class="points-page__rank-name">{{ rankName(rank.current) }}</p>
+          @if (rank.next) {
+            <div
+              class="points-page__progress"
+              role="progressbar"
+              [attr.aria-valuenow]="rank.progressPercent"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <span [style.width.%]="rank.progressPercent"></span>
+            </div>
+            <p class="points-page__stat-sub">
+              {{
+                'ACCOUNT.POINTS_UI.RANK_NEXT'
+                  | translate
+                    : { remaining: (rank.remaining | number: '1.0-2'), rank: rankName(rank.next) }
+              }}
+            </p>
+          } @else {
+            <p class="points-page__stat-sub">{{ 'ACCOUNT.POINTS_UI.RANK_TOP' | translate }}</p>
+          }
+          @if (themePreference(); as pref) {
+            @if (pref.hasRankDesign) {
+              <label class="points-page__toggle">
+                <input type="checkbox" [checked]="pref.useOriginalDesign" (change)="toggleOriginalDesign($event)" />
+                {{ 'ACCOUNT.POINTS_UI.USE_ORIGINAL_DESIGN' | translate }}
+              </label>
+            }
+          }
+        </section>
+      }
+    }
+
     <div class="points-page__stats">
       <div class="points-page__stat">
         <p class="points-page__label">{{ 'ACCOUNT.POINTS_UI.BALANCE' | translate }}</p>
         <p class="points-page__stat-value">{{ data.balance | number }}</p>
+        @if (data.pendingBalance > 0) {
+          <p class="points-page__stat-sub">
+            {{ 'ACCOUNT.POINTS_UI.PENDING' | translate: { count: (data.pendingBalance | number) } }}
+          </p>
+        }
       </div>
       <div class="points-page__stat">
         <p class="points-page__label">{{ 'ACCOUNT.POINTS_UI.TOTAL_EARNED' | translate }}</p>
@@ -94,13 +136,22 @@
                     </span>
                   </td>
                   <td>
-                    <a [routerLink]="['/account/orders', entry.orderId]">{{ entry.orderNumber }}</a>
+                    @if (entry.orderId) {
+                      <a [routerLink]="['/account/orders', entry.orderId]">{{ entry.orderNumber }}</a>
+                    }
                   </td>
                   <td [attr.title]="entry.description">
-                    {{
-                      'ACCOUNT.POINTS_UI.REASON_' + entry.type.toUpperCase()
-                        | translate: { order: entry.orderNumber }
-                    }}
+                    @if (entry.type === 'Earned' || entry.type === 'Reversed') {
+                      {{
+                        'ACCOUNT.POINTS_UI.REASON_' + entry.type.toUpperCase()
+                          | translate: { order: entry.orderNumber }
+                      }}
+                    } @else {
+                      {{ entry.description }}
+                    }
+                    @if (entry.status !== 'Available') {
+                      · {{ 'ACCOUNT.POINTS_UI.STATUS_' + entry.status.toUpperCase() | translate }}
+                    }
                   </td>
                   <td
                     class="points-history__num"

@@ -176,6 +176,7 @@ export const INVENTORY_API = {
 
 export const COMMERCE_API = {
   cart: '/api/v1/cart',
+  cartStars: '/api/v1/cart/stars',
   cartItems: '/api/v1/cart/items',
   cartItem: (productId: string, variantId?: string | null) =>
     variantId
@@ -264,6 +265,19 @@ export const ACCOUNT_API = {
   referral: '/api/v1/account/referral',
   referralHistory: '/api/v1/account/referral/history',
   points: '/api/v1/account/points',
+  loyalty: '/api/v1/account/loyalty',
+  archiveClaim: '/api/v1/account/archive/claim',
+  missions: '/api/v1/account/missions',
+  rewards: '/api/v1/account/rewards',
+  rewardRedeem: (id: string) => `/api/v1/account/rewards/${id}/redeem`,
+  rewardGoal: (id: string) => `/api/v1/account/rewards/${id}/goal`,
+  rewardRedemptions: '/api/v1/account/rewards/redemptions',
+  profileStyle: '/api/v1/account/profile-style',
+  profileStyleBuy: (id: string) => `/api/v1/account/profile-style/${id}/buy`,
+  monthlyGift: '/api/v1/account/membership/gift',
+  monthlyGiftClaim: (id: string) => `/api/v1/account/membership/gift/${id}/claim`,
+  vault: '/api/v1/account/membership/vault',
+  redeemMembershipCode: '/api/v1/account/membership/redeem-code',
   pointsHistory: '/api/v1/account/points/history',
   membership: '/api/v1/account/membership',
   membershipHistory: '/api/v1/account/membership/history',
@@ -283,6 +297,7 @@ export const ACCOUNT_API = {
 
 export const THEMES_API = {
   active: '/api/v1/themes/active',
+  preference: '/api/v1/themes/preference',
   preview: (token: string) => `/api/v1/themes/preview/${token}`,
   themes: '/api/v1/themes',
   statistics: '/api/v1/themes/statistics',
@@ -409,6 +424,45 @@ export const ADMIN_REFERRALS_API = {
   approve: (id: string) => `/api/v1/admin/referrals/${id}/approve`,
 } as const;
 
+export const ADMIN_STARS_API = {
+  missions: '/api/v1/admin/stars/missions',
+  mission: (id: string) => `/api/v1/admin/stars/missions/${id}`,
+  rewards: '/api/v1/admin/stars/rewards',
+  reward: (id: string) => `/api/v1/admin/stars/rewards/${id}`,
+  redemptions: '/api/v1/admin/stars/redemptions',
+  cosmetics: '/api/v1/admin/stars/cosmetics',
+  cosmetic: (id: string) => `/api/v1/admin/stars/cosmetics/${id}`,
+  rules: '/api/v1/admin/stars/rules',
+  rule: (id: string) => `/api/v1/admin/stars/rules/${id}`,
+  ruleActive: (id: string) => `/api/v1/admin/stars/rules/${id}/active`,
+  account: (userId: string) => `/api/v1/admin/stars/accounts/${encodeURIComponent(userId)}`,
+  adjust: (userId: string) => `/api/v1/admin/stars/accounts/${encodeURIComponent(userId)}/adjust`,
+} as const;
+
+export const LOYALTY_REPORTS_API = (kind: string) => `/api/v1/admin/loyalty-reports/${kind}`;
+
+export const ADMIN_LOYALTY_API = {
+  ranks: '/api/v1/admin/loyalty/ranks',
+  rank: (id: string) => `/api/v1/admin/loyalty/ranks/${id}`,
+  recalculate: '/api/v1/admin/loyalty/recalculate',
+  customer: (userId: string) => `/api/v1/admin/loyalty/customers/${encodeURIComponent(userId)}`,
+  setRank: (userId: string) => `/api/v1/admin/loyalty/customers/${encodeURIComponent(userId)}/rank`,
+} as const;
+
+export const BUSINESS_API = {
+  mine: '/api/v1/account/business',
+  respond: (id: string) => `/api/v1/account/business/quotes/${id}/respond`,
+  accounts: '/api/v1/admin/business/accounts',
+  decision: (id: string) => `/api/v1/admin/business/accounts/${id}/decision`,
+  account: (id: string) => `/api/v1/admin/business/accounts/${id}`,
+  prices: '/api/v1/admin/business/prices',
+  price: (id: string) => `/api/v1/admin/business/prices/${id}`,
+  quotes: '/api/v1/admin/business/quotes',
+  sendQuote: (id: string) => `/api/v1/admin/business/quotes/${id}/send`,
+  quoteOrder: (id: string) => `/api/v1/admin/business/quotes/${id}/order`,
+  confirmPayment: (orderId: string) => `/api/v1/admin/business/orders/${orderId}/confirm-payment`,
+} as const;
+
 export const PROMOTIONS_API = {
   promotions: '/api/v1/promotions',
   promotion: (promotionId: string) => `/api/v1/promotions/${promotionId}`,
@@ -438,6 +492,8 @@ export const ROLES_API = {
 } as const;
 
 export const MEMBERSHIPS_API = {
+  codes: '/api/v1/memberships/codes',
+  code: (id: string) => `/api/v1/memberships/codes/${id}/active`,
   plans: '/api/v1/memberships/plans',
   plan: (planId: string) => `/api/v1/memberships/plans/${planId}`,
   statistics: '/api/v1/memberships/statistics',

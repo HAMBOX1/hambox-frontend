@@ -70,6 +70,31 @@ function insertUploadedImage(
 }
 
 /**
+ * Quill's `uploader` module handles pictures that are pasted or dragged into the editor. Its default turns them into base64
+ * strings, so route them through the same upload as the toolbar button.
+ */
+function buildImageUploader(uploadImage: (file: File) => Promise<string | null>) {
+  return {
+    mimetypes: ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],
+    async handler(
+      this: { quill: QuillToolbarHandlerContext['quill'] },
+      range: { index: number },
+      files: File[],
+    ) {
+      let index = range.index;
+      for (const file of files) {
+        const url = await uploadImage(file);
+        if (url) {
+          this.quill.insertEmbed(index, 'image', url, 'user');
+          index += 1;
+        }
+      }
+      this.quill.setSelection(index, 0, 'user');
+    },
+  };
+}
+
+/**
  * The plain editor used for short customer-facing texts (option / group instructions, usage text, category instructions,
  * reusable descriptions): headings, bold / italic / underline, lists and links. With `uploadImage` it also offers a picture
  * button that uploads the file and stores its address; without it there is no picture button at all, so a picture can never
@@ -77,6 +102,7 @@ function insertUploadedImage(
  */
 export function buildBasicEditorModules(uploadImage?: (file: File) => Promise<string | null>) {
   return {
+    ...(uploadImage ? { uploader: buildImageUploader(uploadImage) } : {}),
     toolbar: {
       container: [
         [{ header: [1, 2, 3, false] }],
@@ -102,6 +128,7 @@ export function buildProductInstructionsEditorModules(uploadImage: (file: File) 
 
   return {
     syntax: { hljs },
+    uploader: buildImageUploader(uploadImage),
     toolbar: {
       container: [
         [{ header: [1, 2, 3, 4, false] }],

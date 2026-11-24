@@ -82,6 +82,20 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'business',
+        loadComponent: () =>
+          import('./pages/business-page/account-business-page.component').then(
+            (c) => c.AccountBusinessPageComponent,
+          ),
+      },
+      {
+        path: 'rewards',
+        loadComponent: () =>
+          import('./pages/rewards-page/account-rewards-page.component').then(
+            (c) => c.AccountRewardsPageComponent,
+          ),
+      },
+      {
         path: 'membership',
         loadComponent: () =>
           import('./pages/membership-page/account-membership-page.component').then(

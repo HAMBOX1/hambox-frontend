@@ -14,6 +14,14 @@ export const routes: Routes = [
     canActivate: [permissionGuard([PERMISSIONS.Memberships.View])],
   },
   {
+    path: 'codes',
+    loadComponent: () =>
+      import('./pages/membership-codes-page/membership-codes-page.component').then(
+        (c) => c.MembershipCodesPageComponent,
+      ),
+    canActivate: [permissionGuard([PERMISSIONS.Memberships.View])],
+  },
+  {
     path: 'new',
     loadComponent: () =>
       import('./pages/membership-edit-page/membership-edit-page.component').then(

@@ -62,6 +62,10 @@ export class CheckoutService {
     });
   }
 
+  setStars(stars: number): Observable<void> {
+    return this.api.put<void>(COMMERCE_API.cartStars, { stars });
+  }
+
   getOrder(orderId: string): Observable<OrderApiDto> {
     return this.api.get<OrderApiDto>(COMMERCE_API.order(orderId));
   }

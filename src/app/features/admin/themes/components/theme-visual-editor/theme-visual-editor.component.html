@@ -76,6 +76,21 @@
 
       @case ('layout') {
         <app-admin-section-card [title]="'ADMIN.THEMES.TOKENS.SECTIONS.LAYOUT' | translate">
+          <div class="tve__field">
+            <span>{{ 'ADMIN.THEMES.EDITOR.LAYOUT_VARIANT' | translate }}</span>
+            <div class="tve__shadow-presets">
+              @for (variant of layoutVariants; track variant.id) {
+                <button
+                  type="button"
+                  class="tve__shadow-preset"
+                  [attr.aria-pressed]="layoutVariant() === variant.id"
+                  (click)="setLayoutVariant(variant)"
+                >
+                  {{ 'ADMIN.THEMES.EDITOR.LAYOUT_' + variant.id.toUpperCase() | translate }}
+                </button>
+              }
+            </div>
+          </div>
           <div class="tve__grid">
             @for (key of layoutTokens; track key) {
               <label class="tve__field">

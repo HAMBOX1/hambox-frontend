@@ -14,6 +14,9 @@ function transaction(overrides: Partial<PointsTransactionApiDto> = {}): PointsTr
     orderNumber: 'HB-1001',
     description: 'Points earned on order HB-1001.',
     occurredOnUtc: '2026-11-07T10:00:00Z',
+    status: 'Available',
+    availableOnUtc: null,
+    expiresOnUtc: null,
     ...overrides,
   };
 }
@@ -23,6 +26,8 @@ const SUMMARY: PointsSummaryApiDto = {
   totalEarned: 140,
   enabled: true,
   pointsPerUsd: 1,
+  pendingBalance: 0,
+  reservedBalance: 0,
 };
 
 describe('AccountPointsFacade', () => {
