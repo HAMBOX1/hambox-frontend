@@ -43,6 +43,8 @@ export interface ProductVariantDto {
   readonly productId: string;
   readonly planId: string | null;
   readonly sku: string;
+  readonly nameEn: string;
+  readonly nameAr: string | null;
   readonly priceOverride: number | null;
   readonly comparePrice: number | null;
   /** What this variant costs to acquire — basis for the % markup helper on `priceOverride`/`memberPrice`. */

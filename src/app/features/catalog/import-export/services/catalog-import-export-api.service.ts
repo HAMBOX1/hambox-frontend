@@ -59,11 +59,13 @@ export class CatalogImportExportApiService {
     packagePassword?: string,
     skuStrategy?: CatalogSkuStrategy,
     corrections?: readonly CatalogImportCorrection[],
+    rowOverrides?: readonly CatalogImportRowOverride[],
   ): Observable<CatalogImportValidationReport> {
     return this.api.post<CatalogImportValidationReport>(CATALOG_IMPORT_EXPORT_API.importValidate(uploadId), {
       packagePassword: packagePassword || null,
       skuStrategy: skuStrategy ?? 'UseImportedSku',
       corrections: corrections ?? [],
+      rowOverrides: rowOverrides ?? [],
     });
   }
 

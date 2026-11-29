@@ -156,6 +156,15 @@ const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityT
               <span class="wizard__count wizard__count--updated">{{ report.updatedCount }} updated</span>
               <span class="wizard__count wizard__count--duplicate">{{ report.duplicateCount }} duplicate</span>
               <span class="wizard__count wizard__count--invalid">{{ report.invalidCount }} invalid</span>
+              @if (report.moveCount != null) {
+                <span class="wizard__count wizard__count--move">{{ report.moveCount }} move</span>
+              }
+              @if (report.replaceCount != null) {
+                <span class="wizard__count wizard__count--replace">{{ report.replaceCount }} replace</span>
+              }
+              @if (report.skipCount != null) {
+                <span class="wizard__count wizard__count--skip">{{ report.skipCount }} skip</span>
+              }
             </div>
 
             @if (report.warnings.length > 0) {
@@ -241,6 +250,7 @@ const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityT
                   <th>Entity</th>
                   <th>Label</th>
                   <th>Status</th>
+                  <th>Changes</th>
                   <th>Errors</th>
                   <th>Duplicate SKU</th>
                 </tr>
@@ -251,6 +261,21 @@ const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityT
                   <td>{{ row.entityType }}</td>
                   <td>{{ row.label }}</td>
                   <td><app-admin-status-badge [label]="row.status" [tone]="toneFor(row.status)" /></td>
+                  <td>
+                    @let changes = row.changes;
+                    @if (changes?.length) {
+                      <div class="wizard__changes">
+                        @for (change of changes ?? []; track $index) {
+                          <span class="wizard__change">
+                            <strong>{{ change.field }}</strong>
+                            {{ change.before || '—' }} → {{ change.after || '—' }}
+                          </span>
+                        }
+                      </div>
+                    } @else {
+                      <span class="wizard__muted">—</span>
+                    }
+                  </td>
                   <td>{{ row.errors.join(' ') }}</td>
                   <td>
                     @if (hasDuplicateSku(row)) {
@@ -442,6 +467,26 @@ const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityT
     .wizard__count--updated { color: var(--admin-info, #2563eb); }
     .wizard__count--duplicate { color: var(--admin-text-secondary); }
     .wizard__count--invalid { color: var(--admin-danger, #dc2626); }
+    .wizard__count--move { color: var(--admin-info, #2563eb); }
+    .wizard__count--replace { color: var(--admin-warning, #d97706); }
+    .wizard__count--skip { color: var(--admin-text-secondary); }
+    .wizard__changes {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .wizard__change {
+      font-size: var(--admin-type-caption, 0.75rem);
+      color: var(--admin-text-secondary);
+      white-space: nowrap;
+    }
+    .wizard__change strong {
+      margin-right: 0.375rem;
+      color: var(--admin-text-primary);
+    }
+    .wizard__muted {
+      color: var(--admin-text-secondary);
+    }
     .wizard__warnings {
       margin: 0 0 1rem;
       padding-left: 1.25rem;
@@ -659,12 +704,15 @@ export class CatalogImportWizardPageComponent {
     return entityType === 'Collections' ? 'Internal Categories' : entityType === 'Codes' ? 'Stock' : entityType;
   }
 
-  protected toneFor(status: CatalogImportRowStatus): 'success' | 'info' | 'neutral' | 'danger' {
+  protected toneFor(status: CatalogImportRowStatus): 'success' | 'info' | 'neutral' | 'danger' | 'warning' {
     switch (status) {
       case 'New':
         return 'success';
       case 'Updated':
+      case 'Move':
         return 'info';
+      case 'Replace':
+        return 'warning';
       case 'Invalid':
         return 'danger';
       default:
@@ -846,8 +894,8 @@ export class CatalogImportWizardPageComponent {
     return override?.strategy ?? null;
   }
 
-  protected setRowOverride(row: CatalogImportRowResult, strategy: CatalogDuplicateStrategy): void {
-    this.facade.applyRowOverride(row.rowNumber, row.entityType, strategy);
+  protected async setRowOverride(row: CatalogImportRowResult, strategy: CatalogDuplicateStrategy): Promise<void> {
+    await this.facade.applyRowOverride(row.rowNumber, row.entityType, strategy);
   }
 
   protected async onFileSelected(file: File): Promise<void> {

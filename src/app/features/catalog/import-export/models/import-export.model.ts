@@ -3,7 +3,7 @@ import { ProductStatus } from '../../models/product.model';
 export type CatalogPackageFormat = 'Hambox' | 'Xlsx' | 'Csv';
 export type CatalogImportEntityType = 'FullPackage' | 'Products' | 'Categories' | 'Inventory' | 'Codes' | 'Collections' | 'Pricing';
 export type CatalogDuplicateStrategy = 'Skip' | 'Update' | 'Merge' | 'Rename';
-export type CatalogImportRowStatus = 'New' | 'Updated' | 'Duplicate' | 'Invalid';
+export type CatalogImportRowStatus = 'New' | 'Updated' | 'Duplicate' | 'Invalid' | 'Move' | 'Replace' | 'Skip';
 export type CatalogPackageDirection = 'Export' | 'Import';
 export type CatalogPackageJobStatus = 'Uploaded' | 'Queued' | 'Processing' | 'Completed' | 'Failed';
 export type CatalogSkuStrategy = 'UseImportedSku' | 'AutoGenerate' | 'GenerateMissingOnly';
@@ -63,6 +63,12 @@ export interface CatalogImportFieldIssue {
   readonly issueType: CatalogImportIssueType;
 }
 
+export interface CatalogImportChange {
+  readonly field: string;
+  readonly before: string | null;
+  readonly after: string | null;
+}
+
 export interface CatalogImportRowResult {
   readonly rowNumber: number;
   readonly entityType: string;
@@ -70,6 +76,7 @@ export interface CatalogImportRowResult {
   readonly status: CatalogImportRowStatus;
   readonly errors: readonly string[];
   readonly fieldIssues: readonly CatalogImportFieldIssue[];
+  readonly changes?: readonly CatalogImportChange[] | null;
 }
 
 /** "Apply to all N occurrences" — a value substitution sent back to Validate/Execute instead of re-uploading the file. `createNew` additionally creates a brand-new category/collection named `toValue` (see the correction UI's "Create new" option) — ignored for every other entity/column pair. */
@@ -114,6 +121,9 @@ export interface CatalogImportValidationReport {
   readonly invalidCount: number;
   readonly warnings: readonly string[];
   readonly rows: readonly CatalogImportRowResult[];
+  readonly moveCount?: number;
+  readonly replaceCount?: number;
+  readonly skipCount?: number;
 }
 
 export interface CatalogPackageSummary {

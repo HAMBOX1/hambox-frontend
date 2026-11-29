@@ -6571,7 +6571,6 @@
       "PUBLISH_FAILED": "Could not publish",
       "PUBLISH_PRODUCT_FAILED": "Unable to publish product.",
       "PRICE_UPDATE_FAILED": "Failed to update price",
-      "RENAME_VARIANT_FAILED": "Failed to rename variant",
       "VARIANT_STATUS_FAILED": "Failed to update status",
       "VARIANTS_STATUS_FAILED": "Failed to update status for one or more variants",
       "ADD_VARIANT_FIRST": "Add a variant first",

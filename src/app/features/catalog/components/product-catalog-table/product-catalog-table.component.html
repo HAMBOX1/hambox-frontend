@@ -688,24 +688,10 @@
                 </td>
                 <td (click)="$event.stopPropagation()">
                   <div class="product-catalog-table__variant-name-cell">
-                    @if (isEditingVariantLabel(variant.id)) {
-                      <input
-                        pInputText
-                        class="product-catalog-table__variant-edit-input"
-                        [ngModel]="editVariantDraftText()"
-                        (ngModelChange)="editVariantDraftText.set($event)"
-                        (keydown.enter)="saveEditVariantLabel(product.id, variant)"
-                        (keydown.escape)="cancelEditVariantLabel()"
-                        (blur)="saveEditVariantLabel(product.id, variant)"
-                        autofocus
-                      />
-                    } @else {
-                      <span
-                        class="product-catalog-table__variant-label"
-                        (dblclick)="startEditVariantLabel(product.id, variant, $event)"
-                        >{{ variantDisplayLabel(product.id, variant) }}</span
-                      >
-                    }
+                    <span class="product-catalog-table__variant-label">{{ variantDisplayLabel(variant) }}</span>
+                    <span class="admin-cell-secondary product-catalog-table__variant-sku" [pTooltip]="variant.sku" tooltipPosition="top">{{
+                      variant.sku
+                    }}</span>
                   </div>
                 </td>
                 @for (colId of orderedColumns(); track colId) {
@@ -818,7 +804,7 @@
                     class="product-catalog-table__variant-status-cell"
                     role="button"
                     tabindex="0"
-                    [attr.aria-label]="'Toggle status for ' + variantDisplayLabel(product.id, variant)"
+                    [attr.aria-label]="'Toggle status for ' + variantDisplayLabel(variant)"
                     (click)="$event.stopPropagation(); toggleVariantStatus(product.id, variant)"
                     (keydown.enter)="$event.stopPropagation(); toggleVariantStatus(product.id, variant)"
                   >

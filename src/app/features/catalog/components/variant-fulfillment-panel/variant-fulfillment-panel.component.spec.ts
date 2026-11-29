@@ -18,6 +18,8 @@ function variant(overrides: Partial<ProductVariantDto> = {}): ProductVariantDto 
     productId: 'product-1',
     planId: null,
     sku: 'SKU-1',
+    nameEn: 'Variant 1',
+    nameAr: null,
     priceOverride: null,
     comparePrice: null,
     costPrice: null,

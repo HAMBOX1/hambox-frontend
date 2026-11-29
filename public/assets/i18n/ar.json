@@ -6571,7 +6571,6 @@
       "PUBLISH_FAILED": "تعذّر النشر",
       "PUBLISH_PRODUCT_FAILED": "تعذّر نشر المنتج.",
       "PRICE_UPDATE_FAILED": "فشل تحديث السعر",
-      "RENAME_VARIANT_FAILED": "فشل إعادة تسمية المتغيّر",
       "VARIANT_STATUS_FAILED": "فشل تحديث الحالة",
       "VARIANTS_STATUS_FAILED": "فشل تحديث حالة متغيّر واحد أو أكثر",
       "ADD_VARIANT_FIRST": "أضف متغيّرًا أولًا",

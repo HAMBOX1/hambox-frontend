@@ -206,9 +206,9 @@ export class CatalogImportExportFacade implements OnDestroy {
     this.importStateSignal.update((state) => ({ ...state, loading: true, error: null }));
 
     try {
-      const { packagePassword, skuStrategy, corrections } = this.importStateSignal();
+      const { packagePassword, skuStrategy, corrections, rowOverrides } = this.importStateSignal();
       const validation = await firstValueFrom(
-        this.api.validateImport(uploadJob.id, packagePassword || undefined, skuStrategy, corrections),
+        this.api.validateImport(uploadJob.id, packagePassword || undefined, skuStrategy, corrections, rowOverrides),
       );
       this.importStateSignal.update((state) => ({ ...state, validation, loading: false }));
     } catch (error) {
@@ -265,8 +265,7 @@ export class CatalogImportExportFacade implements OnDestroy {
     await this.runValidation();
   }
 
-  /** Duplicate-SKU row decision (Update Existing / Generate New / Skip) — only consumed at Execute, so no revalidate call needed. */
-  applyRowOverride(rowNumber: number, entityType: string, strategy: CatalogDuplicateStrategy): void {
+  async applyRowOverride(rowNumber: number, entityType: string, strategy: CatalogDuplicateStrategy): Promise<void> {
     this.importStateSignal.update((state) => ({
       ...state,
       rowOverrides: [
@@ -274,6 +273,7 @@ export class CatalogImportExportFacade implements OnDestroy {
         { rowNumber, entityType, strategy },
       ],
     }));
+    await this.runValidation();
   }
 
   async executeImport(): Promise<void> {

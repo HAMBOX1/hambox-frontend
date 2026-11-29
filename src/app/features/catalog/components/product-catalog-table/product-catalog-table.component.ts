@@ -250,9 +250,6 @@ export class ProductCatalogTableComponent {
   protected readonly variantsByProductId = signal<ReadonlyMap<string, readonly ProductVariantDto[]>>(new Map());
   protected readonly variantsLoadingIds = signal<ReadonlySet<string>>(new Set());
 
-  /** Inline rename of a variant's option-describing label (see `variantDisplayLabel`) — mirrors
-   * the product name's dblclick-to-edit above, scoped to variant ids instead of product ids. */
-  protected readonly editingVariantId = signal<string | null>(null);
   protected readonly priceFieldOptions: readonly { id: VariantPriceField; label: string }[] = [
     { id: 'sale', label: 'ADMIN.CATALOG_PAGE.COLUMNS.SALE' },
     { id: 'cost', label: 'ADMIN.CATALOG_PAGE.COLUMNS.COST' },
@@ -318,7 +315,6 @@ export class ProductCatalogTableComponent {
   );
   protected readonly editingVariantPrice = signal<{ variantId: string; field: VariantPriceField } | null>(null);
   protected readonly variantPriceDraft = signal<number | null>(null);
-  protected readonly editVariantDraftText = signal('');
 
   /** Variant ids checked in the expander's own selection column — separate from the outer table's
    * `bulkSelectedIds` (which is scoped to product ids), so a variant-level bulk activate/deactivate
@@ -592,32 +588,10 @@ export class ProductCatalogTableComponent {
     return this.variantsByProductId().get(productId) ?? [];
   }
 
-  /** Strips the SKU prefix shared by every variant of this product (typically the product's own
-   * id/code, e.g. "9EBEE706-") so the expander shows the option-describing tail ("US-5") instead
-   * of the full internal SKU — purely a display concern, the real SKU is unchanged everywhere else. */
-  protected variantDisplayLabel(productId: string, variant: ProductVariantDto): string {
-    const prefix = this.commonSkuPrefix(productId).replace(/[-_]+$/, '');
-    const stripped = prefix.length > 0 && variant.sku.startsWith(prefix) ? variant.sku.slice(prefix.length).replace(/^[-_]+/, '') : '';
-    return stripped.length > 0 ? stripped : variant.sku;
-  }
-
-  private commonSkuPrefix(productId: string): string {
-    const skus = this.variantsFor(productId).map((variant) => variant.sku);
-    if (skus.length === 0) {
-      return '';
-    }
-
-    let prefix = skus[0];
-    for (const sku of skus.slice(1)) {
-      while (prefix.length > 0 && !sku.startsWith(prefix)) {
-        prefix = prefix.slice(0, -1);
-      }
-      if (prefix.length === 0) {
-        break;
-      }
-    }
-
-    return prefix;
+  protected variantDisplayLabel(variant: ProductVariantDto): string {
+    const locale = this.translate.currentLang() ?? '';
+    const name = locale.toLowerCase().startsWith('ar') ? variant.nameAr || variant.nameEn : variant.nameEn;
+    return name || variant.sku;
   }
 
   protected toggleVariantsExpansion(product: Product, event: Event): void {
@@ -764,63 +738,6 @@ export class ProductCatalogTableComponent {
         summary: this.translate.instant('ADMIN.CATALOG_TOASTS.PRICE_UPDATE_FAILED'),
         detail: this.errorDetail(error),
         life: 6000,
-      });
-    }
-  }
-
-  protected isEditingVariantLabel(variantId: string): boolean {
-    return this.editingVariantId() === variantId;
-  }
-
-  protected startEditVariantLabel(productId: string, variant: ProductVariantDto, event: Event): void {
-    event.stopPropagation();
-    this.editVariantDraftText.set(this.variantDisplayLabel(productId, variant));
-    this.editingVariantId.set(variant.id);
-  }
-
-  protected cancelEditVariantLabel(): void {
-    this.editingVariantId.set(null);
-    this.editVariantDraftText.set('');
-  }
-
-  protected async saveEditVariantLabel(productId: string, variant: ProductVariantDto): Promise<void> {
-    const newLabel = this.editVariantDraftText().trim();
-    this.editingVariantId.set(null);
-
-    if (!newLabel) {
-      return;
-    }
-
-    const prefix = this.commonSkuPrefix(productId).replace(/[-_]+$/, '');
-    const newSku = (prefix.length > 0 ? `${prefix}-${newLabel}` : newLabel).toUpperCase();
-
-    if (newSku === variant.sku) {
-      return;
-    }
-
-    try {
-      await firstValueFrom(
-        this.inventoryApi.updateVariant(variant.id, {
-          sku: newSku,
-          planId: variant.planId,
-          priceOverride: variant.priceOverride,
-          comparePrice: variant.comparePrice,
-          costPrice: variant.costPrice,
-          memberPrice: variant.memberPrice,
-          sortOrder: variant.sortOrder,
-          status: variant.status,
-          isVisible: variant.isVisible,
-          membershipPlanId: variant.membershipPlanId,
-          lowStockThreshold: variant.lowStockThreshold,
-          optionIds: variant.optionIds,
-        }),
-      );
-      await this.loadVariantsFor(productId);
-    } catch {
-      this.messageService.add({
-        severity: 'error',
-        summary: this.translate.instant('ADMIN.CATALOG_TOASTS.RENAME_VARIANT_FAILED'),
-        detail: this.translate.instant('ADMIN.CATALOG_TOASTS.TRY_AGAIN'),
       });
     }
   }
