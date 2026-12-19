@@ -106,6 +106,10 @@ export class CheckoutService {
     return this.api.post<DotOtpPaymentStatusDto>(COMMERCE_API.dotOtpResend(paymentAttemptId), { phoneNumber });
   }
 
+  cancelDotOtpPayment(paymentAttemptId: string): Observable<DotOtpPaymentStatusDto> {
+    return this.api.post<DotOtpPaymentStatusDto>(COMMERCE_API.dotOtpCancel(paymentAttemptId), {});
+  }
+
   getDotOtpPaymentStatus(paymentAttemptId: string): Observable<DotOtpPaymentStatusDto> {
     return this.api.get<DotOtpPaymentStatusDto>(COMMERCE_API.dotOtpStatus(paymentAttemptId));
   }

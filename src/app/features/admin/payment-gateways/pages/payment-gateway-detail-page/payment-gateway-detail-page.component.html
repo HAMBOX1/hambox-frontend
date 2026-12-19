@@ -39,6 +39,11 @@
           <p-checkbox formControlName="isTestMode" [binary]="true" inputId="pg-test-mode" />
           <label for="pg-test-mode">{{ (isDotOtp() ? 'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.STAGING_MODE' : 'ADMIN.PAYMENT_GATEWAYS.DETAIL.TEST_MODE') | translate }}</label>
         </div>
+        @if (isDotOtp() && generalForm.controls.isTestMode.value) {
+          <p class="admin-form__field" role="alert" data-testid="staging-warning">
+            {{ 'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.STAGING_WARNING' | translate }}
+          </p>
+        }
 
         <div class="admin-form__field">
           <label for="pg-fee-percent">{{ 'ADMIN.PAYMENT_GATEWAYS.DETAIL.FEE_PERCENT' | translate }}</label>

@@ -44,7 +44,7 @@ const apiError = (code: string, httpStatus = 400) => new ApiError('server text',
 
 describe('DotOtpPaymentPageComponent', () => {
   let fixture: ComponentFixture<DotOtpPaymentPageComponent>;
-  let facade: Record<'getDotOtpPaymentStatus' | 'confirmDotOtpPin' | 'resendDotOtpPin', ReturnType<typeof vi.fn>>;
+  let facade: Record<'getDotOtpPaymentStatus' | 'confirmDotOtpPin' | 'resendDotOtpPin' | 'cancelDotOtpPayment', ReturnType<typeof vi.fn>>;
   let navigate: ReturnType<typeof vi.spyOn>;
 
   async function render(initial: DotOtpPaymentStatusDto, phoneNumber: string | null = '0791234567'): Promise<void> {
@@ -53,6 +53,7 @@ describe('DotOtpPaymentPageComponent', () => {
       getDotOtpPaymentStatus: vi.fn().mockResolvedValue(initial),
       confirmDotOtpPin: vi.fn(),
       resendDotOtpPin: vi.fn(),
+      cancelDotOtpPayment: vi.fn(),
     };
     TestBed.configureTestingModule({
       imports: [DotOtpPaymentPageComponent],
@@ -144,6 +145,7 @@ describe('DotOtpPaymentPageComponent', () => {
 
     expect(el('pin')).toBeNull();
     expect(el('verifying')).not.toBeNull();
+    expect(el('error')).toBeNull();
   });
 
   it('a final wallet rejection shows its reason and no form', async () => {
@@ -178,5 +180,59 @@ describe('DotOtpPaymentPageComponent', () => {
     await render(status(), null);
     expect(el('resend')).toBeNull();
     expect(el('change-number')).not.toBeNull();
+  });
+
+  it('a failed status poll while verifying shows no error and keeps polling', async () => {
+    await render(status({ status: 'Verifying' }));
+    vi.useFakeTimers();
+    try {
+      facade.getDotOtpPaymentStatus.mockResolvedValue(status({ status: 'Verifying' }));
+      await (fixture.componentInstance as unknown as { refresh(): Promise<void> }).refresh();
+      facade.getDotOtpPaymentStatus.mockClear().mockRejectedValue(apiError('Http.0', 0));
+
+      await vi.advanceTimersByTimeAsync(5000);
+      await vi.advanceTimersByTimeAsync(5000);
+      fixture.detectChanges();
+
+      expect(facade.getDotOtpPaymentStatus).toHaveBeenCalledTimes(2);
+      expect(el('error')).toBeNull();
+      expect(el('verifying')).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('change number cancels the payment before going back to checkout', async () => {
+    await render(status());
+    facade.cancelDotOtpPayment.mockResolvedValue(status({ status: 'Expired' }));
+
+    el('change-number')!.click();
+    await settle();
+
+    expect(facade.cancelDotOtpPayment).toHaveBeenCalledWith(ATTEMPT_ID);
+    expect(navigate).toHaveBeenCalledWith(['/checkout']);
+  });
+
+  it('change number stays here when the wallet is already being charged', async () => {
+    await render(status());
+    facade.cancelDotOtpPayment.mockResolvedValue(status({ status: 'Verifying' }));
+
+    el('change-number')!.click();
+    await settle();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(el('verifying')).not.toBeNull();
+  });
+
+  it('reopening a refused payment still says why', async () => {
+    await render(status({ status: 'Failed', failureCode: '1004' }));
+
+    expect(el('error')!.textContent).toContain('CHECKOUT.DOT_OTP.ERRORS.INSUFFICIENT_BALANCE');
+  });
+
+  it('an expired code that cannot be resent points to starting again', async () => {
+    await render(status({ otpExpiresOnUtc: new Date(Date.now() - 1000).toISOString(), sendsRemaining: 0 }));
+
+    expect(el('pin-form')!.textContent).toContain('CHECKOUT.DOT_OTP.EXPIRED_START_AGAIN');
   });
 });

@@ -77,6 +77,8 @@ export class CheckoutFacade {
   private readonly cryptomusCheckoutEnabledState = signal(false);
   private readonly oxapayCheckoutEnabledState = signal(false);
   private readonly dotOtpWalletsState = signal<readonly DotOtpWalletOption[]>([]);
+  /** DOT OTP wallets pay for carts only; the server refuses them for memberships. */
+  private readonly dotOtpAllowedState = signal(true);
   private readonly configurationLoadingState = signal(false);
   private readonly gatewayPreviewState = signal<CartSummary | null>(null);
   private previewRequestToken = 0;
@@ -108,6 +110,9 @@ export class CheckoutFacade {
    */
   /** DOT OTP wallets offered for the current billing country (wallets are per-country data from the server). */
   readonly dotOtpWallets = computed<readonly DotOtpWalletOption[]>(() => {
+    if (!this.dotOtpAllowedState()) {
+      return [];
+    }
     const country = this.billingDetailsState().country.toUpperCase();
     return this.dotOtpWalletsState().filter((wallet) => wallet.country.toUpperCase() === country);
   });
@@ -196,7 +201,12 @@ export class CheckoutFacade {
     };
   });
 
-  initialize(): void {
+  initialize({ membership = false }: { membership?: boolean } = {}): void {
+    this.dotOtpAllowedState.set(!membership);
+    if (membership && isDotOtpMethod(this.paymentMethodState())) {
+      this.paymentMethodState.set('card'); // replaced by a real method once the configuration loads
+    }
+
     const userEmail = this.authSession.user()?.email;
     if (userEmail) {
       this.billingDetailsState.update((details) =>
@@ -556,6 +566,11 @@ export class CheckoutFacade {
 
   resendDotOtpPin(paymentAttemptId: string, phoneNumber: string): Promise<DotOtpPaymentStatusDto> {
     return firstValueFrom(this.checkoutService.resendDotOtpPin(paymentAttemptId, phoneNumber));
+  }
+
+  /** Closes a payment that was not charged yet, so its order stops holding stock and purchase limits. */
+  cancelDotOtpPayment(paymentAttemptId: string): Promise<DotOtpPaymentStatusDto> {
+    return firstValueFrom(this.checkoutService.cancelDotOtpPayment(paymentAttemptId));
   }
 
   getDotOtpPaymentStatus(paymentAttemptId: string): Promise<DotOtpPaymentStatusDto> {

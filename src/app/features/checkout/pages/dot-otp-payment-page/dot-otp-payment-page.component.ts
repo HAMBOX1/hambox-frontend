@@ -15,22 +15,8 @@ import { parseApiError } from '../../../../core/models/api-error.model';
 import { StorefrontFooterComponent } from '../../../../shared/components/storefront-footer/storefront-footer.component';
 import { StorefrontNavComponent } from '../../../../shared/components/storefront-nav/storefront-nav.component';
 import { StorefrontNavLinksService } from '../../../home/services/storefront-nav-links.service';
-import { currencyDecimals, DotOtpPaymentStatusDto } from '../../models/checkout';
+import { currencyDecimals, DOT_OTP_ERROR_KEYS, DOT_OTP_FAILURE_KEYS, DotOtpPaymentStatusDto } from '../../models/checkout';
 import { CheckoutFacade } from '../../services/checkout.facade';
-
-/** Backend error code → `CHECKOUT.DOT_OTP.ERRORS.*` key. */
-const ERROR_KEYS: Record<string, string> = {
-  'DotOtp.InvalidPin': 'INVALID_PIN',
-  'DotOtp.OtpExpired': 'OTP_EXPIRED',
-  'DotOtp.TooManyAttempts': 'TOO_MANY_ATTEMPTS',
-  'DotOtp.InsufficientBalance': 'INSUFFICIENT_BALANCE',
-  'DotOtp.Blacklisted': 'BLACKLISTED',
-  'DotOtp.InvalidMsisdn': 'INVALID_MSISDN',
-  'DotOtp.BelowMinimumAmount': 'BELOW_MINIMUM_AMOUNT',
-  'DotOtp.ResendTooSoon': 'RESEND_TOO_SOON',
-  'DotOtp.OperatorError': 'OPERATOR_ERROR',
-  'DotOtp.ProviderUnavailable': 'PROVIDER_UNAVAILABLE',
-};
 
 const VERIFYING_POLL_MS = 5000;
 
@@ -131,7 +117,12 @@ export class DotOtpPaymentPageComponent implements OnInit {
     }
   }
 
-  private async run(action: () => Promise<DotOtpPaymentStatusDto>): Promise<void> {
+  /** Frees the order first: otherwise its own stock hold and purchase limits would block the next try. */
+  protected async changeNumber(): Promise<void> {
+    await this.run(() => this.checkout.cancelDotOtpPayment(this.attemptId), true);
+  }
+
+  private async run(action: () => Promise<DotOtpPaymentStatusDto>, leaveWhenClosed = false): Promise<void> {
     if (this.busy()) {
       return;
     }
@@ -140,11 +131,15 @@ export class DotOtpPaymentPageComponent implements OnInit {
     this.errorKey.set(null);
     try {
       const result = await action();
+      if (leaveWhenClosed && (result.status === 'Expired' || result.status === 'Failed')) {
+        await this.router.navigate(['/checkout']);
+        return;
+      }
       this.serverSaysExpired.set(false);
       await this.apply(result);
     } catch (error) {
       const code = parseApiError(error).code;
-      this.errorKey.set(ERROR_KEYS[code] ?? 'GENERIC');
+      this.errorKey.set(DOT_OTP_ERROR_KEYS[code] ?? 'GENERIC');
       if (code === 'DotOtp.OtpExpired') {
         this.serverSaysExpired.set(true);
       }
@@ -161,7 +156,10 @@ export class DotOtpPaymentPageComponent implements OnInit {
     try {
       await this.apply(await this.checkout.getDotOtpPaymentStatus(this.attemptId));
     } catch {
-      if (!this.errorKey()) {
+      if (this.payment()?.status === 'Verifying') {
+        // "Try again" here could make the customer pay twice: keep the notice and keep asking.
+        this.pollAgain();
+      } else if (!this.errorKey()) {
         this.errorKey.set('GENERIC');
       }
     }
@@ -175,16 +173,23 @@ export class DotOtpPaymentPageComponent implements OnInit {
     this.now.set(Date.now());
     this.payment.set(payment);
     clearTimeout(this.pollId);
-
     if (payment.status === 'Succeeded' && payment.completedOrderId) {
       await this.router.navigate(['/checkout/success', payment.completedOrderId], { replaceUrl: true });
     } else if (payment.status === 'Verifying') {
       // Another tab may be confirming right now, or support may resolve it while this page is open.
-      this.pollId = setTimeout(() => void this.refresh(), VERIFYING_POLL_MS);
+      this.errorKey.set(null);
+      this.pollAgain();
     } else if (payment.status === 'Expired') {
       this.errorKey.set('PAYMENT_EXPIRED');
     } else if (payment.status === 'Failed' && !this.errorKey()) {
-      this.errorKey.set('GENERIC');
+      this.errorKey.set(DOT_OTP_FAILURE_KEYS[payment.failureCode ?? ''] ?? 'GENERIC');
+    }
+  }
+
+  private pollAgain(): void {
+    clearTimeout(this.pollId);
+    if (!this.destroyed) {
+      this.pollId = setTimeout(() => void this.refresh(), VERIFYING_POLL_MS);
     }
   }
 }

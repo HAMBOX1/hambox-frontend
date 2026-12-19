@@ -339,6 +339,10 @@ export class OrderManagementFacade {
     return this.postOrderAction(orderId, ORDERS_API.contactCustomer(orderId), { subject, message });
   }
 
+  async resolveWalletPayment(orderId: string, charged: boolean, reference: string | null): Promise<boolean> {
+    return this.postOrderAction(orderId, ORDERS_API.resolveWalletPayment(orderId), { charged, reference });
+  }
+
   async settleRefund(orderId: string, gatewayReference: string, note: string | null): Promise<boolean> {
     return this.postOrderAction(orderId, ORDERS_API.settleRefund(orderId), { gatewayReference, note });
   }

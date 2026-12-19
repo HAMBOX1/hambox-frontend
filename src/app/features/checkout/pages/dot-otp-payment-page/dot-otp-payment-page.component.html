@@ -42,7 +42,7 @@
               @if (secondsLeft() > 0) {
                 {{ 'CHECKOUT.DOT_OTP.EXPIRES_IN' | translate: { time: countdown() } }}
               } @else {
-                {{ 'CHECKOUT.DOT_OTP.EXPIRED_HINT' | translate }}
+                {{ (canOfferResend() ? 'CHECKOUT.DOT_OTP.EXPIRED_HINT' : 'CHECKOUT.DOT_OTP.EXPIRED_START_AGAIN') | translate }}
               }
             </p>
 
@@ -62,7 +62,9 @@
               </button>
             }
           </form>
-          <a routerLink="/checkout" data-testid="change-number">{{ 'CHECKOUT.DOT_OTP.CHANGE_NUMBER' | translate }}</a>
+          <button class="otp-card__link" type="button" data-testid="change-number" [disabled]="busy()" (click)="changeNumber()">
+            {{ 'CHECKOUT.DOT_OTP.CHANGE_NUMBER' | translate }}
+          </button>
         } @else if (p.status === 'Verifying') {
           <p role="status" data-testid="verifying">{{ 'CHECKOUT.DOT_OTP.VERIFYING' | translate }}</p>
           <a routerLink="/account/orders">{{ 'CHECKOUT.VIEW_YOUR_ORDERS' | translate }}</a>

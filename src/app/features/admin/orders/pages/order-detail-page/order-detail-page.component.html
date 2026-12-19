@@ -349,6 +349,12 @@
       </p>
     }
 
+    @if (order.walletPaymentReview; as review) {
+      <app-admin-section-card [title]="'ADMIN.ORDERS.DETAIL.WALLET_REVIEW.TITLE' | translate">
+        <app-wallet-payment-review [review]="review" [loading]="actionLoading()" (settled)="resolveWalletPayment($event)" />
+      </app-admin-section-card>
+    }
+
     @if (order.refundSettlement === 'AwaitingGatewayRefund') {
       <app-admin-section-card title="Refund owed to the customer">
         <p>

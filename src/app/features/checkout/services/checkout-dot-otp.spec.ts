@@ -121,6 +121,23 @@ describe('CheckoutFacade — DOT OTP wallets', () => {
     expect(loadCart).toHaveBeenCalledTimes(1);
   });
 
+  it('membership checkout offers no wallets and drops a wallet left selected from the cart', async () => {
+    setup();
+    await facade.loadConfiguration();
+    facade.updateBillingField('country', 'JO');
+    facade.selectPaymentMethod('dototp:zaincash-jo');
+
+    facade.initialize({ membership: true });
+    await Promise.resolve();
+
+    expect(facade.availablePaymentMethods()).toEqual(['crypto']);
+    expect(facade.paymentMethod()).toBe('crypto');
+    expect(facade.dotOtpChargePreview()).toBeNull();
+
+    facade.initialize();
+    expect(facade.availablePaymentMethods().filter(isDotOtpMethod)).toHaveLength(3);
+  });
+
   it('switching country away from JO clears a dototp selection', async () => {
     setup();
     await facade.loadConfiguration();

@@ -246,3 +246,27 @@ export interface CountryOption {
   value: string;
   label: string;
 }
+
+/** Backend error code → `CHECKOUT.DOT_OTP.ERRORS.*` key. */
+export const DOT_OTP_ERROR_KEYS: Record<string, string> = {
+  'DotOtp.InvalidPin': 'INVALID_PIN',
+  'DotOtp.OtpExpired': 'OTP_EXPIRED',
+  'DotOtp.TooManyAttempts': 'TOO_MANY_ATTEMPTS',
+  'DotOtp.InsufficientBalance': 'INSUFFICIENT_BALANCE',
+  'DotOtp.Blacklisted': 'BLACKLISTED',
+  'DotOtp.InvalidMsisdn': 'INVALID_MSISDN',
+  'DotOtp.BelowMinimumAmount': 'BELOW_MINIMUM_AMOUNT',
+  'DotOtp.ResendTooSoon': 'RESEND_TOO_SOON',
+  'DotOtp.OperatorError': 'OPERATOR_ERROR',
+  'DotOtp.WalletUnavailable': 'WALLET_UNAVAILABLE',
+  'DotOtp.WalletNotAvailableInCountry': 'WALLET_UNAVAILABLE',
+  'DotOtp.GatewayMisconfigured': 'WALLET_UNAVAILABLE',
+  'DotOtp.ProviderUnavailable': 'PROVIDER_UNAVAILABLE',
+};
+
+/** DOT result code stored on a refused payment → `CHECKOUT.DOT_OTP.ERRORS.*` key. */
+export const DOT_OTP_FAILURE_KEYS: Record<string, string> = {
+  '1003': 'TOO_MANY_ATTEMPTS',
+  '1004': 'INSUFFICIENT_BALANCE',
+  '1005': 'OPERATOR_ERROR',
+};

@@ -57,6 +57,17 @@
   font-size: 14px;
 }
 
+.otp-card__link {
+  margin-top: 16px;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .otp-card__button {
   min-height: 48px;
   border: 1px solid var(--color-primary);

@@ -50,7 +50,7 @@ export class MembershipCheckoutPageComponent implements OnInit {
       return;
     }
 
-    this.checkoutFacade.initialize();
+    this.checkoutFacade.initialize({ membership: true });
     void this.membershipCheckout.initialize(planId, action);
   }
 
