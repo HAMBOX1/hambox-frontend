@@ -22,16 +22,18 @@ const TOTALS = (total: number) => ({
 
 describe('CheckoutFacade — DOT OTP wallets', () => {
   let facade: CheckoutFacade;
-  let service: { getConfiguration: ReturnType<typeof vi.fn>; getTotalsPreview: ReturnType<typeof vi.fn> };
+  let loadCart: ReturnType<typeof vi.fn>;
+  let service: { getConfiguration: ReturnType<typeof vi.fn>; getTotalsPreview: ReturnType<typeof vi.fn>; confirmDotOtpPin: ReturnType<typeof vi.fn> };
 
   function setup(cartTotal = 10): void {
+    loadCart = vi.fn().mockResolvedValue(undefined);
     const cartFacade = {
       items: signal([]),
       summary: signal({
         subtotal: cartTotal, totalDiscount: 0, tax: 0, total: cartTotal, itemCount: 1,
         appliedPromotions: [], validationErrors: [], appliedCouponCode: null,
       }),
-      load: vi.fn().mockResolvedValue(undefined),
+      load: loadCart,
       isEmpty: () => false,
     };
     service = {
@@ -44,6 +46,7 @@ describe('CheckoutFacade — DOT OTP wallets', () => {
         dotOtpWallets: JORDAN_WALLETS,
       })),
       getTotalsPreview: vi.fn().mockReturnValue(of(TOTALS(cartTotal))),
+      confirmDotOtpPin: vi.fn(),
     };
 
     TestBed.configureTestingModule({
@@ -107,6 +110,15 @@ describe('CheckoutFacade — DOT OTP wallets', () => {
     facade.selectPaymentMethod('dototp:uwallet-jo');
 
     expect(service.getTotalsPreview).toHaveBeenLastCalledWith('dototp', 'JO');
+  });
+
+  it('reloads the cart once the wallet payment succeeds, so paid items do not linger in it', async () => {
+    setup();
+    service.confirmDotOtpPin.mockReturnValue(of({ status: 'Succeeded' }));
+
+    await facade.confirmDotOtpPin('a1', '1234');
+
+    expect(loadCart).toHaveBeenCalledTimes(1);
   });
 
   it('switching country away from JO clears a dototp selection', async () => {

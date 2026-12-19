@@ -1,10 +1,10 @@
 <div class="dot-otp-editor" [formGroup]="form">
   <h3>{{ 'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.SMS_TITLE' | translate }}</h3>
-  <div class="admin-form__field">
+  <div class="dot-otp-editor__message">
     <label for="dot-otp-message">{{ 'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.OTP_MESSAGE' | translate }}</label>
     <input id="dot-otp-message" data-testid="otp-message" pInputText dir="ltr" formControlName="otpMessage" />
   </div>
-  <div class="admin-form__field">
+  <div class="dot-otp-editor__message">
     <label for="dot-otp-message-ar">{{ 'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.OTP_MESSAGE_AR' | translate }}</label>
     <input id="dot-otp-message-ar" pInputText dir="rtl" formControlName="otpMessageAr" />
   </div>
@@ -30,7 +30,7 @@
           <input type="checkbox" formControlName="enabled" />
           <span>{{ 'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.COLUMNS.ENABLED' | translate }}</span>
         </label>
-        <button pButton type="button" class="admin-btn-secondary" [label]="'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.REMOVE' | translate" (click)="removeWallet(i)"></button>
+        <button pButton type="button" severity="danger" [text]="true" [label]="'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.REMOVE' | translate" (click)="removeWallet(i)"></button>
       </fieldset>
     }
   </div>

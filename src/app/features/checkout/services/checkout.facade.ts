@@ -545,8 +545,13 @@ export class CheckoutFacade {
     }
   }
 
-  confirmDotOtpPin(paymentAttemptId: string, pin: string): Promise<DotOtpPaymentStatusDto> {
-    return firstValueFrom(this.checkoutService.confirmDotOtpPin(paymentAttemptId, pin));
+  async confirmDotOtpPin(paymentAttemptId: string, pin: string): Promise<DotOtpPaymentStatusDto> {
+    const payment = await firstValueFrom(this.checkoutService.confirmDotOtpPin(paymentAttemptId, pin));
+    if (payment.status === 'Succeeded') {
+      // The server emptied the cart; a failure to refresh it must not look like a failed payment.
+      await this.cartFacade.load().catch(() => undefined);
+    }
+    return payment;
   }
 
   resendDotOtpPin(paymentAttemptId: string, phoneNumber: string): Promise<DotOtpPaymentStatusDto> {
