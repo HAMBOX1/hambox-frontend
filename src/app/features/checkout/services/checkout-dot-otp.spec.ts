@@ -1,0 +1,122 @@
+import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { of } from 'rxjs';
+import { vi } from 'vitest';
+
+import { AuthSessionService } from '../../../core/auth/auth-session.service';
+import { CartFacade } from '../../cart/services/cart.facade';
+import { CheckoutFacade } from './checkout.facade';
+import { CheckoutService } from './checkout.service';
+import { DotOtpWalletOption, dotOtpChargePreview, isDotOtpMethod } from '../models/checkout';
+
+const JORDAN_WALLETS: DotOtpWalletOption[] = [
+  { key: 'zaincash-jo', nameEn: 'Zain Cash', nameAr: 'زين كاش', country: 'JO', currency: 'JOD', currencyPerUsd: 0.709, minAmount: null, msisdnPrefix: '962' },
+  { key: 'orangemoney-jo', nameEn: 'Orange Money', nameAr: 'أورنج موني', country: 'JO', currency: 'JOD', currencyPerUsd: 0.709, minAmount: 1, msisdnPrefix: '962' },
+  { key: 'uwallet-jo', nameEn: 'UWallet', nameAr: 'يو والت', country: 'JO', currency: 'JOD', currencyPerUsd: 0.709, minAmount: null, msisdnPrefix: '962' },
+];
+
+const TOTALS = (total: number) => ({
+  subtotal: total, totalDiscount: 0, tax: 0, total, itemCount: 1,
+  appliedPromotions: [], validationErrors: [], appliedCouponCode: null,
+});
+
+describe('CheckoutFacade — DOT OTP wallets', () => {
+  let facade: CheckoutFacade;
+  let service: { getConfiguration: ReturnType<typeof vi.fn>; getTotalsPreview: ReturnType<typeof vi.fn> };
+
+  function setup(cartTotal = 10): void {
+    const cartFacade = {
+      items: signal([]),
+      summary: signal({
+        subtotal: cartTotal, totalDiscount: 0, tax: 0, total: cartTotal, itemCount: 1,
+        appliedPromotions: [], validationErrors: [], appliedCouponCode: null,
+      }),
+      load: vi.fn().mockResolvedValue(undefined),
+      isEmpty: () => false,
+    };
+    service = {
+      getConfiguration: vi.fn().mockReturnValue(of({
+        developmentCheckoutEnabled: false,
+        dotCheckoutEnabled: false,
+        dotFawryCheckoutEnabled: false,
+        cryptomusCheckoutEnabled: true,
+        oxaPayCheckoutEnabled: false,
+        dotOtpWallets: JORDAN_WALLETS,
+      })),
+      getTotalsPreview: vi.fn().mockReturnValue(of(TOTALS(cartTotal))),
+    };
+
+    TestBed.configureTestingModule({
+      providers: [
+        CheckoutFacade,
+        AuthSessionService,
+        { provide: CartFacade, useValue: cartFacade },
+        { provide: CheckoutService, useValue: service },
+      ],
+    });
+    facade = TestBed.inject(CheckoutFacade);
+  }
+
+  it('lists Jordan wallets only when billing country is JO', async () => {
+    setup();
+    await facade.loadConfiguration();
+
+    facade.updateBillingField('country', 'US');
+    expect(facade.availablePaymentMethods().filter(isDotOtpMethod)).toEqual([]);
+
+    facade.updateBillingField('country', 'JO');
+    expect(facade.availablePaymentMethods().filter(isDotOtpMethod)).toEqual([
+      'dototp:zaincash-jo', 'dototp:orangemoney-jo', 'dototp:uwallet-jo',
+    ]);
+  });
+
+  it('charge preview is 7.090 JOD for $10', async () => {
+    setup(10);
+    await facade.loadConfiguration();
+    facade.updateBillingField('country', 'JO');
+    facade.selectPaymentMethod('dototp:zaincash-jo');
+    await Promise.resolve();
+
+    expect(facade.dotOtpChargePreview()).toEqual({ amount: 7.09, currency: 'JOD', decimals: 3, belowMinimum: false, minAmount: null });
+  });
+
+  it('flags orange money below 1 JOD as belowMinimum', async () => {
+    setup(1);
+    await facade.loadConfiguration();
+    facade.updateBillingField('country', 'JO');
+    facade.selectPaymentMethod('dototp:orangemoney-jo');
+    await Promise.resolve();
+
+    expect(facade.dotOtpChargePreview()?.belowMinimum).toBe(true);
+  });
+
+  it('previews totals with the dototp gateway key, not the wallet key', async () => {
+    setup();
+    await facade.loadConfiguration();
+    facade.updateBillingField('country', 'JO');
+    facade.selectPaymentMethod('dototp:uwallet-jo');
+
+    expect(service.getTotalsPreview).toHaveBeenLastCalledWith('dototp', 'JO');
+  });
+
+  it('switching country away from JO clears a dototp selection', async () => {
+    setup();
+    await facade.loadConfiguration();
+    facade.updateBillingField('country', 'JO');
+    facade.selectPaymentMethod('dototp:zaincash-jo');
+
+    facade.updateBillingField('country', 'EG');
+
+    expect(isDotOtpMethod(facade.paymentMethod())).toBe(false);
+  });
+});
+
+describe('dotOtpChargePreview', () => {
+  it('rounds JOD to 3 decimals away from zero', () => {
+    expect(dotOtpChargePreview(0.5, JORDAN_WALLETS[0]).amount).toBe(0.355);
+  });
+
+  it('rounds 2-decimal currencies to 2', () => {
+    expect(dotOtpChargePreview(10, { ...JORDAN_WALLETS[0], currency: 'EGP', currencyPerUsd: 48.123 }).amount).toBe(481.23);
+  });
+});

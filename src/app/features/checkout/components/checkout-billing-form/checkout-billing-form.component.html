@@ -26,7 +26,7 @@
       </svg>
     </div>
 
-    @if (isDotFawryWallet(paymentMethod())) {
+    @if (isDotFawryWallet(paymentMethod()) || isDotOtpMethod(paymentMethod())) {
       <input
         class="billing-panel__input"
         type="tel"

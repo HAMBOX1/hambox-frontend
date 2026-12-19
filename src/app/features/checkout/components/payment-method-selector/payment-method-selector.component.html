@@ -63,10 +63,30 @@
             </svg>
           }
         }
-        <span>{{ method.label | translate }}</span>
+        @if (isDotOtpMethod(method.id)) {
+          <svg class="payment-panel__icon" width="20" height="16" viewBox="0 0 20 16" fill="none" aria-hidden="true">
+            <rect x="3" y="1" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.5" />
+            <path d="M8 12h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+          </svg>
+        }
+        <span>{{ method.name ?? (method.label! | translate) }}</span>
       </button>
     }
   </div>
+
+  @if (dotOtpPreview(); as preview) {
+    <div class="payment-panel__dev-note" role="status">
+      <p>
+        {{ 'CHECKOUT.DOT_OTP.CHARGE_PREVIEW' | translate: { amount: (preview.amount | number: '1.' + preview.decimals + '-' + preview.decimals), currency: preview.currency } }}
+      </p>
+      <p>{{ 'CHECKOUT.DOT_OTP.PHONE_HINT' | translate }}</p>
+      @if (preview.belowMinimum) {
+        <p class="payment-panel__error">
+          {{ 'CHECKOUT.DOT_OTP.BELOW_MINIMUM' | translate: { min: preview.minAmount, currency: preview.currency } }}
+        </p>
+      }
+    </div>
+  }
 
   @if (selectedMethod() === 'development') {
     <p class="payment-panel__dev-note">

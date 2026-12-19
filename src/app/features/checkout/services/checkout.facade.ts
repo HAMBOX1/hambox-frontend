@@ -22,7 +22,15 @@ import {
   DotCheckoutInitiationDto,
   DotFawryCheckoutInitiationDto,
   DotFawryPaymentStatusDto,
+  DOT_OTP_GATEWAY_KEY,
+  DotOtpChargePreview,
+  DotOtpPaymentStatusDto,
+  DotOtpWalletOption,
+  dotOtpChargePreview,
+  dotOtpMethodId,
+  dotOtpWalletKey,
   DotPaymentStatusDto,
+  isDotOtpMethod,
   isDotFawryWallet,
   isDotWallet,
   OxaPayCheckoutInitiationDto,
@@ -43,6 +51,7 @@ const DOT_IDEMPOTENCY_SCOPE = 'checkout-dot';
 const DOT_FAWRY_IDEMPOTENCY_SCOPE = 'checkout-dot-fawry';
 const CRYPTOMUS_IDEMPOTENCY_SCOPE = 'checkout-cryptomus';
 const OXAPAY_IDEMPOTENCY_SCOPE = 'checkout-oxapay';
+const DOT_OTP_IDEMPOTENCY_SCOPE = 'checkout-dot-otp';
 
 @Injectable({
   providedIn: 'root',
@@ -65,6 +74,7 @@ export class CheckoutFacade {
   private readonly dotFawryCheckoutEnabledState = signal(false);
   private readonly cryptomusCheckoutEnabledState = signal(false);
   private readonly oxapayCheckoutEnabledState = signal(false);
+  private readonly dotOtpWalletsState = signal<readonly DotOtpWalletOption[]>([]);
   private readonly configurationLoadingState = signal(false);
   private readonly gatewayPreviewState = signal<CartSummary | null>(null);
   private previewRequestToken = 0;
@@ -94,6 +104,27 @@ export class CheckoutFacade {
    * cryptomusCheckoutEnabled — verified end-to-end against the live Cryptomus API. "oxapay" is a
    * second, independent crypto gateway alongside Cryptomus, gated by oxapayCheckoutEnabled.
    */
+  /** DOT OTP wallets offered for the current billing country (wallets are per-country data from the server). */
+  readonly dotOtpWallets = computed<readonly DotOtpWalletOption[]>(() => {
+    const country = this.billingDetailsState().country.toUpperCase();
+    return this.dotOtpWalletsState().filter((wallet) => wallet.country.toUpperCase() === country);
+  });
+
+  readonly selectedDotOtpWallet = computed<DotOtpWalletOption | null>(() => {
+    const method = this.paymentMethodState();
+    if (!isDotOtpMethod(method)) {
+      return null;
+    }
+    const key = dotOtpWalletKey(method);
+    return this.dotOtpWallets().find((wallet) => wallet.key === key) ?? null;
+  });
+
+  /** What the selected DOT OTP wallet will actually be charged, in its own currency (display only — the server prices it). */
+  readonly dotOtpChargePreview = computed<DotOtpChargePreview | null>(() => {
+    const wallet = this.selectedDotOtpWallet();
+    return wallet ? dotOtpChargePreview(this.summary().total, wallet) : null;
+  });
+
   readonly availablePaymentMethods = computed<readonly PaymentMethodId[]>(() => {
     const methods: PaymentMethodId[] = [];
     if (this.dotCheckoutEnabledState()) {
@@ -102,6 +133,7 @@ export class CheckoutFacade {
     if (this.dotFawryCheckoutEnabledState()) {
       methods.push(...DOT_FAWRY_WALLET_IDS);
     }
+    methods.push(...this.dotOtpWallets().map((wallet) => dotOtpMethodId(wallet.key)));
     if (this.cryptomusCheckoutEnabledState()) {
       methods.push('crypto');
     }
@@ -184,6 +216,7 @@ export class CheckoutFacade {
     clearIdempotencyKey(DOT_FAWRY_IDEMPOTENCY_SCOPE);
     clearIdempotencyKey(CRYPTOMUS_IDEMPOTENCY_SCOPE);
     clearIdempotencyKey(OXAPAY_IDEMPOTENCY_SCOPE);
+    clearIdempotencyKey(DOT_OTP_IDEMPOTENCY_SCOPE);
   }
 
   async loadConfiguration(): Promise<void> {
@@ -196,6 +229,7 @@ export class CheckoutFacade {
       this.dotFawryCheckoutEnabledState.set(configuration.dotFawryCheckoutEnabled);
       this.cryptomusCheckoutEnabledState.set(configuration.cryptomusCheckoutEnabled);
       this.oxapayCheckoutEnabledState.set(configuration.oxaPayCheckoutEnabled);
+      this.dotOtpWalletsState.set(configuration.dotOtpWallets ?? []);
       if (configuration.developmentCheckoutEnabled) {
         this.paymentMethodState.set('development');
       } else if (!this.availablePaymentMethods().includes(this.paymentMethodState())) {
@@ -213,6 +247,7 @@ export class CheckoutFacade {
       this.dotFawryCheckoutEnabledState.set(false);
       this.cryptomusCheckoutEnabledState.set(false);
       this.oxapayCheckoutEnabledState.set(false);
+      this.dotOtpWalletsState.set([]);
     } finally {
       this.configurationLoadingState.set(false);
     }
@@ -242,7 +277,9 @@ export class CheckoutFacade {
     const token = ++this.previewRequestToken;
     try {
       const country = this.billingDetailsState().country;
-      const totals = await firstValueFrom(this.checkoutService.getTotalsPreview(method, country));
+      // DOT OTP wallets share one gateway row (and fee): preview with the gateway key, as checkout does.
+      const previewKey = isDotOtpMethod(method) ? DOT_OTP_GATEWAY_KEY : method;
+      const totals = await firstValueFrom(this.checkoutService.getTotalsPreview(previewKey, country));
       if (token === this.previewRequestToken) {
         this.gatewayPreviewState.set(mapCartSummary(totals));
       }
@@ -258,6 +295,14 @@ export class CheckoutFacade {
     value: BillingDetails[K],
   ): void {
     this.billingDetailsState.update((details) => ({ ...details, [field]: value }));
+
+    // DOT OTP wallets are per country: a wallet that no longer applies must not stay selected.
+    if (field === 'country' && isDotOtpMethod(this.paymentMethodState())
+      && !this.availablePaymentMethods().includes(this.paymentMethodState())) {
+      const [first] = this.availablePaymentMethods();
+      this.paymentMethodState.set(first ?? 'card');
+      void this.refreshGatewayPreview();
+    }
   }
 
   /** Chooses how many Stars to spend on this checkout (0 clears it); the server quotes what is actually usable. */
@@ -443,6 +488,62 @@ export class CheckoutFacade {
     } finally {
       this.submittingState.set(false);
     }
+  }
+
+  /**
+   * Starts a DOT OTP wallet checkout for the selected `dototp:<key>` method: the server prices the
+   * order and DOT SMSes a PIN to the customer's number. The caller then opens the PIN page.
+   */
+  async initiateDotOtpCheckout(): Promise<DotOtpPaymentStatusDto> {
+    const billing = this.billingDetailsState();
+    const method = this.paymentMethodState();
+    if (!isDotOtpMethod(method)) {
+      throw new Error('Select a wallet to continue.');
+    }
+    if (!billing.email.trim()) {
+      throw new Error('Email is required to complete checkout.');
+    }
+    if (!billing.phoneNumber.trim()) {
+      throw new Error('A mobile number is required to pay with this wallet.');
+    }
+
+    this.submittingState.set(true);
+    this.errorState.set(null);
+    try {
+      const idempotencyKey = getOrCreateIdempotencyKey(DOT_OTP_IDEMPOTENCY_SCOPE);
+      const status = await firstValueFrom(
+        this.checkoutService.initiateDotOtpCheckout(
+          {
+            email: billing.email.trim(),
+            country: billing.country,
+            phoneNumber: billing.phoneNumber.trim(),
+            customerName: billing.customerName.trim() || null,
+            wallet: dotOtpWalletKey(method),
+          },
+          idempotencyKey,
+        ),
+      );
+      clearIdempotencyKey(DOT_OTP_IDEMPOTENCY_SCOPE);
+      return status;
+    } catch (error) {
+      clearIdempotencyKey(DOT_OTP_IDEMPOTENCY_SCOPE);
+      this.errorState.set(this.toErrorMessage(error, 'Checkout failed. Please try again.'));
+      throw error;
+    } finally {
+      this.submittingState.set(false);
+    }
+  }
+
+  confirmDotOtpPin(paymentAttemptId: string, pin: string): Promise<DotOtpPaymentStatusDto> {
+    return firstValueFrom(this.checkoutService.confirmDotOtpPin(paymentAttemptId, pin));
+  }
+
+  resendDotOtpPin(paymentAttemptId: string, phoneNumber: string): Promise<DotOtpPaymentStatusDto> {
+    return firstValueFrom(this.checkoutService.resendDotOtpPin(paymentAttemptId, phoneNumber));
+  }
+
+  getDotOtpPaymentStatus(paymentAttemptId: string): Promise<DotOtpPaymentStatusDto> {
+    return firstValueFrom(this.checkoutService.getDotOtpPaymentStatus(paymentAttemptId));
   }
 
   async getDotFawryPaymentStatus(paymentAttemptId: string): Promise<DotFawryPaymentStatusDto> {
