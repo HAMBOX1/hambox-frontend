@@ -82,6 +82,10 @@ import { HasPermissionDirective } from '../../../../../shared/directives/has-per
 
 import { AdminOrderDetailDto, AdminOrderItemDto, ORDER_STATUS_OPTIONS } from '../../models/order-api.model';
 
+import {
+  WalletPaymentReviewComponent,
+  WalletPaymentSettlement,
+} from '../../components/wallet-payment-review/wallet-payment-review.component';
 import { OrderManagementFacade } from '../../services/order-management.facade';
 import { exportOrderLogToCsv } from '../../utils/order-export.util';
 
@@ -96,6 +100,8 @@ import { exportOrderLogToCsv } from '../../utils/order-export.util';
   imports: [
 
     FormsModule,
+
+    WalletPaymentReviewComponent,
 
     RouterLink,
 
@@ -606,6 +612,10 @@ export class OrderDetailPageComponent implements OnInit {
   protected readonly refundReference = signal('');
 
   protected readonly refundNote = signal('');
+
+  protected async resolveWalletPayment(settlement: WalletPaymentSettlement): Promise<void> {
+    await this.facade.resolveWalletPayment(this.orderId(), settlement.charged, settlement.reference);
+  }
 
   protected async settleRefund(): Promise<void> {
 

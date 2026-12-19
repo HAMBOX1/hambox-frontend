@@ -10,7 +10,86 @@ export type PaymentMethodId =
   | 'dot'
   | 'fawry'
   | 'orange-cash'
-  | 'vodafone-cash';
+  | 'vodafone-cash'
+  | DotOtpMethodId;
+
+/**
+ * A wallet served by DOT's OTP API (gateway `dototp`): the customer enters their number, receives an
+ * SMS PIN and confirms it in-app. Wallets are data from the checkout configuration, not code, so the
+ * method id carries the wallet key: `dototp:<key>` (e.g. `dototp:zaincash-jo`).
+ */
+export type DotOtpMethodId = `dototp:${string}`;
+
+export const DOT_OTP_GATEWAY_KEY = 'dototp';
+
+export function isDotOtpMethod(method: PaymentMethodId): method is DotOtpMethodId {
+  return method.startsWith('dototp:');
+}
+
+export function dotOtpWalletKey(method: DotOtpMethodId): string {
+  return method.slice('dototp:'.length);
+}
+
+export function dotOtpMethodId(walletKey: string): DotOtpMethodId {
+  return `dototp:${walletKey}`;
+}
+
+export interface DotOtpWalletOption {
+  readonly key: string;
+  readonly nameEn: string;
+  readonly nameAr: string;
+  readonly country: string;
+  readonly currency: string;
+  readonly currencyPerUsd: number;
+  readonly minAmount: number | null;
+  readonly msisdnPrefix: string;
+}
+
+export interface DotOtpChargePreview {
+  readonly amount: number;
+  readonly currency: string;
+  readonly decimals: number;
+  readonly belowMinimum: boolean;
+  readonly minAmount: number | null;
+}
+
+const THREE_DECIMAL_CURRENCIES = new Set(['JOD', 'KWD', 'BHD', 'OMR']);
+
+export function currencyDecimals(currency: string): number {
+  return THREE_DECIMAL_CURRENCIES.has(currency.toUpperCase()) ? 3 : 2;
+}
+
+/** Mirrors the backend's DotOtpAmount: USD total × wallet rate, rounded half away from zero (3 decimals for JOD/KWD/BHD/OMR). */
+export function dotOtpChargePreview(totalUsd: number, wallet: DotOtpWalletOption): DotOtpChargePreview {
+  const decimals = currencyDecimals(wallet.currency);
+  const factor = 10 ** decimals;
+  // Integer maths on a pre-rounded product avoids 0.3545 * 1000 = 354.49999… float drift.
+  const scaled = Number((totalUsd * wallet.currencyPerUsd * factor).toFixed(6));
+  const amount = (Math.sign(scaled) * Math.round(Math.abs(scaled))) / factor;
+  return {
+    amount,
+    currency: wallet.currency,
+    decimals,
+    belowMinimum: wallet.minAmount !== null && amount < wallet.minAmount,
+    minAmount: wallet.minAmount,
+  };
+}
+
+export type DotOtpPaymentStatus = 'AwaitingPin' | 'Verifying' | 'Succeeded' | 'Failed' | 'Expired';
+
+export interface DotOtpPaymentStatusDto {
+  readonly paymentAttemptId: string;
+  readonly orderId: string;
+  readonly status: DotOtpPaymentStatus;
+  readonly walletKey: string;
+  readonly maskedMsisdn: string;
+  readonly chargeAmount: number;
+  readonly currency: string;
+  readonly otpExpiresOnUtc: string | null;
+  readonly sendsRemaining: number;
+  readonly failureCode: string | null;
+  readonly completedOrderId: string | null;
+}
 
 /**
  * The Fawry wallet, served by the DOT Fawry Direct Billing checkout flow (in-app, server-to-server —
@@ -91,6 +170,7 @@ export interface CheckoutConfigurationDto {
   readonly dotFawryCheckoutEnabled: boolean;
   readonly cryptomusCheckoutEnabled: boolean;
   readonly oxaPayCheckoutEnabled: boolean;
+  readonly dotOtpWallets?: readonly DotOtpWalletOption[];
 }
 
 export interface DotCheckoutInitiationDto {
@@ -166,3 +246,27 @@ export interface CountryOption {
   value: string;
   label: string;
 }
+
+/** Backend error code → `CHECKOUT.DOT_OTP.ERRORS.*` key. */
+export const DOT_OTP_ERROR_KEYS: Record<string, string> = {
+  'DotOtp.InvalidPin': 'INVALID_PIN',
+  'DotOtp.OtpExpired': 'OTP_EXPIRED',
+  'DotOtp.TooManyAttempts': 'TOO_MANY_ATTEMPTS',
+  'DotOtp.InsufficientBalance': 'INSUFFICIENT_BALANCE',
+  'DotOtp.Blacklisted': 'BLACKLISTED',
+  'DotOtp.InvalidMsisdn': 'INVALID_MSISDN',
+  'DotOtp.BelowMinimumAmount': 'BELOW_MINIMUM_AMOUNT',
+  'DotOtp.ResendTooSoon': 'RESEND_TOO_SOON',
+  'DotOtp.OperatorError': 'OPERATOR_ERROR',
+  'DotOtp.WalletUnavailable': 'WALLET_UNAVAILABLE',
+  'DotOtp.WalletNotAvailableInCountry': 'WALLET_UNAVAILABLE',
+  'DotOtp.GatewayMisconfigured': 'WALLET_UNAVAILABLE',
+  'DotOtp.ProviderUnavailable': 'PROVIDER_UNAVAILABLE',
+};
+
+/** DOT result code stored on a refused payment → `CHECKOUT.DOT_OTP.ERRORS.*` key. */
+export const DOT_OTP_FAILURE_KEYS: Record<string, string> = {
+  '1003': 'TOO_MANY_ATTEMPTS',
+  '1004': 'INSUFFICIENT_BALANCE',
+  '1005': 'OPERATOR_ERROR',
+};

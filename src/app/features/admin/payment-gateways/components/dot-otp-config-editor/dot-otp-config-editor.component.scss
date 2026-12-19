@@ -1,0 +1,61 @@
+:host {
+  display: block;
+}
+
+.dot-otp-editor,
+.dot-otp-editor__wallets {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  h3,
+  p {
+    margin: 0;
+  }
+}
+
+.dot-otp-editor__message {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  input {
+    width: 100%;
+  }
+}
+
+.dot-otp-editor__wallet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  align-items: end;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--admin-color-border, var(--color-border));
+  border-radius: 8px;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+  }
+
+  input:not([type='checkbox']) {
+    width: 100%;
+  }
+
+  .dot-otp-editor__enabled {
+    flex-direction: row;
+    align-items: center;
+    min-height: 40px;
+  }
+}
+
+input.ng-invalid.ng-touched {
+  border-color: var(--admin-color-danger, #d93025);
+}
+
+.dot-otp-editor__error {
+  color: var(--admin-color-danger, #d93025);
+}

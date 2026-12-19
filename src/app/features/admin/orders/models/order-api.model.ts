@@ -174,6 +174,17 @@ export interface AdminOrderDetailDto {
   readonly refundSettledOnUtc?: string | null;
   /** Lifecycle stage: Created, Payment Confirmed, Queued, API Retry, Pending Manual Review, On Hold, ... */
   readonly fulfillmentStage?: string | null;
+  /** Set while DOT has not told us whether the customer's wallet was charged. */
+  readonly walletPaymentReview?: AdminOrderWalletReviewDto | null;
+}
+
+export interface AdminOrderWalletReviewDto {
+  readonly amount: number;
+  readonly currency: string;
+  readonly maskedMsisdn: string | null;
+  readonly otpId: string | null;
+  readonly partnerTransactionId: string;
+  readonly otpExpiredOnUtc: string | null;
 }
 
 /**

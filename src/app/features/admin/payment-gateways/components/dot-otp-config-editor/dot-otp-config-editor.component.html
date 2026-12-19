@@ -1,0 +1,44 @@
+<div class="dot-otp-editor" [formGroup]="form">
+  <h3>{{ 'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.SMS_TITLE' | translate }}</h3>
+  <div class="dot-otp-editor__message">
+    <label for="dot-otp-message">{{ 'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.OTP_MESSAGE' | translate }}</label>
+    <input id="dot-otp-message" data-testid="otp-message" pInputText dir="ltr" formControlName="otpMessage" />
+  </div>
+  <div class="dot-otp-editor__message">
+    <label for="dot-otp-message-ar">{{ 'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.OTP_MESSAGE_AR' | translate }}</label>
+    <input id="dot-otp-message-ar" pInputText dir="rtl" formControlName="otpMessageAr" />
+  </div>
+  <p>{{ 'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.OTP_MESSAGE_HINT' | translate }}</p>
+
+  <h3>{{ 'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.WALLETS' | translate }}</h3>
+  <p>{{ 'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.WALLETS_HINT' | translate }}</p>
+  <div class="dot-otp-editor__wallets" formArrayName="wallets">
+    @for (wallet of form.controls.wallets.controls; track wallet; let i = $index) {
+      <fieldset class="dot-otp-editor__wallet" [formGroupName]="i">
+        <legend>{{ wallet.controls.nameEn.value || wallet.controls.key.value || '#' + (i + 1) }}</legend>
+        @for (column of columns; track column.field) {
+          <label>
+            <span>{{ 'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.COLUMNS.' + column.label | translate }}</span>
+            @if (column.type === 'number') {
+              <input type="number" min="0" step="any" pInputText [attr.data-testid]="'wallet-' + i + '-' + column.field" [formControlName]="column.field" />
+            } @else {
+              <input type="text" pInputText [attr.data-testid]="'wallet-' + i + '-' + column.field" [formControlName]="column.field" />
+            }
+          </label>
+        }
+        <label class="dot-otp-editor__enabled">
+          <input type="checkbox" formControlName="enabled" />
+          <span>{{ 'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.COLUMNS.ENABLED' | translate }}</span>
+        </label>
+        <button pButton type="button" severity="danger" [text]="true" [label]="'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.REMOVE' | translate" (click)="removeWallet(i)"></button>
+      </fieldset>
+    }
+  </div>
+  <button pButton type="button" class="admin-btn-secondary" data-testid="add-wallet" [label]="'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.ADD_WALLET' | translate" (click)="addWallet()"></button>
+
+  @if (showInvalid()) {
+    <p class="dot-otp-editor__error" role="alert" data-testid="config-invalid">
+      {{ 'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.INVALID' | translate }}
+    </p>
+  }
+</div>

@@ -1,0 +1,62 @@
+<p>{{ 'ADMIN.ORDERS.DETAIL.WALLET_REVIEW.EXPLANATION' | translate }}</p>
+<dl class="wallet-review__facts" dir="ltr">
+  <dt>{{ 'ADMIN.ORDERS.DETAIL.WALLET_REVIEW.AMOUNT' | translate }}</dt>
+  <dd>{{ review().amount | number: '1.3-3' }} {{ review().currency }}</dd>
+  <dt>{{ 'ADMIN.ORDERS.DETAIL.WALLET_REVIEW.PHONE' | translate }}</dt>
+  <dd>{{ review().maskedMsisdn ?? '—' }}</dd>
+  <dt>otpId</dt>
+  <dd>{{ review().otpId ?? '—' }}</dd>
+  <dt>partnerTransId</dt>
+  <dd>{{ review().partnerTransactionId }}</dd>
+  @if (review().otpExpiredOnUtc; as time) {
+    <dt>{{ 'ADMIN.ORDERS.DETAIL.WALLET_REVIEW.TIME' | translate }}</dt>
+    <dd>{{ time | hamboxDate: 'medium' }}</dd>
+  }
+</dl>
+
+<label for="wallet-review-reference">{{ 'ADMIN.ORDERS.DETAIL.WALLET_REVIEW.REFERENCE' | translate }}</label>
+<input
+  id="wallet-review-reference"
+  data-testid="reference"
+  pInputText
+  type="text"
+  dir="ltr"
+  class="w-full"
+  maxlength="128"
+  [value]="typedReference()"
+  (input)="updateReference($event)"
+/>
+
+<div class="wallet-review__actions">
+  <button
+    pButton
+    type="button"
+    severity="success"
+    data-testid="charged"
+    [label]="'ADMIN.ORDERS.DETAIL.WALLET_REVIEW.CHARGED' | translate"
+    [disabled]="!reference() || loading()"
+    (click)="settled.emit({ charged: true, reference: reference() })"
+  ></button>
+  @if (confirmingNotCharged()) {
+    <span>{{ 'ADMIN.ORDERS.DETAIL.WALLET_REVIEW.NOT_CHARGED_WARNING' | translate }}</span>
+    <button
+      pButton
+      type="button"
+      severity="danger"
+      data-testid="not-charged-confirm"
+      [label]="'ADMIN.ORDERS.DETAIL.WALLET_REVIEW.NOT_CHARGED_CONFIRM' | translate"
+      [disabled]="loading()"
+      (click)="settled.emit({ charged: false, reference: null })"
+    ></button>
+  } @else {
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      data-testid="not-charged"
+      [label]="'ADMIN.ORDERS.DETAIL.WALLET_REVIEW.NOT_CHARGED' | translate"
+      [disabled]="loading()"
+      (click)="confirmingNotCharged.set(true)"
+    ></button>
+  }
+</div>

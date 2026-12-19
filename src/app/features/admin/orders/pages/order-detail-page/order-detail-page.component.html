@@ -51,6 +51,12 @@
       (retry)="reloadDetail()"
     />
   } @else if (detail(); as order) {
+    @if (order.walletPaymentReview; as review) {
+      <app-admin-section-card *hamboxHasPermission="permissions.Orders.Edit" [title]="'ADMIN.ORDERS.DETAIL.WALLET_REVIEW.TITLE' | translate">
+        <app-wallet-payment-review [review]="review" [loading]="actionLoading()" (settled)="resolveWalletPayment($event)" />
+      </app-admin-section-card>
+    }
+
     <section class="admin-detail-hero">
       <app-admin-stat-grid [columns]="4">
         <app-admin-stat-card

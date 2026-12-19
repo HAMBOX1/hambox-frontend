@@ -11,6 +11,7 @@ import {
   DotCheckoutInitiationDto,
   DotFawryCheckoutInitiationDto,
   DotFawryPaymentStatusDto,
+  DotOtpPaymentStatusDto,
   DotPaymentStatusDto,
   OxaPayCheckoutInitiationDto,
   OxaPayPaymentStatusDto,
@@ -33,6 +34,14 @@ interface InitiateOxaPayCheckoutRequest {
 }
 
 interface InitiateDotFawryCheckoutRequest {
+  email: string;
+  country: string;
+  phoneNumber: string;
+  customerName: string | null;
+  wallet: string;
+}
+
+interface InitiateDotOtpCheckoutRequest {
   email: string;
   country: string;
   phoneNumber: string;
@@ -81,6 +90,28 @@ export class CheckoutService {
 
   getDotPaymentStatus(paymentAttemptId: string): Observable<DotPaymentStatusDto> {
     return this.api.get<DotPaymentStatusDto>(COMMERCE_API.dotPaymentStatus(paymentAttemptId));
+  }
+
+  initiateDotOtpCheckout(request: InitiateDotOtpCheckoutRequest, idempotencyKey: string): Observable<DotOtpPaymentStatusDto> {
+    return this.api.post<DotOtpPaymentStatusDto>(COMMERCE_API.checkoutDotOtp, request, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
+  }
+
+  confirmDotOtpPin(paymentAttemptId: string, pin: string): Observable<DotOtpPaymentStatusDto> {
+    return this.api.post<DotOtpPaymentStatusDto>(COMMERCE_API.dotOtpConfirm(paymentAttemptId), { pin });
+  }
+
+  resendDotOtpPin(paymentAttemptId: string, phoneNumber: string): Observable<DotOtpPaymentStatusDto> {
+    return this.api.post<DotOtpPaymentStatusDto>(COMMERCE_API.dotOtpResend(paymentAttemptId), { phoneNumber });
+  }
+
+  cancelDotOtpPayment(paymentAttemptId: string): Observable<DotOtpPaymentStatusDto> {
+    return this.api.post<DotOtpPaymentStatusDto>(COMMERCE_API.dotOtpCancel(paymentAttemptId), {});
+  }
+
+  getDotOtpPaymentStatus(paymentAttemptId: string): Observable<DotOtpPaymentStatusDto> {
+    return this.api.get<DotOtpPaymentStatusDto>(COMMERCE_API.dotOtpStatus(paymentAttemptId));
   }
 
   initiateDotFawryCheckout(

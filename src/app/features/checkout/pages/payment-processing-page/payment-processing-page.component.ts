@@ -8,7 +8,9 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
 import { interval } from 'rxjs';
+import { ApiError } from '../../../../core/models/api-error.model';
 import { StorefrontNavComponent } from '../../../../shared/components/storefront-nav/storefront-nav.component';
 import { StorefrontFooterComponent } from '../../../../shared/components/storefront-footer/storefront-footer.component';
 import { StorefrontNavLinksService } from '../../../home/services/storefront-nav-links.service';
@@ -17,7 +19,7 @@ import { CheckoutFacade } from '../../services/checkout.facade';
 import { MembershipCheckoutFacade } from '../../services/membership-checkout.facade';
 import { CartFacade } from '../../../cart/services/cart.facade';
 import { ThemeEngineService } from '../../../../core/theme/theme-engine.service';
-import { DOT_WALLET_OPERATOR, isDotFawryWallet, isDotWallet } from '../../models/checkout';
+import { DOT_OTP_ERROR_KEYS, DOT_WALLET_OPERATOR, isDotFawryWallet, isDotOtpMethod, isDotWallet } from '../../models/checkout';
 
 const CHECKOUT_STAGES = [
   'Authorizing payment',
@@ -53,6 +55,7 @@ export class PaymentProcessingPageComponent implements OnInit {
   private readonly membershipCheckout = inject(MembershipCheckoutFacade);
   private readonly cartFacade = inject(CartFacade);
   private readonly themeEngine = inject(ThemeEngineService);
+  private readonly translate = inject(TranslateService);
 
   protected readonly navLinks = inject(StorefrontNavLinksService).links;
   protected readonly progress = signal(8);
@@ -103,6 +106,11 @@ export class PaymentProcessingPageComponent implements OnInit {
 
     if (this.checkout.paymentMethod() === 'dot' || isDotWallet(this.checkout.paymentMethod())) {
       void this.runDotCheckoutFlow();
+      return;
+    }
+
+    if (isDotOtpMethod(this.checkout.paymentMethod())) {
+      void this.runDotOtpCheckoutFlow();
       return;
     }
 
@@ -205,6 +213,28 @@ export class PaymentProcessingPageComponent implements OnInit {
       const message =
         error instanceof Error ? error.message : 'Checkout failed. Please try again.';
       this.error.set(message);
+      this.stageLabel.set('Payment failed');
+    }
+  }
+
+  private async runDotOtpCheckoutFlow(): Promise<void> {
+    this.stageLabel.set('Sending verification code');
+    this.progress.set(20);
+
+    try {
+      const status = await this.checkout.initiateDotOtpCheckout();
+      this.progress.set(90);
+      // In-app: DOT SMSes a PIN to the customer's number; the PIN page confirms it.
+      await this.router.navigate(['/checkout/dot-otp', status.paymentAttemptId], {
+        // The server keeps only the masked number, so the PIN page needs it to ask for a new code.
+        state: { phoneNumber: this.checkout.billingDetails().phoneNumber.trim() },
+        replaceUrl: true,
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Checkout failed. Please try again.';
+      const key = error instanceof ApiError ? DOT_OTP_ERROR_KEYS[error.code] : undefined;
+      this.error.set(key ? this.translate.instant(`CHECKOUT.DOT_OTP.ERRORS.${key}`) : message);
       this.stageLabel.set('Payment failed');
     }
   }

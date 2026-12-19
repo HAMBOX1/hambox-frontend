@@ -418,7 +418,39 @@
     "STARS_USE": "Use Stars",
     "STARS_INPUT": "Stars to spend",
     "STARS_PLACEHOLDER": "Stars to use (you have {{count}})",
-    "STARS_APPLIED": "{{stars}} Stars applied"
+    "STARS_APPLIED": "{{stars}} Stars applied",
+    "DOT_OTP": {
+      "CHARGE_PREVIEW": "You will be charged {{amount}} {{currency}} from your wallet.",
+      "PHONE_HINT": "Enter the mobile number registered with your wallet; we will text you a verification code.",
+      "BELOW_MINIMUM": "This wallet's minimum charge is {{min}} {{currency}}. Please add more to your cart or choose another method.",
+      "TITLE": "Confirm your payment",
+      "LOADING": "Loading your payment…",
+      "CODE_SENT": "We sent a verification code by SMS to {{phone}}. Enter it to pay {{amount}} {{currency}}.",
+      "PIN_LABEL": "Verification code",
+      "CONFIRM": "Confirm payment",
+      "CONFIRMING": "Confirming…",
+      "EXPIRES_IN": "The code expires in {{time}}",
+      "EXPIRED_HINT": "The code has expired. Request a new one to continue.",
+      "EXPIRED_START_AGAIN": "The code has expired. Choose “Change number or payment method” to start again.",
+      "RESEND": "Send a new code",
+      "CHANGE_NUMBER": "Change number or payment method",
+      "VERIFYING": "We are confirming your payment with your wallet. Do not pay again; our support team will contact you if needed.",
+      "ERRORS": {
+        "INVALID_PIN": "The code is incorrect. Please try again.",
+        "OTP_EXPIRED": "The code has expired. Request a new one.",
+        "TOO_MANY_ATTEMPTS": "Too many attempts. Please try again later.",
+        "INSUFFICIENT_BALANCE": "Your wallet balance is not enough for this payment.",
+        "BLACKLISTED": "This mobile number cannot be used for wallet payments.",
+        "INVALID_MSISDN": "Enter a valid mobile number registered with this wallet.",
+        "BELOW_MINIMUM_AMOUNT": "The amount is below this wallet's minimum.",
+        "RESEND_TOO_SOON": "Wait until the current code expires before requesting a new one.",
+        "OPERATOR_ERROR": "The wallet could not process this payment. Try again or choose another method.",
+        "PROVIDER_UNAVAILABLE": "The wallet service is temporarily unavailable. Please try again shortly.",
+        "PAYMENT_EXPIRED": "This payment request has expired. You have not been charged.",
+        "WALLET_UNAVAILABLE": "This wallet is not available right now. Please choose another payment method.",
+        "GENERIC": "We could not complete the payment. Please try again."
+      }
+    }
   },
   "ACCOUNT": {
     "DASHBOARD": "Dashboard",
@@ -4139,6 +4171,18 @@
         "MANUAL_CODE_ITEM": "Line item",
         "MANUAL_CODE_VALUE": "License key",
         "MANUAL_CODE_PLACEHOLDER": "Enter the digital code to assign…",
+        "WALLET_REVIEW": {
+          "TITLE": "Wallet payment waiting for your decision",
+          "EXPLANATION": "DOT never told us whether this wallet was charged. Ask DOT using the details below, then record the answer. Do not ask the customer to pay again before that.",
+          "AMOUNT": "Amount",
+          "PHONE": "Phone",
+          "TIME": "Time",
+          "REFERENCE": "DOT transaction reference (needed if it was charged)",
+          "CHARGED": "It was charged: complete the order",
+          "NOT_CHARGED": "It was not charged",
+          "NOT_CHARGED_WARNING": "The order will be closed as unpaid. This cannot be undone.",
+          "NOT_CHARGED_CONFIRM": "Yes, close the order"
+        },
         "MANUAL_CODE_SAVED": "Manual code assigned",
         "PAYMENT_CALLBACKS": "Payment callbacks",
         "PAYMENT_CALLBACKS_EMPTY": "No payment callback payloads recorded for this order.",
@@ -6468,6 +6512,34 @@
       "SAVED_INSTANT_NOTE": "{{count}} instant code(s) are saved for you (hidden from customers). Switch back to Manual Only to sell them again."
     },
     "PAYMENT_GATEWAYS": {
+      "DOT_OTP": {
+        "STAGING_MODE": "Staging mode (uses DOT's test server)",
+        "STAGING_WARNING": "Warning: while staging mode is on, customers may receive products without any real payment. Enable the gateway in this mode only for a short test with DOT.",
+        "CREDENTIALS_HINT": "From DOT: API Key = username, API Secret = password, Secondary ID = service ID. The Partner ID goes in Account ID above.",
+        "SMS_TITLE": "SMS text",
+        "OTP_MESSAGE": "English text",
+        "OTP_MESSAGE_AR": "Arabic text",
+        "OTP_MESSAGE_HINT": "Must contain ##; DOT replaces it with the code.",
+        "WALLETS": "Wallets",
+        "WALLETS_HINT": "Add a row for each wallet. A country appears at checkout once it has an enabled wallet. Rate is how much of the currency equals 1 USD.",
+        "ADD_WALLET": "Add wallet",
+        "REMOVE": "Remove",
+        "INVALID": "Check the highlighted fields: the SMS text must contain ##, wallet keys must be unique, and every wallet needs valid details.",
+        "COLUMNS": {
+          "KEY": "Key",
+          "NAME_EN": "Name (EN)",
+          "NAME_AR": "Name (AR)",
+          "OP_ID": "DOT operator ID",
+          "COUNTRY": "Country (2 letters)",
+          "CURRENCY": "Currency (3 letters)",
+          "RATE": "Rate per 1 USD",
+          "MIN_AMOUNT": "Minimum amount",
+          "VALIDITY": "Code validity (seconds)",
+          "PREFIX": "Phone prefix",
+          "SERVICE_ID": "Service ID (optional)",
+          "ENABLED": "Enabled"
+        }
+      },
       "LIST": {
         "TITLE": "Payment Gateways",
         "SUBTITLE": "Enable, configure, and test credentials for each payment gateway.",
