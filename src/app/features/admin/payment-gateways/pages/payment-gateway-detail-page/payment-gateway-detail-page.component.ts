@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -19,6 +19,7 @@ import {
 } from '../../../../../shared/components/admin';
 import { adminBreadcrumbs } from '../../../../../shared/components/admin/admin-breadcrumb.helpers';
 import { HasPermissionDirective } from '../../../../../shared/directives/has-permission.directive';
+import { DotOtpConfigEditorComponent } from '../../components/dot-otp-config-editor/dot-otp-config-editor.component';
 import { PaymentGatewaysManagementFacade } from '../../services/payment-gateways-management.facade';
 
 @Component({
@@ -38,6 +39,7 @@ import { PaymentGatewaysManagementFacade } from '../../services/payment-gateways
     AdminLoadingSkeletonComponent,
     AdminSectionCardComponent,
     AdminStatusBadgeComponent,
+    DotOtpConfigEditorComponent,
   ],
   providers: [PaymentGatewaysManagementFacade, MessageService],
   templateUrl: './payment-gateway-detail-page.component.html',
@@ -66,15 +68,18 @@ export class PaymentGatewayDetailPageComponent implements OnInit {
   /**
    * DOT's own operator dashboard (https://dot-jo.biz/operators-dashboard/) — shared across both
    * DOT products (carrier-billing OTP and DOT Fawry Direct Billing), so it's shown for either
-   * gateway key. DOT hands out login credentials separately (not stored here — see the
+   * gateway key (and for the DOT OTP wallets gateway). DOT hands out login credentials separately (not stored here — see the
    * "External Dashboard" card's hint text); this is just a navigation shortcut, not a credential
    * store.
    */
   protected readonly externalDashboardUrl = computed(() =>
-    this.gatewayKey() === 'dot' || this.gatewayKey() === 'dotfawry'
+    ['dot', 'dotfawry', 'dototp'].includes(this.gatewayKey())
       ? 'https://dot-jo.biz/operators-dashboard/'
       : null,
   );
+
+  protected readonly isDotOtp = computed(() => this.gatewayKey() === 'dototp');
+  private readonly dotOtpEditor = viewChild(DotOtpConfigEditorComponent);
 
   protected readonly generalForm = this.fb.nonNullable.group({
     displayName: ['', Validators.required],
@@ -123,6 +128,16 @@ export class PaymentGatewayDetailPageComponent implements OnInit {
       return;
     }
 
+    // Never send null for a gateway this page has no editor for: that would wipe its stored configuration.
+    let additionalConfigJson = this.detail()?.additionalConfigJson ?? null;
+    const editor = this.dotOtpEditor();
+    if (editor) {
+      additionalConfigJson = editor.toJson();
+      if (additionalConfigJson === null) {
+        return;
+      }
+    }
+
     const value = this.generalForm.getRawValue();
     const success = await this.facade.updateGeneral(this.gatewayKey(), {
       displayName: value.displayName,
@@ -132,7 +147,7 @@ export class PaymentGatewayDetailPageComponent implements OnInit {
       accountId: value.accountId.trim() || null,
       webhookUrl: value.webhookUrl.trim() || null,
       frontendResultUrl: value.frontendResultUrl.trim() || null,
-      additionalConfigJson: null,
+      additionalConfigJson,
     });
     this.showResult(success, 'ADMIN.PAYMENT_GATEWAYS.MESSAGES.SAVED', 'ADMIN.PAYMENT_GATEWAYS.MESSAGES.SAVE_FAILED');
   }

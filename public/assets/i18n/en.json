@@ -6498,6 +6498,33 @@
       "SAVED_INSTANT_NOTE": "{{count}} instant code(s) are saved for you (hidden from customers). Switch back to Manual Only to sell them again."
     },
     "PAYMENT_GATEWAYS": {
+      "DOT_OTP": {
+        "STAGING_MODE": "Staging mode (uses DOT's test server)",
+        "CREDENTIALS_HINT": "From DOT: API Key = username, API Secret = password, Secondary ID = service ID. The Partner ID goes in Account ID above.",
+        "SMS_TITLE": "SMS text",
+        "OTP_MESSAGE": "English text",
+        "OTP_MESSAGE_AR": "Arabic text",
+        "OTP_MESSAGE_HINT": "Must contain ##; DOT replaces it with the code.",
+        "WALLETS": "Wallets",
+        "WALLETS_HINT": "Add a row for each wallet. A country appears at checkout once it has an enabled wallet. Rate is how much of the currency equals 1 USD.",
+        "ADD_WALLET": "Add wallet",
+        "REMOVE": "Remove",
+        "INVALID": "Check the highlighted fields: the SMS text must contain ##, wallet keys must be unique, and every wallet needs valid details.",
+        "COLUMNS": {
+          "KEY": "Key",
+          "NAME_EN": "Name (EN)",
+          "NAME_AR": "Name (AR)",
+          "OP_ID": "DOT operator ID",
+          "COUNTRY": "Country (2 letters)",
+          "CURRENCY": "Currency (3 letters)",
+          "RATE": "Rate per 1 USD",
+          "MIN_AMOUNT": "Minimum amount",
+          "VALIDITY": "Code validity (seconds)",
+          "PREFIX": "Phone prefix",
+          "SERVICE_ID": "Service ID (optional)",
+          "ENABLED": "Enabled"
+        }
+      },
       "LIST": {
         "TITLE": "Payment Gateways",
         "SUBTITLE": "Enable, configure, and test credentials for each payment gateway.",
