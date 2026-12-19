@@ -40,6 +40,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'dot-otp/:paymentAttemptId',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/dot-otp-payment-page/dot-otp-payment-page.component').then(
+        (c) => c.DotOtpPaymentPageComponent,
+      ),
+  },
+  {
     // No authGuard here either — same reasoning as 'dot/result': Cryptomus's own hosted page
     // redirects the browser back with no HAMBOX session attached, which can reload the SPA from
     // scratch. Authorizes via the opaque paymentAttemptId in the URL instead of a live session.

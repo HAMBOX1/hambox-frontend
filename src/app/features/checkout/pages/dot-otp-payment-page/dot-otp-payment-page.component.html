@@ -1,0 +1,81 @@
+<div class="payment-processing">
+  <div class="payment-processing__backdrop" aria-hidden="true">
+    <div class="payment-processing__glow payment-processing__glow--green"></div>
+    <div class="payment-processing__glow payment-processing__glow--blue"></div>
+    <div class="payment-processing__grid"></div>
+  </div>
+
+  <app-storefront-nav [links]="navLinks()" mode="checkout" />
+
+  <main class="payment-processing__main">
+    <section class="otp-card">
+      <h1 class="otp-card__title">{{ 'CHECKOUT.DOT_OTP.TITLE' | translate }}</h1>
+
+      @if (errorKey(); as key) {
+        <p class="otp-card__error" role="alert" data-testid="error">
+          {{ 'CHECKOUT.DOT_OTP.ERRORS.' + key | translate }}
+        </p>
+      }
+
+      @if (payment(); as p) {
+        @if (p.status === 'AwaitingPin') {
+          <form class="otp-card__form" data-testid="pin-form" (submit)="confirm($event)">
+            <p>
+              {{ 'CHECKOUT.DOT_OTP.CODE_SENT' | translate: { phone: maskedPhone(), amount: (p.chargeAmount | number: amountFormat()), currency: p.currency } }}
+            </p>
+
+            <label for="dot-otp-pin">{{ 'CHECKOUT.DOT_OTP.PIN_LABEL' | translate }}</label>
+            <input
+              id="dot-otp-pin"
+              class="otp-card__pin"
+              data-testid="pin"
+              type="text"
+              dir="ltr"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="8"
+              [value]="pin()"
+              (input)="updatePin($event)"
+            />
+
+            <p class="otp-card__timer">
+              @if (secondsLeft() > 0) {
+                {{ 'CHECKOUT.DOT_OTP.EXPIRES_IN' | translate: { time: countdown() } }}
+              } @else {
+                {{ 'CHECKOUT.DOT_OTP.EXPIRED_HINT' | translate }}
+              }
+            </p>
+
+            <button class="otp-card__button" type="submit" data-testid="confirm" [disabled]="busy() || !pinValid()">
+              {{ (busy() ? 'CHECKOUT.DOT_OTP.CONFIRMING' : 'CHECKOUT.DOT_OTP.CONFIRM') | translate }}
+            </button>
+
+            @if (canOfferResend()) {
+              <button
+                class="otp-card__button otp-card__button--secondary"
+                type="button"
+                data-testid="resend"
+                [disabled]="busy() || secondsLeft() > 0"
+                (click)="resend()"
+              >
+                {{ 'CHECKOUT.DOT_OTP.RESEND' | translate }}
+              </button>
+            }
+          </form>
+          <a routerLink="/checkout" data-testid="change-number">{{ 'CHECKOUT.DOT_OTP.CHANGE_NUMBER' | translate }}</a>
+        } @else if (p.status === 'Verifying') {
+          <p role="status" data-testid="verifying">{{ 'CHECKOUT.DOT_OTP.VERIFYING' | translate }}</p>
+          <a routerLink="/account/orders">{{ 'CHECKOUT.VIEW_YOUR_ORDERS' | translate }}</a>
+        } @else if (p.status === 'Failed' || p.status === 'Expired') {
+          <a routerLink="/checkout">{{ 'CHECKOUT.RETURN_TO_CHECKOUT' | translate }}</a>
+        }
+      } @else if (errorKey()) {
+        <a routerLink="/account/orders">{{ 'CHECKOUT.VIEW_YOUR_ORDERS' | translate }}</a>
+      } @else {
+        <p role="status">{{ 'CHECKOUT.DOT_OTP.LOADING' | translate }}</p>
+      }
+    </section>
+  </main>
+
+  <app-storefront-footer />
+</div>

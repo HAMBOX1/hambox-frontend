@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CheckoutFacade } from '../../services/checkout.facade';
-import { CHECKOUT_COUNTRIES } from '../../services/checkout.constants';
 import { isDotFawryWallet, isDotOtpMethod } from '../../models/checkout';
 
 @Component({
@@ -14,7 +13,7 @@ export class CheckoutBillingFormComponent {
   private readonly checkout = inject(CheckoutFacade);
 
   protected readonly billing = this.checkout.billingDetails;
-  protected readonly countries = CHECKOUT_COUNTRIES;
+  protected readonly countries = this.checkout.billingCountries;
   protected readonly paymentMethod = this.checkout.paymentMethod;
   protected readonly isDotFawryWallet = isDotFawryWallet;
   protected readonly isDotOtpMethod = isDotOtpMethod;

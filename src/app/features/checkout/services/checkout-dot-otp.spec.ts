@@ -70,6 +70,16 @@ describe('CheckoutFacade — DOT OTP wallets', () => {
     ]);
   });
 
+  it('offers a wallet country in the billing country list even though it is not a built-in one', async () => {
+    setup();
+    expect(facade.billingCountries().some((c) => c.value === 'JO')).toBe(false);
+
+    await facade.loadConfiguration();
+
+    expect(facade.billingCountries().filter((c) => c.value === 'JO')).toEqual([{ value: 'JO', label: 'Jordan' }]);
+    expect(facade.billingCountries()[0].value).toBe('US');
+  });
+
   it('charge preview is 7.090 JOD for $10', async () => {
     setup(10);
     await facade.loadConfiguration();

@@ -17,8 +17,7 @@ import { CheckoutFacade } from '../../services/checkout.facade';
 import { MembershipCheckoutFacade } from '../../services/membership-checkout.facade';
 import { CartFacade } from '../../../cart/services/cart.facade';
 import { ThemeEngineService } from '../../../../core/theme/theme-engine.service';
-import { DOT_WALLET_OPERATOR, isDotFawryWallet,
-  isDotOtpMethod, isDotWallet } from '../../models/checkout';
+import { DOT_WALLET_OPERATOR, isDotFawryWallet, isDotOtpMethod, isDotWallet } from '../../models/checkout';
 
 const CHECKOUT_STAGES = [
   'Authorizing payment',
@@ -223,7 +222,11 @@ export class PaymentProcessingPageComponent implements OnInit {
       const status = await this.checkout.initiateDotOtpCheckout();
       this.progress.set(90);
       // In-app: DOT SMSes a PIN to the customer's number; the PIN page confirms it.
-      await this.router.navigate(['/checkout/dot-otp', status.paymentAttemptId]);
+      await this.router.navigate(['/checkout/dot-otp', status.paymentAttemptId], {
+        // The server keeps only the masked number, so the PIN page needs it to ask for a new code.
+        state: { phoneNumber: this.checkout.billingDetails().phoneNumber.trim() },
+        replaceUrl: true,
+      });
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Checkout failed. Please try again.';

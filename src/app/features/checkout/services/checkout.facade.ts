@@ -13,6 +13,7 @@ import {
   BillingDetails,
   CheckoutOrderItem,
   CheckoutSummary,
+  CountryOption,
   CryptomusCheckoutInitiationDto,
   CryptomusPaymentStatusDto,
   DOT_FAWRY_WALLET_IDS,
@@ -37,6 +38,7 @@ import {
   OxaPayPaymentStatusDto,
   PaymentMethodId,
 } from '../models/checkout';
+import { CHECKOUT_COUNTRIES } from './checkout.constants';
 import { mapOrderToSuccessDetails } from '../utils/checkout.mapper';
 
 const INITIAL_BILLING: BillingDetails = {
@@ -108,6 +110,15 @@ export class CheckoutFacade {
   readonly dotOtpWallets = computed<readonly DotOtpWalletOption[]>(() => {
     const country = this.billingDetailsState().country.toUpperCase();
     return this.dotOtpWalletsState().filter((wallet) => wallet.country.toUpperCase() === country);
+  });
+
+  /** The built-in billing countries plus every country that has an enabled wallet, so a new wallet country needs no code change. */
+  readonly billingCountries = computed<readonly CountryOption[]>(() => {
+    const known = new Set(CHECKOUT_COUNTRIES.map((country) => country.value));
+    const extra = [...new Set(this.dotOtpWalletsState().map((wallet) => wallet.country.toUpperCase()))]
+      .filter((code) => !known.has(code));
+    const names = new Intl.DisplayNames(['en'], { type: 'region' });
+    return [...CHECKOUT_COUNTRIES, ...extra.map((code) => ({ value: code, label: names.of(code) ?? code }))];
   });
 
   readonly selectedDotOtpWallet = computed<DotOtpWalletOption | null>(() => {

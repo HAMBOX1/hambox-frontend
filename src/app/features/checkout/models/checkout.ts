@@ -55,9 +55,13 @@ export interface DotOtpChargePreview {
 
 const THREE_DECIMAL_CURRENCIES = new Set(['JOD', 'KWD', 'BHD', 'OMR']);
 
+export function currencyDecimals(currency: string): number {
+  return THREE_DECIMAL_CURRENCIES.has(currency.toUpperCase()) ? 3 : 2;
+}
+
 /** Mirrors the backend's DotOtpAmount: USD total × wallet rate, rounded half away from zero (3 decimals for JOD/KWD/BHD/OMR). */
 export function dotOtpChargePreview(totalUsd: number, wallet: DotOtpWalletOption): DotOtpChargePreview {
-  const decimals = THREE_DECIMAL_CURRENCIES.has(wallet.currency.toUpperCase()) ? 3 : 2;
+  const decimals = currencyDecimals(wallet.currency);
   const factor = 10 ** decimals;
   // Integer maths on a pre-rounded product avoids 0.3545 * 1000 = 354.49999… float drift.
   const scaled = Number((totalUsd * wallet.currencyPerUsd * factor).toFixed(6));

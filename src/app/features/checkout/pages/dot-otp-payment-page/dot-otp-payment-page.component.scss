@@ -1,0 +1,79 @@
+.otp-card,
+.otp-card__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.otp-card {
+  max-width: 480px;
+  padding: 32px;
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--sf-radius-lg);
+  background: var(--color-panel-bg);
+  text-align: center;
+
+  p {
+    margin: 0;
+    line-height: 1.6;
+  }
+
+  a {
+    color: var(--color-primary);
+  }
+}
+
+.otp-card__title {
+  margin: 0;
+  font-family: var(--sf-font-heading);
+  font-size: 24px;
+}
+
+.otp-card__error {
+  color: var(--color-danger, #d93025);
+  font-weight: 600;
+}
+
+.otp-card__pin {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--sf-radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 24px;
+  letter-spacing: 0.3em;
+  text-align: center;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+.otp-card__timer {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.otp-card__button {
+  min-height: 48px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--sf-radius-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary, #fff);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &--secondary {
+    background: transparent;
+    color: var(--color-primary);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
