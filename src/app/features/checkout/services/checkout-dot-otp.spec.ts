@@ -83,14 +83,14 @@ describe('CheckoutFacade — DOT OTP wallets', () => {
     expect(facade.billingCountries()[0].value).toBe('US');
   });
 
-  it('charge preview is 7.090 JOD for $10', async () => {
+  it('charge preview is 7.09 JOD for $10', async () => {
     setup(10);
     await facade.loadConfiguration();
     facade.updateBillingField('country', 'JO');
     facade.selectPaymentMethod('dototp:zaincash-jo');
     await Promise.resolve();
 
-    expect(facade.dotOtpChargePreview()).toEqual({ amount: 7.09, currency: 'JOD', decimals: 3, belowMinimum: false, minAmount: null });
+    expect(facade.dotOtpChargePreview()).toEqual({ amount: 7.09, currency: 'JOD', decimals: 2, belowMinimum: false, minAmount: null });
   });
 
   it('flags orange money below 1 JOD as belowMinimum', async () => {
@@ -151,8 +151,10 @@ describe('CheckoutFacade — DOT OTP wallets', () => {
 });
 
 describe('dotOtpChargePreview', () => {
-  it('rounds JOD to 3 decimals away from zero', () => {
-    expect(dotOtpChargePreview(0.5, JORDAN_WALLETS[0]).amount).toBe(0.355);
+  // DOT (Dec 2026): amounts are sent with 2 decimals, JOD included.
+  it('rounds JOD to 2 decimals away from zero', () => {
+    expect(dotOtpChargePreview(5, JORDAN_WALLETS[0]).amount).toBe(3.55); // 3.545
+    expect(dotOtpChargePreview(1.25, JORDAN_WALLETS[0]).amount).toBe(0.89); // 0.88625
   });
 
   it('rounds 2-decimal currencies to 2', () => {

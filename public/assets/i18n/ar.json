@@ -6385,8 +6385,6 @@
     },
     "PAYMENT_GATEWAYS": {
       "DOT_OTP": {
-        "STAGING_MODE": "وضع التجربة (يستخدم خادم DOT التجريبي)",
-        "STAGING_WARNING": "تحذير: أثناء وضع التجربة قد يحصل العملاء على المنتجات دون دفع حقيقي. لا تفعّل البوابة في هذا الوضع إلا لاختبار قصير مع DOT.",
         "CREDENTIALS_HINT": "من DOT: ‏API Key هو اسم المستخدم، وAPI Secret هو كلمة المرور، وSecondary ID هو رقم الخدمة. ضع Partner ID في خانة Account ID بالأعلى.",
         "SMS_TITLE": "نص الرسالة النصية",
         "OTP_MESSAGE": "النص الإنجليزي",

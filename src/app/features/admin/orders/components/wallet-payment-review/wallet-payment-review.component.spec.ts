@@ -25,7 +25,7 @@ describe('WalletPaymentReviewComponent', () => {
 
   it('shows what DOT needs to find the payment', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent!;
-    for (const value of ['7.090', 'JOD', '4567', 'otp-1', 'p1']) {
+    for (const value of ['7.09 JOD', 'JOD', '4567', 'otp-1', 'p1']) {
       expect(text).toContain(value);
     }
   });

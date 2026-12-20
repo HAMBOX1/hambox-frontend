@@ -65,6 +65,12 @@ describe('PaymentGatewayDetailPageComponent', () => {
 
     expect(savedConfig('cryptomus')).toBe('{"lifetime":5}');
     expect(element().querySelector('app-dot-otp-config-editor')).toBeNull();
+    expect(element().querySelector('#pg-test-mode')).not.toBeNull();
+  });
+
+  it('dototp has no test-mode toggle: DOT wallets run on production only', async () => {
+    await render('dototp', JSON.stringify(CONFIG));
+    expect(element().querySelector('#pg-test-mode')).toBeNull();
   });
 
   it('dototp wallet edits serialize into additionalConfigJson', async () => {

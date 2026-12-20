@@ -53,13 +53,12 @@ export interface DotOtpChargePreview {
   readonly minAmount: number | null;
 }
 
-const THREE_DECIMAL_CURRENCIES = new Set(['JOD', 'KWD', 'BHD', 'OMR']);
-
-export function currencyDecimals(currency: string): number {
-  return THREE_DECIMAL_CURRENCIES.has(currency.toUpperCase()) ? 3 : 2;
+/** DOT (Dec 2026): wallet amounts are sent with 2 decimals, whatever the currency (JOD included). */
+export function currencyDecimals(_currency: string): number {
+  return 2;
 }
 
-/** Mirrors the backend's DotOtpAmount: USD total × wallet rate, rounded half away from zero (3 decimals for JOD/KWD/BHD/OMR). */
+/** Mirrors the backend's DotOtpAmount: USD total × wallet rate, rounded half away from zero to 2 decimals. */
 export function dotOtpChargePreview(totalUsd: number, wallet: DotOtpWalletOption): DotOtpChargePreview {
   const decimals = currencyDecimals(wallet.currency);
   const factor = 10 ** decimals;

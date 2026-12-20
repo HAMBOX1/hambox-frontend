@@ -6513,8 +6513,6 @@
     },
     "PAYMENT_GATEWAYS": {
       "DOT_OTP": {
-        "STAGING_MODE": "Staging mode (uses DOT's test server)",
-        "STAGING_WARNING": "Warning: while staging mode is on, customers may receive products without any real payment. Enable the gateway in this mode only for a short test with DOT.",
         "CREDENTIALS_HINT": "From DOT: API Key = username, API Secret = password, Secondary ID = service ID. The Partner ID goes in Account ID above.",
         "SMS_TITLE": "SMS text",
         "OTP_MESSAGE": "English text",
