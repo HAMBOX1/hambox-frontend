@@ -35,14 +35,12 @@
           <input id="pg-display-name" pInputText formControlName="displayName" />
         </div>
 
-        <div class="admin-form__field admin-form__field--checkbox">
-          <p-checkbox formControlName="isTestMode" [binary]="true" inputId="pg-test-mode" />
-          <label for="pg-test-mode">{{ (isDotOtp() ? 'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.STAGING_MODE' : 'ADMIN.PAYMENT_GATEWAYS.DETAIL.TEST_MODE') | translate }}</label>
-        </div>
-        @if (isDotOtp() && generalForm.controls.isTestMode.value) {
-          <p class="admin-form__field" role="alert" data-testid="staging-warning">
-            {{ 'ADMIN.PAYMENT_GATEWAYS.DOT_OTP.STAGING_WARNING' | translate }}
-          </p>
+        <!-- DOT has no staging API for wallets: they are tested on production with DOT-supplied numbers. -->
+        @if (!isDotOtp()) {
+          <div class="admin-form__field admin-form__field--checkbox">
+            <p-checkbox formControlName="isTestMode" [binary]="true" inputId="pg-test-mode" />
+            <label for="pg-test-mode">{{ 'ADMIN.PAYMENT_GATEWAYS.DETAIL.TEST_MODE' | translate }}</label>
+          </div>
         }
 
         <div class="admin-form__field">
