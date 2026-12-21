@@ -10,6 +10,7 @@ import {
   CatalogExportRequest,
   CatalogImportCorrection,
   CatalogImportEntityType,
+  CatalogImportMode,
   CatalogImportLookups,
   CatalogImportRowOverride,
   CatalogImportValidationReport,
@@ -60,12 +61,16 @@ export class CatalogImportExportApiService {
     skuStrategy?: CatalogSkuStrategy,
     corrections?: readonly CatalogImportCorrection[],
     rowOverrides?: readonly CatalogImportRowOverride[],
+    mode: CatalogImportMode = 'Upsert',
+    strategy: CatalogDuplicateStrategy = 'Update',
   ): Observable<CatalogImportValidationReport> {
     return this.api.post<CatalogImportValidationReport>(CATALOG_IMPORT_EXPORT_API.importValidate(uploadId), {
       packagePassword: packagePassword || null,
       skuStrategy: skuStrategy ?? 'UseImportedSku',
       corrections: corrections ?? [],
       rowOverrides: rowOverrides ?? [],
+      mode,
+      strategy,
     });
   }
 
@@ -77,6 +82,9 @@ export class CatalogImportExportApiService {
     skuStrategy?: CatalogSkuStrategy,
     corrections?: readonly CatalogImportCorrection[],
     rowOverrides?: readonly CatalogImportRowOverride[],
+    mode: CatalogImportMode = 'Upsert',
+    allowPartial = false,
+    expectedFingerprint?: string | null,
   ): Observable<string> {
     return this.api.post<string>(CATALOG_IMPORT_EXPORT_API.importExecute(uploadId), {
       strategy,
@@ -85,6 +93,9 @@ export class CatalogImportExportApiService {
       skuStrategy: skuStrategy ?? 'UseImportedSku',
       corrections: corrections ?? [],
       rowOverrides: rowOverrides ?? [],
+      mode,
+      allowPartial,
+      expectedFingerprint: expectedFingerprint ?? null,
     });
   }
 

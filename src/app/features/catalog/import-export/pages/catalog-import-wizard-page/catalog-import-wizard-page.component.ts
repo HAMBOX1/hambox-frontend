@@ -26,6 +26,7 @@ import {
   CatalogDuplicateStrategy,
   CatalogImportEntityType,
   CatalogImportFieldIssue,
+  CatalogImportMode,
   CatalogImportRowResult,
   CatalogImportRowStatus,
   IMPORT_WIZARD_STEPS,
@@ -33,7 +34,8 @@ import {
 } from '../../models/import-export.model';
 import { CatalogImportExportApiService } from '../../services/catalog-import-export-api.service';
 import { CatalogImportExportFacade, extractErrorDetail } from '../../services/catalog-import-export.facade';
-
+
+
 import { ActivatedRoute } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 interface CorrectionGroup {
@@ -62,6 +64,16 @@ const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityT
   { label: 'Stock', value: 'Codes' },
   { label: 'Internal Categories', value: 'Collections', hint: 'Import/export column: Collections' },
 ];
+
+/** The fields the server can replace in the uploaded rows ("Map to existing"); any other problem is fixed in the file. */
+const CORRECTABLE: ReadonlySet<string> = new Set([
+  'Category.ParentSlug', 'Category.Slug', 'Collection.ParentName',
+  'Product.CategorySlug', 'Product.AdditionalCategorySlugs', 'Product.CollectionNames', 'Product.SKU',
+  'VariantGroup.ProductImportKey', 'VariantGroup.ParentKey', 'VariantGroup.GroupKey',
+  'VariantOption.ProductImportKey', 'VariantOption.GroupKey', 'VariantOption.Value',
+  'Variant.ProductImportKey', 'Variant.SelectedOptionPairs', 'Variant.SelectedOptionValues', 'Variant.Sku',
+  'Code.VariantSku', 'Price.SKU', 'SupplierMapping.ProductImportKey', 'SupplierMapping.SupplierCode',
+]);
 
 @Component({
   selector: 'app-catalog-import-wizard-page',
@@ -154,7 +166,7 @@ const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityT
             <div class="wizard__summary-counts">
               <span class="wizard__count wizard__count--new">{{ report.newCount }} new</span>
               <span class="wizard__count wizard__count--updated">{{ report.updatedCount }} updated</span>
-              <span class="wizard__count wizard__count--duplicate">{{ report.duplicateCount }} duplicate</span>
+              <span class="wizard__count wizard__count--duplicate">{{ report.duplicateCount }} unchanged</span>
               <span class="wizard__count wizard__count--invalid">{{ report.invalidCount }} invalid</span>
               @if (report.moveCount != null) {
                 <span class="wizard__count wizard__count--move">{{ report.moveCount }} move</span>
@@ -179,7 +191,7 @@ const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityT
               <div class="wizard__corrections">
                 <h4>Corrections needed</h4>
                 <p class="wizard__corrections-hint">
-                  Map each value to an existing one, or create it as new. Rows you leave uncorrected are skipped automatically — the rest of the import still goes through.
+                  Map each value to an existing one, or approve creating it. Nothing unknown is created on its own, and nothing is imported while rows have errors unless you approve that in the next step.
                 </p>
                 @for (group of correctionGroups(); track group.issueType + group.column + group.value) {
                   <div class="wizard__correction-row">
@@ -217,7 +229,9 @@ const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityT
                     >
                       Map to existing ({{ group.count }})
                     </button>
-                    @if (group.issueType === 'UnknownCategory') {
+                    @if (group.issueType === 'UnknownCategory' && group.value.includes('>')) {
+                      <button type="button" class="wizard__secondary-button" (click)="createPath(group)">Create missing levels (inactive)</button>
+                    } @else if (group.issueType === 'UnknownCategory') {
                       <button
                         type="button"
                         class="wizard__secondary-button"
@@ -238,8 +252,8 @@ const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityT
               <button type="button" class="wizard__filter-chip" [class.wizard__filter-chip--active]="rowFilter() === 'errors'" (click)="rowFilter.set('errors')">
                 Errors ({{ report.invalidCount }})
               </button>
-              <button type="button" class="wizard__filter-chip" [class.wizard__filter-chip--active]="rowFilter() === 'warnings'" (click)="rowFilter.set('warnings')">
-                Warnings ({{ report.duplicateCount }})
+              <button type="button" class="wizard__filter-chip" [class.wizard__filter-chip--active]="rowFilter() === 'unchanged'" (click)="rowFilter.set('unchanged')">
+                Unchanged ({{ report.duplicateCount }})
               </button>
             </div>
 
@@ -260,7 +274,7 @@ const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityT
                   <td>{{ row.rowNumber }}</td>
                   <td>{{ row.entityType }}</td>
                   <td>{{ row.label }}</td>
-                  <td><app-admin-status-badge [label]="row.status" [tone]="toneFor(row.status)" /></td>
+                  <td><app-admin-status-badge [label]="statusLabel(row.status)" [tone]="toneFor(row.status)" /></td>
                   <td>
                     @let changes = row.changes;
                     @if (changes?.length) {
@@ -304,7 +318,22 @@ const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityT
       }
 
       @case ('strategy') {
-        <app-admin-section-card title="3. Duplicate Strategy" description="How should rows that already exist in the catalog be handled?">
+        <app-admin-section-card title="3. Import mode" description="Which rows may this file contain?">
+          @for (option of modeOptions; track option.value) {
+            <div class="wizard__radio-group">
+              <p-radiobutton
+                name="mode"
+                [inputId]="'mode-' + option.value"
+                [value]="option.value"
+                [ngModel]="state().mode"
+                (ngModelChange)="facade.setMode($event)"
+              />
+              <label [for]="'mode-' + option.value"><strong>{{ option.label }}</strong> — {{ option.description }}</label>
+            </div>
+          }
+        </app-admin-section-card>
+
+        <app-admin-section-card title="Existing records" description="How should rows that already exist in the catalog be handled? A row with its own Operation follows that instead.">
           @for (option of strategyOptions; track option.value) {
             <div class="wizard__radio-group">
               <p-radiobutton
@@ -322,9 +351,34 @@ const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityT
         </app-admin-section-card>
 
         <app-admin-section-card [padded]="true">
+          @if (state().loading) {
+            <app-admin-progress-bar [indeterminate]="true" label="Checking what this will do…" />
+          } @else if (state().validation; as report) {
+            <p class="wizard__plan" data-testid="import-plan">This import will {{ planText() }}.</p>
+            @if (report.invalidCount > 0) {
+              <p class="wizard__error">{{ report.invalidCount }} row(s) have errors. Go back to fix them, or approve importing only the valid rows.</p>
+              <label class="wizard__correction-create-new">
+                <input
+                  type="checkbox"
+                  data-testid="allow-partial"
+                  [ngModel]="state().allowPartial"
+                  (ngModelChange)="facade.setAllowPartial($event)"
+                />
+                Import the valid rows and leave out the {{ report.invalidCount }} with errors
+              </label>
+            }
+          }
           <div class="wizard__actions">
             <button type="button" class="wizard__secondary-button" (click)="facade.goToStep('validate')">Back</button>
-            <button type="button" class="wizard__primary-button" (click)="confirmExecuteDialogOpen.set(true)">Execute Import</button>
+            <button
+              type="button"
+              class="wizard__primary-button"
+              data-testid="execute-import"
+              [disabled]="!canExecute()"
+              (click)="confirmExecuteDialogOpen.set(true)"
+            >
+              Execute Import
+            </button>
           </div>
         </app-admin-section-card>
       }
@@ -346,6 +400,12 @@ const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityT
               <div class="wizard__summary-counts">
                 <span class="wizard__count wizard__count--new">{{ summary.createdCount }} created</span>
                 <span class="wizard__count wizard__count--updated">{{ summary.updatedCount }} updated</span>
+                @if (summary.movedCount) {
+                  <span class="wizard__count wizard__count--move">{{ summary.movedCount }} moved</span>
+                }
+                @if (summary.replacedCount) {
+                  <span class="wizard__count wizard__count--replace">{{ summary.replacedCount }} replaced</span>
+                }
                 <span class="wizard__count wizard__count--duplicate">{{ summary.skippedCount }} skipped</span>
                 <span class="wizard__count wizard__count--invalid">{{ summary.failedCount }} failed</span>
               </div>
@@ -388,7 +448,7 @@ const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityT
     <app-admin-confirm-dialog
       [visible]="confirmExecuteDialogOpen()"
       title="Execute import?"
-      [message]="'This will write ' + (state().validation?.newCount ?? 0) + ' new and ' + (state().validation?.updatedCount ?? 0) + ' updated records to the catalog. This cannot be undone.'"
+      [message]="'This import will ' + planText() + '. This cannot be undone.'"
       confirmLabel="Execute Import"
       (visibleChange)="confirmExecuteDialogOpen.set($event)"
       (confirmed)="onConfirmExecute()"
@@ -540,6 +600,10 @@ const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityT
       color: var(--admin-text-primary);
       border: 1px solid var(--admin-border-default);
     }
+    .wizard__primary-button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
     .wizard__error {
       color: var(--admin-danger, #dc2626);
     }
@@ -635,21 +699,46 @@ export class CatalogImportWizardPageComponent {
   protected readonly entityTypeOptions = ENTITY_TYPE_OPTIONS;
   protected readonly strategyOptions: readonly { value: CatalogDuplicateStrategy; description: string }[] = [
     { value: 'Skip', description: 'Leave existing records untouched.' },
-    { value: 'Update', description: 'Overwrite existing records with the incoming values.' },
-    { value: 'Merge', description: 'Fill in blanks on existing records without overwriting existing values.' },
+    { value: 'Update', description: 'Change existing records to the values in the file. A blank cell keeps the current value.' },
     { value: 'Rename', description: 'Keep the existing record and import the incoming row as a new one.' },
   ];
+  protected readonly modeOptions: readonly { value: CatalogImportMode; label: string; description: string }[] = [
+    { value: 'Upsert', label: 'Create and update', description: 'New rows are created and existing records are updated.' },
+    { value: 'UpdateOnly', label: 'Update only', description: 'A row that does not match an existing record is an error.' },
+    { value: 'CreateOnly', label: 'Create only', description: 'A row that matches an existing record is an error.' },
+  ];
   protected readonly state = this.facade.importState;
+
+  /** What pressing Execute does, in the counts of the current preview. */
+  protected readonly planText = computed(() => {
+    const report = this.state().validation;
+    const parts = [
+      [report?.newCount, 'create'],
+      [report?.updatedCount, 'update'],
+      [report?.moveCount, 'move'],
+      [report?.replaceCount, 'replace the options of'],
+    ].filter(([count]) => !!count).map(([count, verb]) => `${verb} ${count}`);
+    const left = [
+      [(report?.duplicateCount ?? 0) + (report?.skipCount ?? 0), 'unchanged'],
+      [report?.invalidCount, 'left out because of errors'],
+    ].filter(([count]) => !!count).map(([count, what]) => `${count} ${what}`);
+    return (parts.length ? parts.join(', ') : 'change nothing') + (left.length ? ` (${left.join(', ')})` : '');
+  });
+
+  protected readonly canExecute = computed(() => {
+    const { loading, validation, allowPartial } = this.state();
+    return !loading && !!validation && (validation.invalidCount === 0 || allowPartial);
+  });
   protected readonly lookups = this.facade.lookups;
   protected readonly activeIndex = computed(() => IMPORT_WIZARD_STEPS.indexOf(this.state().step as ImportWizardStep));
 
-  protected readonly rowFilter = signal<'all' | 'errors' | 'warnings'>('all');
+  protected readonly rowFilter = signal<'all' | 'errors' | 'unchanged'>('all');
   protected readonly filteredRows = computed(() => {
     const rows = this.state().validation?.rows ?? [];
     switch (this.rowFilter()) {
       case 'errors':
         return rows.filter((row) => row.status === 'Invalid');
-      case 'warnings':
+      case 'unchanged':
         return rows.filter((row) => row.status === 'Duplicate');
       default:
         return rows;
@@ -662,7 +751,7 @@ export class CatalogImportWizardPageComponent {
     const groups = new Map<string, CorrectionGroup>();
     for (const row of rows) {
       for (const issue of row.fieldIssues) {
-        if (issue.issueType === 'DuplicateSku') {
+        if (!CORRECTABLE.has(`${row.entityType}.${issue.column}`) || issue.issueType.startsWith('Duplicate')) {
           continue;
         }
 
@@ -720,8 +809,19 @@ export class CatalogImportWizardPageComponent {
     }
   }
 
+  /** "Duplicate" means the row matches the catalog exactly, so nothing would change. */
+  protected statusLabel(status: CatalogImportRowStatus): string {
+    return status === 'Duplicate' ? 'Unchanged' : status;
+  }
+
   protected issueLabel(issueType: string): string {
     switch (issueType) {
+      case 'DeletedSku':
+        return 'SKU of a deleted record';
+      case 'DeletedSlug':
+        return 'Slug of a deleted category';
+      case 'UnknownParentSku':
+        return 'Unknown parent SKU';
       case 'UnknownCategory':
         return 'Unknown category';
       case 'UnknownCollection':
@@ -790,6 +890,11 @@ export class CatalogImportWizardPageComponent {
     await this.facade.applyCorrection(group.entityType, group.column, group.value, toValue, createNew);
     delete this.correctionInputs[key];
     delete this.correctionCreateNew[key];
+  }
+
+  /** Approves creating every missing level of a "Parent > Child" path; the new categories stay hidden until activated. */
+  protected async createPath(group: CorrectionGroup): Promise<void> {
+    await this.facade.applyCorrection(group.entityType, group.column, group.value, group.value, true);
   }
 
   // ---------- Create New Category dialog ----------

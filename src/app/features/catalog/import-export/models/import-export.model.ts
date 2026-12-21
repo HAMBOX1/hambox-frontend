@@ -2,7 +2,9 @@ import { ProductStatus } from '../../models/product.model';
 
 export type CatalogPackageFormat = 'Hambox' | 'Xlsx' | 'Csv';
 export type CatalogImportEntityType = 'FullPackage' | 'Products' | 'Categories' | 'Inventory' | 'Codes' | 'Collections' | 'Pricing';
-export type CatalogDuplicateStrategy = 'Skip' | 'Update' | 'Merge' | 'Rename';
+export type CatalogDuplicateStrategy = 'Skip' | 'Update' | 'Rename';
+/** Which rows the import may contain: any, only new records, or only existing ones. */
+export type CatalogImportMode = 'Upsert' | 'CreateOnly' | 'UpdateOnly';
 export type CatalogImportRowStatus = 'New' | 'Updated' | 'Duplicate' | 'Invalid' | 'Move' | 'Replace' | 'Skip';
 export type CatalogPackageDirection = 'Export' | 'Import';
 export type CatalogPackageJobStatus = 'Uploaded' | 'Queued' | 'Processing' | 'Completed' | 'Failed';
@@ -55,6 +57,11 @@ export type CatalogImportIssueType =
   | 'UnknownVariant'
   | 'UnknownVariantGroup'
   | 'UnknownVariantOption'
+  | 'UnknownParentSku'
+  | 'DuplicateVariantGroup'
+  | 'DuplicateVariantOption'
+  | 'DeletedSku'
+  | 'DeletedSlug'
   | 'DuplicateSku';
 
 export interface CatalogImportFieldIssue {
@@ -124,6 +131,8 @@ export interface CatalogImportValidationReport {
   readonly moveCount?: number;
   readonly replaceCount?: number;
   readonly skipCount?: number;
+  /** Stamp of what was shown; sent back on execute so a catalog that changed meanwhile stops the import. */
+  readonly fingerprint?: string | null;
 }
 
 export interface CatalogPackageSummary {
@@ -133,6 +142,8 @@ export interface CatalogPackageSummary {
   readonly failedCount: number;
   readonly errors: readonly string[];
   readonly newVariantGroups?: readonly string[];
+  readonly movedCount?: number;
+  readonly replacedCount?: number;
 }
 
 export interface CatalogPackageJobDto {

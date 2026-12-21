@@ -10,6 +10,7 @@ import {
   CatalogImportEntityType,
   CatalogImportLookupItem,
   CatalogImportLookups,
+  CatalogImportMode,
   CatalogImportRowOverride,
   CatalogImportValidationReport,
   CatalogPackageJobDto,
@@ -35,6 +36,9 @@ interface ImportState {
   readonly uploadJob: CatalogPackageJobDto | null;
   readonly validation: CatalogImportValidationReport | null;
   readonly strategy: CatalogDuplicateStrategy;
+  readonly mode: CatalogImportMode;
+  /** The admin agreed to import the valid rows although others have errors. */
+  readonly allowPartial: boolean;
   readonly skuStrategy: CatalogSkuStrategy;
   readonly options: CatalogPackageOptions;
   readonly packagePassword: string;
@@ -56,7 +60,9 @@ export class CatalogImportExportFacade implements OnDestroy {
     entityType: 'FullPackage',
     uploadJob: null,
     validation: null,
-    strategy: 'Skip',
+    strategy: 'Update',
+    mode: 'Upsert',
+    allowPartial: false,
     skuStrategy: 'UseImportedSku',
     options: defaultCatalogPackageOptions(),
     packagePassword: '',
@@ -86,6 +92,7 @@ export class CatalogImportExportFacade implements OnDestroy {
   /** Out-of-band detail for a job the caller has selected but that's no longer in the current page/filter. */
   readonly selectedJobDetail = this.selectedJobDetailSignal.asReadonly();
 
+  private validationRun = 0;
   private exportPollHandle: ReturnType<typeof setInterval> | null = null;
   private importPollHandle: ReturnType<typeof setInterval> | null = null;
   private selectedJobPollHandle: ReturnType<typeof setInterval> | null = null;
@@ -152,7 +159,9 @@ export class CatalogImportExportFacade implements OnDestroy {
       entityType: 'FullPackage',
       uploadJob: null,
       validation: null,
-      strategy: 'Skip',
+      strategy: 'Update',
+    mode: 'Upsert',
+    allowPartial: false,
       skuStrategy: 'UseImportedSku',
       options: defaultCatalogPackageOptions(),
       packagePassword: '',
@@ -168,8 +177,19 @@ export class CatalogImportExportFacade implements OnDestroy {
     this.importStateSignal.update((state) => ({ ...state, entityType }));
   }
 
-  setStrategy(strategy: CatalogDuplicateStrategy): void {
+  /** The strategy and mode decide what each row does, so the preview is always worked out again for them. */
+  async setStrategy(strategy: CatalogDuplicateStrategy): Promise<void> {
     this.importStateSignal.update((state) => ({ ...state, strategy }));
+    await this.runValidation();
+  }
+
+  async setMode(mode: CatalogImportMode): Promise<void> {
+    this.importStateSignal.update((state) => ({ ...state, mode }));
+    await this.runValidation();
+  }
+
+  setAllowPartial(allowPartial: boolean): void {
+    this.importStateSignal.update((state) => ({ ...state, allowPartial }));
   }
 
   setOptions(options: CatalogPackageOptions): void {
@@ -203,17 +223,27 @@ export class CatalogImportExportFacade implements OnDestroy {
       return;
     }
 
-    this.importStateSignal.update((state) => ({ ...state, loading: true, error: null }));
+    const run = ++this.validationRun;
+    this.importStateSignal.update((state) => ({ ...state, loading: true, error: null, allowPartial: false }));
 
     try {
-      const { packagePassword, skuStrategy, corrections, rowOverrides } = this.importStateSignal();
+      const { packagePassword, skuStrategy, corrections, rowOverrides, mode, strategy } = this.importStateSignal();
       const validation = await firstValueFrom(
-        this.api.validateImport(uploadJob.id, packagePassword || undefined, skuStrategy, corrections, rowOverrides),
+        this.api.validateImport(uploadJob.id, packagePassword || undefined, skuStrategy, corrections, rowOverrides, mode, strategy),
       );
+      if (run !== this.validationRun) {
+        return; // a newer choice is already being checked
+      }
+
       this.importStateSignal.update((state) => ({ ...state, validation, loading: false }));
     } catch (error) {
+      if (run !== this.validationRun) {
+        return;
+      }
+
       this.importStateSignal.update((state) => ({
         ...state,
+        validation: null,
         loading: false,
         error: extractErrorDetail(error, 'Unable to validate this file.'),
       }));
@@ -277,7 +307,7 @@ export class CatalogImportExportFacade implements OnDestroy {
   }
 
   async executeImport(): Promise<void> {
-    const { uploadJob, strategy, options, packagePassword, skuStrategy, corrections, rowOverrides } =
+    const { uploadJob, strategy, options, packagePassword, skuStrategy, corrections, rowOverrides, mode, allowPartial, validation } =
       this.importStateSignal();
     if (!uploadJob) {
       return;
@@ -295,12 +325,16 @@ export class CatalogImportExportFacade implements OnDestroy {
           skuStrategy,
           corrections,
           rowOverrides,
+          mode,
+          allowPartial,
+          validation?.fingerprint,
         ),
       );
       this.pollImportJob(jobId);
     } catch (error) {
       this.importStateSignal.update((state) => ({
         ...state,
+        step: 'strategy',
         loading: false,
         error: extractErrorDetail(error, 'Unable to start the import.'),
       }));
