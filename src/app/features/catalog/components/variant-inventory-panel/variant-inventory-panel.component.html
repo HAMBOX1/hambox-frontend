@@ -80,16 +80,28 @@
         <div class="variant-inventory-panel__advanced" *hamboxHasPermission="permissions.Catalog.Inventory.ManageBatches">
           <div class="variant-inventory-panel__advanced-field">
             <label for="import-supplier">{{ 'ADMIN.CATALOG_UI.SUPPLIER_OPTIONAL' | translate }}</label>
-            <p-select
-              inputId="import-supplier"
-              [options]="supplierOptions()"
-              optionLabel="label"
-              optionValue="value"
-              [ngModel]="supplierId()"
-              (ngModelChange)="supplierId.set($event)"
-              [placeholder]="'ADMIN.CATALOG_UI.NO_SUPPLIER' | translate"
-              [showClear]="true"
-            />
+            <div class="variant-inventory-panel__supplier-row">
+              <p-select
+                inputId="import-supplier"
+                [options]="supplierOptions()"
+                optionLabel="label"
+                optionValue="value"
+                [ngModel]="supplierId()"
+                (ngModelChange)="supplierId.set($event)"
+                [placeholder]="'ADMIN.CATALOG_UI.NO_SUPPLIER' | translate"
+                [showClear]="true"
+              />
+              <button
+                *hamboxHasPermission="permissions.Catalog.Inventory.ManageSuppliers"
+                pButton
+                type="button"
+                class="admin-btn-secondary"
+                [outlined]="true"
+                icon="pi pi-plus"
+                [label]="'ADMIN.CATALOG_UI.NEW_SUPPLIER' | translate"
+                (click)="openSupplierDialog()"
+              ></button>
+            </div>
           </div>
 
           <div class="variant-inventory-panel__advanced-checkbox">
@@ -493,6 +505,74 @@
       [disabled]="!failReason().trim()"
       [loading]="actionLoading()"
       (click)="confirmMarkFailed()"
+    ></button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog
+  [visible]="supplierDialogOpen()"
+  (visibleChange)="supplierDialogOpen.set($event)"
+  [header]="'ADMIN.CATALOG_UI.NEW_SUPPLIER' | translate"
+  [modal]="true"
+  [dismissableMask]="true"
+  [draggable]="false"
+  [resizable]="false"
+  appendTo="body"
+  [style]="{ width: 'min(28rem, 92vw)' }"
+  styleClass="admin-dialog"
+>
+  <div class="admin-field">
+    <label class="admin-field__label" for="new-supplier-name">{{ 'ADMIN.CATALOG_UI.SUPPLIER_NAME' | translate }}</label>
+    <input
+      pInputText
+      id="new-supplier-name"
+      class="admin-field__input w-full"
+      maxlength="200"
+      [ngModel]="supplierName()"
+      (ngModelChange)="supplierName.set($event)"
+    />
+  </div>
+  <div class="admin-field">
+    <label class="admin-field__label" for="new-supplier-contact">{{ 'ADMIN.CATALOG_UI.SUPPLIER_CONTACT' | translate }}</label>
+    <input
+      pInputText
+      id="new-supplier-contact"
+      class="admin-field__input w-full"
+      [ngModel]="supplierContact()"
+      (ngModelChange)="supplierContact.set($event)"
+    />
+  </div>
+  <div class="admin-field">
+    <label class="admin-field__label" for="new-supplier-phone">{{ 'ADMIN.CATALOG_UI.SUPPLIER_PHONE' | translate }}</label>
+    <input
+      pInputText
+      id="new-supplier-phone"
+      class="admin-field__input w-full"
+      type="tel"
+      [ngModel]="supplierPhone()"
+      (ngModelChange)="supplierPhone.set($event)"
+    />
+  </div>
+  <div class="admin-field">
+    <label class="admin-field__label" for="new-supplier-email">{{ 'ADMIN.CATALOG_UI.SUPPLIER_EMAIL' | translate }}</label>
+    <input
+      pInputText
+      id="new-supplier-email"
+      class="admin-field__input w-full"
+      type="email"
+      [ngModel]="supplierEmail()"
+      (ngModelChange)="supplierEmail.set($event)"
+    />
+  </div>
+  <ng-template pTemplate="footer">
+    <button
+      pButton
+      type="button"
+      class="admin-btn-primary"
+      [label]="'ADMIN.CATALOG_UI.SAVE_SUPPLIER' | translate"
+      [disabled]="!supplierName().trim()"
+      [loading]="supplierSaving()"
+      (click)="saveSupplier()"
     ></button>
   </ng-template>
 </p-dialog>

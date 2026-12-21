@@ -160,6 +160,17 @@
   gap: 0.375rem;
 }
 
+.variant-inventory-panel__supplier-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  p-select {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+}
+
 .variant-inventory-panel__advanced-checkbox {
   display: flex;
   align-items: center;

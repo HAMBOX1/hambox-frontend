@@ -1952,22 +1952,17 @@ export class ProductEditorFacade {
 
 
 
-  async createSupplier(request: CreateSupplierRequest): Promise<boolean> {
-
+  /** Returns the new supplier's id (with the list already refreshed), or null when it could not be saved. */
+  async createSupplier(request: CreateSupplierRequest): Promise<string | null> {
     try {
-
-      await firstValueFrom(this.inventoryApi.createSupplier(request));
-
-      return true;
-
+      const id = await firstValueFrom(this.inventoryApi.createSupplier(request));
+      this.suppliersLoaded = false;
+      await this.loadSuppliers();
+      return id;
     } catch (error) {
-
       this.errorState.set(this.toErrorMessage(error, 'Failed to create supplier.'));
-
-      return false;
-
+      return null;
     }
-
   }
 
 

@@ -133,6 +133,12 @@ export class VariantInventoryPanelComponent {
   /** Advanced import options — the common workflow (paste/upload → Import) never touches these. */
   protected readonly advancedOpen = signal(false);
   protected readonly supplierId = signal<string | null>(null);
+  protected readonly supplierDialogOpen = signal(false);
+  protected readonly supplierSaving = signal(false);
+  protected readonly supplierName = signal('');
+  protected readonly supplierContact = signal('');
+  protected readonly supplierPhone = signal('');
+  protected readonly supplierEmail = signal('');
   protected readonly groupIntoBatch = signal(false);
   protected readonly batchName = signal('');
   protected readonly importNotes = signal('');
@@ -188,6 +194,53 @@ export class VariantInventoryPanelComponent {
     if (next) {
       void this.facade.loadSuppliers();
     }
+  }
+
+  protected openSupplierDialog(): void {
+    this.supplierName.set('');
+    this.supplierContact.set('');
+    this.supplierPhone.set('');
+    this.supplierEmail.set('');
+    this.supplierDialogOpen.set(true);
+  }
+
+  protected async saveSupplier(): Promise<void> {
+    const companyName = this.supplierName().trim();
+    if (!companyName || this.supplierSaving()) {
+      return;
+    }
+
+    // Same name typed again: pick the existing supplier rather than adding a second copy.
+    const existing = this.supplierOptions().find(
+      (option) => option.label.toLowerCase() === companyName.toLowerCase(),
+    );
+    if (existing) {
+      this.supplierId.set(existing.value);
+      this.supplierDialogOpen.set(false);
+      return;
+    }
+
+    this.supplierSaving.set(true);
+    const id = await this.facade.createSupplier({
+      companyName,
+      contactPerson: this.supplierContact().trim() || null,
+      phone: this.supplierPhone().trim() || null,
+      email: this.supplierEmail().trim() || null,
+      currency: 'USD',
+    });
+    this.supplierSaving.set(false);
+
+    if (id) {
+      this.supplierId.set(id);
+      this.supplierDialogOpen.set(false);
+      return;
+    }
+
+    this.messageService.add({
+      severity: 'error',
+      summary: this.translate.instant('ADMIN.CATALOG_UI.SUPPLIER_SAVE_FAILED'),
+      detail: this.facade.error() ?? undefined,
+    });
   }
 
   protected toggleHistoryEntry(entryId: string): void {
