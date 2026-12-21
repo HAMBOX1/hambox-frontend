@@ -58,8 +58,10 @@
               >
                 @if (link.icon) {
                   <img [src]="link.icon" alt="" aria-hidden="true" />
+                } @else if (link.pi) {
+                  <i class="pi" [class]="link.pi" aria-hidden="true"></i>
                 } @else {
-                  <span>{{ link.label }}</span>
+                  <span class="footer__social-text">{{ link.label }}</span>
                 }
               </a>
             }

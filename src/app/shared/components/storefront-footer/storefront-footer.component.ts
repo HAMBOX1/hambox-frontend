@@ -63,14 +63,14 @@ export class StorefrontFooterComponent {
     }
 
     return [
-      { label: 'Facebook', url: f.facebookUrl, icon: this.facebookIcon },
-      { label: 'Instagram', url: f.instagramUrl, icon: null },
-      { label: 'X', url: f.xUrl, icon: null },
-      { label: 'Discord', url: f.discordUrl, icon: null },
-      { label: 'Telegram', url: f.telegramUrl, icon: this.telegramIcon },
-      { label: 'YouTube', url: f.youTubeUrl, icon: null },
-      { label: 'TikTok', url: f.tikTokUrl, icon: null },
-      { label: 'WhatsApp', url: f.whatsAppUrl, icon: this.whatsAppIcon },
+      { label: 'Facebook', url: f.facebookUrl, icon: this.facebookIcon, pi: null },
+      { label: 'Instagram', url: f.instagramUrl, icon: null, pi: 'pi-instagram' },
+      { label: 'X', url: f.xUrl, icon: null, pi: 'pi-twitter' },
+      { label: 'Discord', url: f.discordUrl, icon: null, pi: 'pi-discord' },
+      { label: 'Telegram', url: f.telegramUrl, icon: this.telegramIcon, pi: null },
+      { label: 'YouTube', url: f.youTubeUrl, icon: null, pi: 'pi-youtube' },
+      { label: 'TikTok', url: f.tikTokUrl, icon: null, pi: 'pi-tiktok' },
+      { label: 'WhatsApp', url: f.whatsAppUrl, icon: this.whatsAppIcon, pi: null },
     ].filter((link) => !!link.url);
   });
 
