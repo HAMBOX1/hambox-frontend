@@ -335,7 +335,13 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     id: 'marketing',
     labelKey: 'ADMIN.NAV.GROUP_MARKETING',
     icon: 'pi pi-megaphone',
-    itemIds: ['promotions', 'floating-ads', 'campaigns', 'memberships', 'referrals'],
+    itemIds: ['promotions', 'floating-ads', 'campaigns', 'referrals'],
+  },
+  {
+    id: 'membership',
+    labelKey: 'ADMIN.NAV.GROUP_MEMBERSHIP',
+    icon: 'pi pi-star',
+    itemIds: ['memberships', 'membership-codes', 'business', 'loyalty', 'stars', 'missions', 'rewards', 'cosmetics'],
   },
   {
     id: 'storefront',
@@ -362,3 +368,18 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     itemIds: ['analytics', 'reports'],
   },
 ];
+
+/**
+ * The one nav item for the page at `url`: the item whose route is the longest match, so on
+ * `/admin/stars/missions` only Missions is marked, not Stars (`/admin/stars`) as well.
+ */
+export function findActiveNavItemId(url: string, items: readonly AdminNavItem[]): string | null {
+  const path = url.split(/[?#]/)[0];
+  let best: AdminNavItem | null = null;
+  for (const item of items) {
+    if ((path === item.route || path.startsWith(item.route + '/')) && (!best || item.route.length > best.route.length)) {
+      best = item;
+    }
+  }
+  return best?.id ?? null;
+}

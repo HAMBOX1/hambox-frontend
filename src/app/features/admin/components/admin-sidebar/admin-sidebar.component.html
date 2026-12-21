@@ -64,8 +64,8 @@
           class="admin-sidebar__link"
           [class.admin-sidebar__link--nested]="nested"
           [routerLink]="item.route"
-          routerLinkActive="admin-sidebar__link--active"
-          [routerLinkActiveOptions]="{ exact: false }"
+          [class.admin-sidebar__link--active]="activeItemId() === item.id"
+          [attr.aria-current]="activeItemId() === item.id ? 'page' : null"
           [attr.title]="navTooltip(item.labelKey)"
           (click)="onNavigate()"
         >

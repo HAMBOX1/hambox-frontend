@@ -15,17 +15,17 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs/operators';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { PermissionService } from '../../../../core/permissions/permission.service';
-import { ADMIN_NAV_GROUPS, ADMIN_NAV_ITEMS, AdminNavGroup, AdminNavItem } from '../../models/admin-nav.model';
+import { ADMIN_NAV_GROUPS, ADMIN_NAV_ITEMS, AdminNavGroup, AdminNavItem, findActiveNavItemId } from '../../models/admin-nav.model';
 import { AdminSidebarStateService } from '../../services/admin-sidebar-state.service';
 
 @Component({
   selector: 'app-admin-sidebar',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, TranslatePipe],
+  imports: [NgTemplateOutlet, RouterLink, TranslatePipe],
   templateUrl: './admin-sidebar.component.html',
   styleUrl: './admin-sidebar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -87,6 +87,10 @@ export class AdminSidebarComponent implements AfterViewInit, OnDestroy {
 
   private readonly router = inject(Router);
   private readonly openGroups = signal<ReadonlySet<string>>(new Set());
+  private readonly currentUrl = signal(this.router.url);
+
+  /** Only the closest-matching item is marked, so a page under another item's route (Missions under Stars) marks one link. */
+  protected readonly activeItemId = computed(() => findActiveNavItemId(this.currentUrl(), this.navItems()));
 
   private readonly nav = viewChild<ElementRef<HTMLElement>>('nav');
   private resizeObserver?: ResizeObserver;
@@ -108,7 +112,10 @@ export class AdminSidebarComponent implements AfterViewInit, OnDestroy {
     this.openActiveGroup(this.router.url);
     this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd), takeUntilDestroyed())
-      .subscribe((event) => this.openActiveGroup(event.urlAfterRedirects));
+      .subscribe((event) => {
+        this.currentUrl.set(event.urlAfterRedirects);
+        this.openActiveGroup(event.urlAfterRedirects);
+      });
   }
 
   protected isGroupOpen(groupId: string): boolean {

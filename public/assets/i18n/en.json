@@ -1666,11 +1666,12 @@
     },
     "NAV": {
       "GROUP_CATALOG": "Catalog",
-      "GROUP_MARKETING": "Promotions & Membership",
+      "GROUP_MARKETING": "Promotions",
       "GROUP_STOREFRONT": "Storefront design",
       "GROUP_SALES": "Orders & operations",
       "GROUP_SECURITY": "Security & roles",
       "GROUP_INSIGHTS": "Analytics & reports",
+      "GROUP_MEMBERSHIP": "Membership",
       "DASHBOARD": "Dashboard",
       "PRODUCTS": "Products",
       "PRODUCTS_IMPORT": "Import Products",
