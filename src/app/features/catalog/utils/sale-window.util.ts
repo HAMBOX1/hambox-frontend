@@ -13,7 +13,8 @@ export function saleWindowText(startsOn: string | null | undefined, endsOn: stri
   if (!startsOn && !endsOn) {
     return '';
   }
-  return `${moment(startsOn, '00:00:00')} → ${moment(endsOn, '23:59:59')}`;
+  // Isolated left-to-right: inside Arabic text the browser would otherwise swap the parts of each date.
+  return `\u2066${moment(startsOn, '00:00:00')} → ${moment(endsOn, '23:59:59')}\u2069`;
 }
 
 function moment(value: string | null | undefined, wholeDay: string): string {
