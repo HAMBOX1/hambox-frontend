@@ -27,7 +27,7 @@
   </div>
 
   @if (tab() === 'preview') {
-    <app-filter-preview [draftItems]="items()" [editedCategoryId]="selectedId()" [scopeOptions]="previewScopes()" />
+    <app-filter-preview [draftItems]="items()" [editedCategoryId]="selectedId()" [scopeOptions]="scopeOptions()" />
   } @else if (tab() === 'sheets') {
     <app-filter-import-export [categories]="scopeOptions()" />
   } @else if (tab() === 'library') {
@@ -57,8 +57,8 @@
     </nav>
 
     <div class="store-filters__editor">
-      <h2 class="store-filters__title">{{ selectedName() }}</h2>
-      <p class="store-filters__note">{{ sourceNote() }}</p>
+      <h2 class="store-filters__title">{{ selectedId() === defaultListId ? ('ADMIN.FILTER_SHEETS.DEFAULT_LIST' | translate) : selectedName() }}</h2>
+      <p class="store-filters__note">@if (sourceNote(); as note) { {{ note.key | translate: note.params }} }</p>
 
       @if (loading()) {
         <p class="store-filters__note">{{ 'ADMIN.CATALOG_UI.LOADING' | translate }}</p>
@@ -76,7 +76,7 @@
               (dragend)="dragIndex.set(null)"
             >
               <div class="store-filters__item-head">
-                <i class="pi pi-bars store-filters__grip" aria-hidden="true" title="Drag to reorder"></i>
+                <i class="pi pi-bars store-filters__grip" aria-hidden="true" [title]="'ADMIN.FILTER_SHEETS.DRAG' | translate"></i>
                 <strong>{{ item.defaultName }}</strong>
                 <span class="store-filters__count">{{ (selectedId() === defaultListId ? 'ADMIN.FILTER_SHEETS.COUNT_ALL' : 'ADMIN.FILTER_SHEETS.COUNT_HERE') | translate: { count: item.productCount, published: item.publishedCount ?? 0 } }}</span>
               </div>
@@ -92,7 +92,7 @@
                   pInputText
                   type="text"
                   dir="rtl"
-                  placeholder="الاسم المعروض (AR) — اختياري"
+                  [placeholder]="'ADMIN.FILTER_SHEETS.NAME_AR' | translate"
                   [ngModel]="item.displayNameAr"
                   (ngModelChange)="rename(i, 'displayNameAr', $event)"
                 />
@@ -111,7 +111,7 @@
                   (ngModelChange)="setDependsOnGroup(i, $event)"
                 />
                 @if (item.dependsOnGroupKey) {
-                  <span class="store-filters__condition-label">is</span>
+                  <span class="store-filters__condition-label">{{ 'ADMIN.FILTER_SHEETS.IS' | translate }}</span>
                   <p-multiSelect
                     class="store-filters__condition-select"
                     [options]="[...valueChoices(item.dependsOnGroupKey)]"
@@ -170,13 +170,13 @@
 
         @if (versions().length) {
           <details class="store-filters__history">
-            <summary>Earlier versions of this list ({{ versions().length }})</summary>
+            <summary>{{ 'ADMIN.FILTER_SHEETS.VERSIONS' | translate: { count: versions().length } }}</summary>
             <ul>
               @for (version of versions(); track version.id) {
                 <li>
-                  <span>{{ version.changedOnUtc | date: 'medium' }} · {{ version.action }} · {{ version.itemCount }} filter(s) · {{ version.changedBy || 'unknown' }}</span>
+                  <span>{{ version.changedOnUtc | date: 'medium' }} · {{ 'ADMIN.FILTER_SHEETS.ACTION_' + version.action.toUpperCase() | translate }} · {{ 'ADMIN.FILTER_SHEETS.VERSION_FILTERS' | translate: { count: version.itemCount } }} · {{ version.changedBy || ('ADMIN.FILTER_SHEETS.UNKNOWN' | translate) }}</span>
                   @if (permissions.Catalog.Categories.Edit | hamboxHasPermission) {
-                    <button type="button" class="store-filters__link" (click)="restoreVersion(version)">Restore</button>
+                    <button type="button" class="store-filters__link" (click)="restoreVersion(version)">{{ 'ADMIN.FILTER_SHEETS.RESTORE' | translate }}</button>
                   }
                 </li>
               }

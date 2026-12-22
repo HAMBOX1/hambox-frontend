@@ -117,5 +117,6 @@ describe('FilterImportExportComponent', () => {
     expect(host.querySelector('input[type=file]')).toBeNull();
     expect(host.querySelector('[data-testid=export-definitions]')).toBeNull();
     expect(host.querySelector('[data-testid=export-products]')).not.toBeNull();
+    expect(host.querySelector('a')?.getAttribute('href')).toBe('/admin/catalog-history');
   });
 });

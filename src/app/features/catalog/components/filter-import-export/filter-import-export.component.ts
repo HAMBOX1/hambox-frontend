@@ -212,7 +212,7 @@ type ImportKind = 'products' | 'definitions';
 
       <section class="ie__card">
         <h3>{{ 'ADMIN.FILTER_SHEETS.HISTORY' | translate }}</h3>
-        <p class="ie__note">{{ 'ADMIN.FILTER_SHEETS.HISTORY_NOTE' | translate }} <a routerLink="/admin/change-history">{{ 'ADMIN.FILTER_SHEETS.CHANGE_HISTORY' | translate }}</a></p>
+        <p class="ie__note">{{ 'ADMIN.FILTER_SHEETS.HISTORY_NOTE' | translate }} <a routerLink="/admin/catalog-history">{{ 'ADMIN.FILTER_SHEETS.CHANGE_HISTORY' | translate }}</a></p>
         @if (logs().length === 0) {
           <p class="ie__note">{{ 'ADMIN.FILTER_SHEETS.NO_IMPORTS' | translate }}</p>
         } @else {

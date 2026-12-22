@@ -85,21 +85,22 @@ export class StorefrontFiltersPageComponent implements OnInit {
   protected readonly versions = signal<readonly FilterListVersion[]>([]);
 
   protected async restoreVersion(version: FilterListVersion): Promise<void> {
-    if (!confirm('Bring back this earlier version of the list? The current list is kept as a version too.')) {
+    if (!confirm(this.text('RESTORE_CONFIRM'))) {
       return;
     }
 
     try {
       await firstValueFrom(this.categoryApi.restoreCategoryFilterVersion(this.selectedId(), version.id));
-      this.messages.add({ severity: 'success', summary: 'Earlier version restored', life: 3000 });
+      this.messages.add({ severity: 'success', summary: this.text('RESTORE_DONE'), life: 3000 });
       await this.loadConfig(this.selectedId());
     } catch {
-      this.messages.add({ severity: 'error', summary: 'Could not restore that version', life: 4000 });
+      this.messages.add({ severity: 'error', summary: this.text('RESTORE_FAILED'), life: 4000 });
     }
   }
 
-  /** The preview's category choices: everything, then every category. */
-  protected readonly previewScopes = computed(() => [{ id: 'all', label: 'All products' }, ...this.scopeOptions()]);
+  private text(key: string): string {
+    return this.translate.instant(`ADMIN.FILTER_SHEETS.${key}`) as string;
+  }
 
   /** Platforms and categories a library filter can be limited to. */
   protected readonly scopeOptions = computed(() => this.rows().map((row) => ({ id: row.id, label: `${'— '.repeat(row.depth)}${row.name}` })));
@@ -129,8 +130,7 @@ export class StorefrontFiltersPageComponent implements OnInit {
   }
 
   protected readonly selectedName = computed(() => {
-    const id = this.selectedId();
-    return id === DEFAULT_LIST_ID ? 'Default (all categories)' : (this.rows().find((r) => r.id === id)?.name ?? '');
+    return this.rows().find((r) => r.id === this.selectedId())?.name ?? '';
   });
 
   protected readonly available = computed<readonly AvailableFilterGroup[]>(() => {
@@ -138,26 +138,26 @@ export class StorefrontFiltersPageComponent implements OnInit {
     return (this.config()?.availableGroups ?? []).filter((g) => !listed.has(g.groupKey));
   });
 
-  protected readonly sourceNote = computed(() => {
+  protected readonly sourceNote = computed<{ key: string; params?: object } | null>(() => {
     const cfg = this.config();
     if (!cfg) {
-      return '';
+      return null;
     }
 
     if (cfg.hasOwnList) {
-      return 'This category has its own filter list.';
+      return { key: 'ADMIN.FILTER_SHEETS.OWN_LIST' };
     }
 
     if (cfg.inheritedFromCategoryId) {
-      const parent = this.rows().find((r) => r.id === cfg.inheritedFromCategoryId)?.name ?? 'a parent category';
-      return `No list of its own: it uses the list of “${parent}”. Changing anything below creates a separate list for this category.`;
+      const parent = this.rows().find((r) => r.id === cfg.inheritedFromCategoryId)?.name ?? '';
+      return { key: 'ADMIN.FILTER_SHEETS.FROM_PARENT', params: { parent } };
     }
 
     if (cfg.inheritedFromDefault) {
-      return 'No list of its own: it uses the store-wide default list. Changing anything below creates a separate list for this category.';
+      return { key: 'ADMIN.FILTER_SHEETS.FROM_DEFAULT' };
     }
 
-    return 'Nothing is configured yet, so customers currently see every option group as a filter. Add the filters you want and save.';
+    return { key: 'ADMIN.FILTER_SHEETS.NO_LIST' };
   });
 
   ngOnInit(): void {
