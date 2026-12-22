@@ -60,7 +60,7 @@
   &__note {
     grid-column: 2;
     margin: 0;
-    color: var(--admin-warning, #f5b840);
+    color: var(--admin-accent-amber);
   }
 }
 
@@ -102,11 +102,11 @@
 }
 
 .bulk-blocked {
-  color: var(--admin-danger, #ff6b6b);
+  color: var(--admin-accent-red);
 }
 
 .bulk-live {
-  color: var(--admin-warning, #f5b840);
+  color: var(--admin-accent-amber);
 }
 
 .bulk-rows {
@@ -149,6 +149,10 @@
     overflow: hidden;
     vertical-align: top;
   }
+}
+
+.bulk-arrow {
+  margin-inline: 0.25rem;
 }
 
 .bulk-skip {
