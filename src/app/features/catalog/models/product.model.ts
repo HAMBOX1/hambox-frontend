@@ -106,6 +106,8 @@ export interface Product {
   readonly badgeColor?: string | null;
   /** The admin marked this product as a parent: a doorway to its variants (no price / stock / Add to cart of its own). */
   readonly isParentProduct?: boolean;
+  /** The variants that answer the customer's filters; absent when no filter asks anything of the variants. */
+  readonly matchingVariantIds?: readonly string[] | null;
 }
 
 export interface ProductPriceTiers {

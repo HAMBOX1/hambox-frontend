@@ -211,7 +211,8 @@ export class ProductsPageComponent implements OnInit {
   protected onShowResults(): void {
     const selection = this.panelSelection();
     this.onCloseMobileFilters();
-    void this.change(selection);
+    // Fewer results can leave someone who had scrolled down at the footer: bring the first ones back into view.
+    void this.change(selection).then(() => this.toolbarSection()?.nativeElement.scrollIntoView({ block: 'start' }));
   }
 
   protected onClearAll(): void {

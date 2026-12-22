@@ -116,4 +116,18 @@ describe('StorefrontFiltersPageComponent', () => {
     await preview.settle((url) => (url.includes('filter-panel') ? { groups: [], appliedAttributes: {}, categories: [], resultCount: 0, minPrice: null, maxPrice: null } : { items: [], totalCount: 0 }));
     expect(preview.host.querySelector('.pv__controls')!.textContent! + [...preview.host.querySelectorAll('.pv__note')].map((n) => n.textContent)).not.toMatch(english);
   });
+
+  it('previews the panel in the chosen language, whatever language the admin works in', async () => {
+    const preview = open(FilterPreviewComponent, 'ar');
+    preview.fixture.componentRef.setInput('scopeOptions', []);
+    const empty = { groups: [], appliedAttributes: {}, categories: [], resultCount: 0, minPrice: null, maxPrice: null };
+    const respond = (url: string) => (url.includes('i18n/en') ? en : url.includes('i18n/ar') ? ar : url.includes('filter-panel') ? empty : { items: [], totalCount: 0 });
+    await preview.settle(respond);
+    const title = () => preview.host.querySelector('.store-filters__title')!.textContent;
+    expect(title()).toBe(en.PRODUCTS.FILTERS.TITLE);
+    [...preview.host.querySelectorAll<HTMLButtonElement>('.pv__toggle button')].at(-1)!.click();
+    await preview.settle(respond);
+    expect(title()).toBe(ar.PRODUCTS.FILTERS.TITLE);
+    expect(preview.host.querySelector('.pv__controls')!.textContent).toContain(ar.ADMIN.FILTER_SHEETS.PV_SCOPE);
+  });
 });

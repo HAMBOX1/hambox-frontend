@@ -114,7 +114,7 @@ export class ProductsFacade {
     const configurations = this.enrichment.configurations();
     const marketingAvailable = this.marketingAvailability.available();
     const products = this.productsState().map((product, index) => ({
-      ...applyStorefrontEnrichment(mapProductToStoreProduct(product, language, index), configurations[product.id]),
+      ...applyStorefrontEnrichment(mapProductToStoreProduct(product, language, index), configurations[product.id], product.matchingVariantIds),
       hasMarketingPage: marketingAvailable.has(product.id),
     }));
     return this.sortPage(products);

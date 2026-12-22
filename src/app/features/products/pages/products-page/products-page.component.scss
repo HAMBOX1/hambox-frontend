@@ -23,6 +23,7 @@
 .storefront-store__category-nav-section,
 .storefront-store__toolbar-section {
   width: 100%;
+  scroll-margin-top: 5rem; // below the fixed header
 }
 
 // —— Content: sidebar + product grid ——

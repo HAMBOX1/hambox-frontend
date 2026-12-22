@@ -1285,7 +1285,7 @@
       "PV_LANG": "Language",
       "SEARCH_BOX": "Search box",
       "SEARCH_BOX_HINT": "Customers get a search box inside this filter. Useful when it has many values.",
-      "PV_DRAFT": "Showing your unsaved changes to this list (order, names, visibility). Save them in “Filter lists & order” to publish.",
+      "PV_DRAFT": "Showing your unsaved changes to this list (order, names, visibility, search box). Save them in “Filter lists & order” to publish.",
       "PV_LIVE": "Showing what customers see now for this category.",
       "LOADING": "Loading…",
       "LB_INTRO": "Create your own filters (Game Mode, Offers, Region...) and give them values. Then tag products with those values from the product page, in bulk from the products list, or from Excel in “Import / export”.",

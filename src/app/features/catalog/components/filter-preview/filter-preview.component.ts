@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { ProductFacetGroup, StorefrontFilterPanel } from '../../models/product.model';
 import { CategoryFilterItem } from '../../models/category.model';
 import { ProductApiService } from '../../services/product-api.service';
+import { PreviewLanguageDirective } from './preview-language.directive';
 import { StoreFiltersSidebarComponent } from '../../../products/components/store-filters-sidebar/store-filters-sidebar.component';
 import { StoreCategoryNode } from '../../../products/models/product';
 import { Products } from '../../../products/services/products';
@@ -23,7 +24,7 @@ import { EMPTY_SELECTION, sameSelection, StorefrontSelection } from '../../../pr
 @Component({
   selector: 'app-filter-preview',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, SelectModule, StoreFiltersSidebarComponent],
+  imports: [FormsModule, TranslatePipe, SelectModule, StoreFiltersSidebarComponent, PreviewLanguageDirective],
   template: `
     <div class="pv">
       <div class="pv__controls">
@@ -62,6 +63,7 @@ import { EMPTY_SELECTION, sameSelection, StorefrontSelection } from '../../../pr
       <div class="pv__stage" [class.pv__stage--mobile]="device() === 'mobile'">
         <div class="pv__frame" [class.pv__frame--mobile]="device() === 'mobile'" [attr.dir]="lang() === 'ar' ? 'rtl' : 'ltr'">
           <app-store-filters-sidebar
+            [appPreviewLanguage]="lang()"
             [selection]="selection()"
             [filterGroups]="groups()"
             [categoryNodes]="nodes()"
