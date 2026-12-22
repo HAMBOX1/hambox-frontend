@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -52,21 +53,20 @@ const EMPTY_FORM: FilterForm = {
 @Component({
   selector: 'app-filter-library',
   standalone: true,
-  imports: [DatePipe, FormsModule, ButtonModule, DialogModule, MultiSelectModule],
+  imports: [DatePipe, FormsModule, TranslatePipe, ButtonModule, DialogModule, MultiSelectModule],
   template: `
     <div class="library">
       <div class="library__head">
         <p class="library__intro">
-          Create your own filters (Game Mode, Offers, Region...) and give them values. Then tag products with those values from
-          the product page, or in bulk from the products list (More → Set filter values).
+          {{ 'ADMIN.FILTER_SHEETS.LB_INTRO' | translate }}
         </p>
-        <button pButton type="button" icon="pi pi-plus" label="New filter" [disabled]="!canEdit()" (click)="openCreate()"></button>
+        <button pButton type="button" icon="pi pi-plus" [label]="'ADMIN.FILTER_SHEETS.LB_NEW' | translate" [disabled]="!canEdit()" (click)="openCreate()"></button>
       </div>
 
       @if (loading()) {
-        <p class="library__note">Loading…</p>
+        <p class="library__note">{{ 'ADMIN.FILTER_SHEETS.LOADING' | translate }}</p>
       } @else if (filters().length === 0) {
-        <p class="library__note">No custom filters yet. Create one, for example “Game Mode” with Single Player and Multiplayer.</p>
+        <p class="library__note">{{ 'ADMIN.FILTER_SHEETS.LB_EMPTY' | translate }}</p>
       } @else {
         <ul class="library__list">
           @for (filter of filters(); track filter.id) {
@@ -78,18 +78,18 @@ const EMPTY_FORM: FilterForm = {
                     <span class="library__ar" dir="rtl">{{ filter.nameAr }}</span>
                   }
                   <span class="library__meta">
-                    {{ filter.isMultiSelect ? 'Multiple choice' : 'Single choice' }} · {{ filter.productCount }} product(s)
+                    {{ (filter.isMultiSelect ? 'ADMIN.FILTER_SHEETS.LB_MULTI' : 'ADMIN.FILTER_SHEETS.LB_SINGLE') | translate }} · {{ 'ADMIN.FILTER_SHEETS.LB_COUNT' | translate: { count: filter.productCount } }}
                     @if (filter.scopeCategoryIds.length) {
-                      · only in {{ filter.scopeCategoryIds.length }} categor{{ filter.scopeCategoryIds.length === 1 ? 'y' : 'ies' }}
+                      · {{ 'ADMIN.FILTER_SHEETS.LB_ONLY' | translate: { count: filter.scopeCategoryIds.length } }}
                     }
                     @if (!filter.isActive) {
-                      · <em>switched off</em>
+                      · <em>{{ 'ADMIN.FILTER_SHEETS.LB_OFF' | translate }}</em>
                     }
                   </span>
                 </div>
                 <div class="library__actions">
-                  <button pButton type="button" icon="pi pi-pencil" severity="secondary" [text]="true" aria-label="Edit" [disabled]="!canEdit()" (click)="openEdit(filter)"></button>
-                  <button pButton type="button" icon="pi pi-trash" severity="danger" [text]="true" aria-label="Delete" [disabled]="!canEdit()" (click)="remove(filter)"></button>
+                  <button pButton type="button" icon="pi pi-pencil" severity="secondary" [text]="true" [attr.aria-label]="'ADMIN.FILTER_SHEETS.LB_EDIT' | translate" [disabled]="!canEdit()" (click)="openEdit(filter)"></button>
+                  <button pButton type="button" icon="pi pi-trash" severity="danger" [text]="true" [attr.aria-label]="'ADMIN.FILTER_SHEETS.LB_DELETE' | translate" [disabled]="!canEdit()" (click)="remove(filter)"></button>
                 </div>
               </div>
               <div class="library__chips">
@@ -98,11 +98,11 @@ const EMPTY_FORM: FilterForm = {
                     {{ value.labelEn }} <small>{{ value.productCount ?? 0 }}</small>
                   </span>
                 } @empty {
-                  <span class="library__note">No values yet.</span>
+                  <span class="library__note">{{ 'ADMIN.FILTER_SHEETS.LB_NO_VALUES' | translate }}</span>
                 }
               </div>
               @if (filter.modifiedBy || filter.modifiedOnUtc) {
-                <small class="library__audit">Last changed {{ filter.modifiedOnUtc ? (filter.modifiedOnUtc | date: 'medium') : '' }}</small>
+                <small class="library__audit">{{ 'ADMIN.FILTER_SHEETS.LB_CHANGED' | translate }} {{ filter.modifiedOnUtc ? (filter.modifiedOnUtc | date: 'medium') : '' }}</small>
               }
             </li>
           }
@@ -111,7 +111,7 @@ const EMPTY_FORM: FilterForm = {
     </div>
 
     <p-dialog
-      [header]="form().id ? 'Edit filter' : 'New filter'"
+      [header]="(form().id ? 'ADMIN.FILTER_SHEETS.LB_EDIT' : 'ADMIN.FILTER_SHEETS.LB_NEW') | translate"
       [visible]="dialogOpen()"
       (visibleChange)="dialogOpen.set($event)"
       [modal]="true"
@@ -123,24 +123,24 @@ const EMPTY_FORM: FilterForm = {
       <div class="form">
         <div class="form__row">
           <label class="form__field">
-            <span>Name (English) *</span>
+            <span>{{ 'ADMIN.FILTER_SHEETS.LB_NAME_EN' | translate }}</span>
             <input type="text" maxlength="200" [ngModel]="form().nameEn" (ngModelChange)="patch({ nameEn: $event })" />
           </label>
           <label class="form__field">
-            <span>الاسم (عربي)</span>
+            <span>{{ 'ADMIN.FILTER_SHEETS.LB_NAME_AR' | translate }}</span>
             <input type="text" dir="rtl" maxlength="200" [ngModel]="form().nameAr" (ngModelChange)="patch({ nameAr: $event })" />
           </label>
         </div>
 
         <div class="form__checks">
-          <label><input type="checkbox" [ngModel]="form().isMultiSelect" (ngModelChange)="patch({ isMultiSelect: $event })" /> Customers can pick several values</label>
-          <label><input type="checkbox" [ngModel]="form().isActive" (ngModelChange)="patch({ isActive: $event })" /> Active (shown on the store)</label>
-          <label><input type="checkbox" [ngModel]="form().defaultExpanded" (ngModelChange)="patch({ defaultExpanded: $event })" /> Opens expanded</label>
-          <label><input type="checkbox" [ngModel]="form().showWhenEmpty" (ngModelChange)="patch({ showWhenEmpty: $event })" /> Show even when no product in view has it</label>
+          <label><input type="checkbox" [ngModel]="form().isMultiSelect" (ngModelChange)="patch({ isMultiSelect: $event })" /> {{ 'ADMIN.FILTER_SHEETS.LB_PICK' | translate }}</label>
+          <label><input type="checkbox" [ngModel]="form().isActive" (ngModelChange)="patch({ isActive: $event })" /> {{ 'ADMIN.FILTER_SHEETS.LB_ACTIVE' | translate }}</label>
+          <label><input type="checkbox" [ngModel]="form().defaultExpanded" (ngModelChange)="patch({ defaultExpanded: $event })" /> {{ 'ADMIN.FILTER_SHEETS.LB_EXPANDED' | translate }}</label>
+          <label><input type="checkbox" [ngModel]="form().showWhenEmpty" (ngModelChange)="patch({ showWhenEmpty: $event })" /> {{ 'ADMIN.FILTER_SHEETS.LB_SHOW_EMPTY' | translate }}</label>
         </div>
 
         <div class="form__field">
-          <span>Show only in these platforms / categories (empty = everywhere)</span>
+          <span>{{ 'ADMIN.FILTER_SHEETS.LB_SCOPE' | translate }}</span>
           <p-multiSelect
             [options]="[...scopeOptions()]"
             optionLabel="label"
@@ -148,7 +148,7 @@ const EMPTY_FORM: FilterForm = {
             display="chip"
             [filter]="true"
             appendTo="body"
-            placeholder="Everywhere"
+            [placeholder]="'ADMIN.FILTER_SHEETS.LB_EVERYWHERE' | translate"
             [ngModel]="form().scopeCategoryIds"
             (ngModelChange)="patch({ scopeCategoryIds: $event ?? [] })"
           />
@@ -156,25 +156,25 @@ const EMPTY_FORM: FilterForm = {
 
         <div class="form__values">
           <div class="form__values-head">
-            <strong>Values</strong>
-            <button pButton type="button" size="small" icon="pi pi-plus" label="Add value" severity="secondary" (click)="addValue()"></button>
+            <strong>{{ 'ADMIN.FILTER_SHEETS.LB_VALUES' | translate }}</strong>
+            <button pButton type="button" size="small" icon="pi pi-plus" [label]="'ADMIN.FILTER_SHEETS.LB_ADD_VALUE' | translate" severity="secondary" (click)="addValue()"></button>
           </div>
           @for (value of form().values; track $index; let i = $index; let first = $first; let last = $last) {
             <div class="form__value" [class.is-off]="!value.isActive">
-              <input type="text" placeholder="Value (English)" [ngModel]="value.labelEn" (ngModelChange)="patchValue(i, { labelEn: $event })" />
-              <input type="text" dir="rtl" placeholder="القيمة (عربي)" [ngModel]="value.labelAr" (ngModelChange)="patchValue(i, { labelAr: $event })" />
-              <label class="form__value-active" title="Shown to customers">
+              <input type="text" [placeholder]="'ADMIN.FILTER_SHEETS.LB_VALUE_EN' | translate" [ngModel]="value.labelEn" (ngModelChange)="patchValue(i, { labelEn: $event })" />
+              <input type="text" dir="rtl" [placeholder]="'ADMIN.FILTER_SHEETS.LB_VALUE_AR' | translate" [ngModel]="value.labelAr" (ngModelChange)="patchValue(i, { labelAr: $event })" />
+              <label class="form__value-active" [title]="'ADMIN.FILTER_SHEETS.LB_SHOWN' | translate">
                 <input type="checkbox" [ngModel]="value.isActive" (ngModelChange)="patchValue(i, { isActive: $event })" />
-                <span>On</span>
+                <span>{{ 'ADMIN.FILTER_SHEETS.LB_ON' | translate }}</span>
               </label>
-              <button type="button" class="form__icon" aria-label="Move up" [disabled]="first" (click)="moveValue(i, -1)"><i class="pi pi-arrow-up"></i></button>
-              <button type="button" class="form__icon" aria-label="Move down" [disabled]="last" (click)="moveValue(i, 1)"><i class="pi pi-arrow-down"></i></button>
-              <button type="button" class="form__icon form__icon--danger" aria-label="Remove value" (click)="removeValue(i)"><i class="pi pi-trash"></i></button>
+              <button type="button" class="form__icon" [attr.aria-label]="'ADMIN.CATALOG_UI.MOVE_UP' | translate" [disabled]="first" (click)="moveValue(i, -1)"><i class="pi pi-arrow-up"></i></button>
+              <button type="button" class="form__icon" [attr.aria-label]="'ADMIN.CATALOG_UI.MOVE_DOWN' | translate" [disabled]="last" (click)="moveValue(i, 1)"><i class="pi pi-arrow-down"></i></button>
+              <button type="button" class="form__icon form__icon--danger" [attr.aria-label]="'ADMIN.FILTER_SHEETS.LB_REMOVE_VALUE' | translate" (click)="removeValue(i)"><i class="pi pi-trash"></i></button>
             </div>
           } @empty {
-            <p class="library__note">Add the values customers can choose, e.g. Single Player, Multiplayer.</p>
+            <p class="library__note">{{ 'ADMIN.FILTER_SHEETS.LB_VALUES_HINT' | translate }}</p>
           }
-          <small class="library__note">Removing a value also takes it off the products that had it. Products themselves are never deleted.</small>
+          <small class="library__note">{{ 'ADMIN.FILTER_SHEETS.LB_REMOVE_NOTE' | translate }}</small>
         </div>
 
         @if (error()) {
@@ -182,8 +182,8 @@ const EMPTY_FORM: FilterForm = {
         }
       </div>
       <div class="admin-dialog__actions">
-        <button pButton type="button" label="Cancel" severity="secondary" (click)="dialogOpen.set(false)"></button>
-        <button pButton type="button" label="Save" icon="pi pi-check" [loading]="saving()" (click)="save()"></button>
+        <button pButton type="button" [label]="'ADMIN.FILTER_SHEETS.CANCEL' | translate" severity="secondary" (click)="dialogOpen.set(false)"></button>
+        <button pButton type="button" [label]="'ADMIN.FILTER_SHEETS.SAVE' | translate" icon="pi pi-check" [loading]="saving()" (click)="save()"></button>
       </div>
     </p-dialog>
   `,
@@ -368,6 +368,7 @@ const EMPTY_FORM: FilterForm = {
 export class FilterLibraryComponent implements OnInit {
   private readonly api = inject(FilterLibraryApiService);
   private readonly messages = inject(MessageService);
+  private readonly translate = inject(TranslateService);
 
   /** Platforms and categories a filter can be limited to (the page already loaded them). */
   readonly categories = input<readonly ScopeOption[]>([]);
@@ -444,11 +445,11 @@ export class FilterLibraryComponent implements OnInit {
   protected async save(): Promise<void> {
     const f = this.form();
     if (!f.nameEn.trim()) {
-      this.error.set('The filter needs a name.');
+      this.error.set(this.text('LB_NEEDS_NAME'));
       return;
     }
     if (f.values.some((value) => !value.labelEn.trim())) {
-      this.error.set('Every value needs a name (English).');
+      this.error.set(this.text('LB_NEEDS_LABEL'));
       return;
     }
 
@@ -473,27 +474,31 @@ export class FilterLibraryComponent implements OnInit {
     try {
       await firstValueFrom(f.id ? this.api.update(f.id, input) : this.api.create(input));
       this.dialogOpen.set(false);
-      this.messages.add({ severity: 'success', summary: 'Filter saved', life: 3000 });
+      this.messages.add({ severity: 'success', summary: this.text('LB_SAVED'), life: 3000 });
       await this.load();
     } catch (error) {
-      this.error.set(error instanceof ApiError && error.message ? error.message : 'Could not save the filter.');
+      this.error.set(error instanceof ApiError && error.message ? error.message : this.text('LB_SAVE_FAILED'));
     } finally {
       this.saving.set(false);
     }
   }
 
   protected async remove(filter: FilterDefinition): Promise<void> {
-    if (!confirm(`Delete the filter “${filter.nameEn}”? Its values are removed from ${filter.productCount} product(s); the products themselves stay.`)) {
+    if (!confirm(this.text('LB_DELETE_CONFIRM', { name: filter.nameEn, count: filter.productCount }))) {
       return;
     }
 
     try {
       await firstValueFrom(this.api.delete(filter.id));
-      this.messages.add({ severity: 'success', summary: 'Filter deleted', life: 3000 });
+      this.messages.add({ severity: 'success', summary: this.text('LB_DELETED'), life: 3000 });
       await this.load();
     } catch {
-      this.messages.add({ severity: 'error', summary: 'Could not delete the filter', life: 4000 });
+      this.messages.add({ severity: 'error', summary: this.text('LB_DELETE_FAILED'), life: 4000 });
     }
+  }
+
+  private text(key: string, params?: object): string {
+    return this.translate.instant(`ADMIN.FILTER_SHEETS.${key}`, params) as string;
   }
 
   private async load(): Promise<void> {
@@ -501,7 +506,7 @@ export class FilterLibraryComponent implements OnInit {
     try {
       this.filters.set(await firstValueFrom(this.api.list()));
     } catch {
-      this.messages.add({ severity: 'error', summary: 'Could not load the filters', life: 4000 });
+      this.messages.add({ severity: 'error', summary: this.text('LB_LOAD_FAILED'), life: 4000 });
     } finally {
       this.loading.set(false);
     }

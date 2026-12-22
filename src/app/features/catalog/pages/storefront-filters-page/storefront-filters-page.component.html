@@ -5,25 +5,29 @@
     [title]="'ADMIN.CATALOG_UI.STOREFRONT_FILTERS' | translate"
     [subtitle]="'ADMIN.CATALOG_UI.CHOOSE_WHICH_FILTERS_CUSTOMERS_SEE_FOR_EACH' | translate"
     [breadcrumbs]="breadcrumbs"
-  />
+  >
+    @if (tab() === 'lists') {
+      <app-catalog-sheet-actions adminHeaderActions entityType="FilterLists" />
+    }
+  </app-admin-page-header>
 
   <div class="store-filters__tabs" role="tablist">
     <button type="button" role="tab" class="store-filters__tab" [class.is-active]="tab() === 'lists'" [attr.aria-selected]="tab() === 'lists'" (click)="tab.set('lists')">
-      Filter lists &amp; order
+      {{ 'ADMIN.FILTER_SHEETS.TAB_LISTS' | translate }}
     </button>
     <button type="button" role="tab" class="store-filters__tab" [class.is-active]="tab() === 'library'" [attr.aria-selected]="tab() === 'library'" (click)="tab.set('library')">
-      Filter library
+      {{ 'ADMIN.FILTER_SHEETS.TAB_LIBRARY' | translate }}
     </button>
     <button type="button" role="tab" class="store-filters__tab" [class.is-active]="tab() === 'sheets'" [attr.aria-selected]="tab() === 'sheets'" (click)="tab.set('sheets')">
-      Import / export
+      {{ 'ADMIN.FILTER_SHEETS.TAB_SHEETS' | translate }}
     </button>
     <button type="button" role="tab" class="store-filters__tab" [class.is-active]="tab() === 'preview'" [attr.aria-selected]="tab() === 'preview'" (click)="tab.set('preview')">
-      Preview
+      {{ 'ADMIN.FILTER_SHEETS.TAB_PREVIEW' | translate }}
     </button>
   </div>
 
   @if (tab() === 'preview') {
-    <app-filter-preview [draftItems]="items()" [editedCategoryId]="selectedId()" [scopeOptions]="previewScopes()" />
+    <app-filter-preview [draftItems]="items()" [editedCategoryId]="selectedId()" [scopeOptions]="scopeOptions()" />
   } @else if (tab() === 'sheets') {
     <app-filter-import-export [categories]="scopeOptions()" />
   } @else if (tab() === 'library') {
@@ -53,8 +57,8 @@
     </nav>
 
     <div class="store-filters__editor">
-      <h2 class="store-filters__title">{{ selectedName() }}</h2>
-      <p class="store-filters__note">{{ sourceNote() }}</p>
+      <h2 class="store-filters__title">{{ selectedId() === defaultListId ? ('ADMIN.FILTER_SHEETS.DEFAULT_LIST' | translate) : selectedName() }}</h2>
+      <p class="store-filters__note">@if (sourceNote(); as note) { {{ note.key | translate: note.params }} }</p>
 
       @if (loading()) {
         <p class="store-filters__note">{{ 'ADMIN.CATALOG_UI.LOADING' | translate }}</p>
@@ -72,9 +76,9 @@
               (dragend)="dragIndex.set(null)"
             >
               <div class="store-filters__item-head">
-                <i class="pi pi-bars store-filters__grip" aria-hidden="true" title="Drag to reorder"></i>
+                <i class="pi pi-bars store-filters__grip" aria-hidden="true" [title]="'ADMIN.FILTER_SHEETS.DRAG' | translate"></i>
                 <strong>{{ item.defaultName }}</strong>
-                <span class="store-filters__count">{{ item.productCount }} product(s) here</span>
+                <span class="store-filters__count">{{ (selectedId() === defaultListId ? 'ADMIN.FILTER_SHEETS.COUNT_ALL' : 'ADMIN.FILTER_SHEETS.COUNT_HERE') | translate: { count: item.productCount, published: item.publishedCount ?? 0 } }}</span>
               </div>
               <div class="store-filters__names">
                 <input
@@ -88,7 +92,7 @@
                   pInputText
                   type="text"
                   dir="rtl"
-                  placeholder="الاسم المعروض (AR) — اختياري"
+                  [placeholder]="'ADMIN.FILTER_SHEETS.NAME_AR' | translate"
                   [ngModel]="item.displayNameAr"
                   (ngModelChange)="rename(i, 'displayNameAr', $event)"
                 />
@@ -107,7 +111,7 @@
                   (ngModelChange)="setDependsOnGroup(i, $event)"
                 />
                 @if (item.dependsOnGroupKey) {
-                  <span class="store-filters__condition-label">is</span>
+                  <span class="store-filters__condition-label">{{ 'ADMIN.FILTER_SHEETS.IS' | translate }}</span>
                   <p-multiSelect
                     class="store-filters__condition-select"
                     [options]="[...valueChoices(item.dependsOnGroupKey)]"
@@ -158,7 +162,7 @@
             (ngModelChange)="addKey.set($event)"
           >
             <ng-template let-group #item>
-              {{ group.defaultName }} <small>({{ group.productCount }} product(s) here)</small>
+              {{ group.defaultName }} <small>({{ (selectedId() === defaultListId ? 'ADMIN.FILTER_SHEETS.COUNT_ALL' : 'ADMIN.FILTER_SHEETS.COUNT_HERE') | translate: { count: group.productCount, published: group.publishedCount ?? 0 } }})</small>
             </ng-template>
           </p-select>
           <button pButton type="button" [label]="'ADMIN.CATALOG_UI.ADD' | translate" icon="pi pi-plus" severity="secondary" [disabled]="!addKey()" (click)="addFilter()"></button>
@@ -166,13 +170,13 @@
 
         @if (versions().length) {
           <details class="store-filters__history">
-            <summary>Earlier versions of this list ({{ versions().length }})</summary>
+            <summary>{{ 'ADMIN.FILTER_SHEETS.VERSIONS' | translate: { count: versions().length } }}</summary>
             <ul>
               @for (version of versions(); track version.id) {
                 <li>
-                  <span>{{ version.changedOnUtc | date: 'medium' }} · {{ version.action }} · {{ version.itemCount }} filter(s) · {{ version.changedBy || 'unknown' }}</span>
+                  <span>{{ version.changedOnUtc | date: 'medium' }} · {{ 'ADMIN.FILTER_SHEETS.ACTION_' + version.action.toUpperCase() | translate }} · {{ 'ADMIN.FILTER_SHEETS.VERSION_FILTERS' | translate: { count: version.itemCount } }} · {{ version.changedBy || ('ADMIN.FILTER_SHEETS.UNKNOWN' | translate) }}</span>
                   @if (permissions.Catalog.Categories.Edit | hamboxHasPermission) {
-                    <button type="button" class="store-filters__link" (click)="restoreVersion(version)">Restore</button>
+                    <button type="button" class="store-filters__link" (click)="restoreVersion(version)">{{ 'ADMIN.FILTER_SHEETS.RESTORE' | translate }}</button>
                   }
                 </li>
               }

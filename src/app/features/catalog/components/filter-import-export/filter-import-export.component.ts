@@ -2,13 +2,18 @@ import { DatePipe } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { firstValueFrom } from 'rxjs';
 
+import { PERMISSIONS } from '../../../../core/permissions/permission.constants';
+import { PermissionService } from '../../../../core/permissions/permission.service';
 import { API_BASE_URL } from '../../../../core/tokens/api-base-url.token';
 import { ApiError } from '../../../../core/models/api-error.model';
+import { HasPermissionPipe } from '../../../../shared/pipes/has-permission.pipe';
 
 interface Issue {
   readonly row: number;
@@ -21,11 +26,24 @@ interface Change {
   readonly filterKey: string;
   readonly oldValues: string;
   readonly newValues: string;
+  readonly variantId?: string | null;
+  readonly sku?: string | null;
+  /** The variant takes its product's values, before and after. */
+  readonly oldFollows?: boolean;
+  readonly newFollows?: boolean;
+  /** Set for a library change: the value it is about (none for the filter itself) and the column of the sheet. */
+  readonly valueKey?: string | null;
+  readonly field?: string | null;
 }
 
 interface Preview {
   readonly totalRows: number;
   readonly productsToChange: number;
+  readonly variantsToChange: number;
+  readonly filtersToCreate: number;
+  readonly filtersToUpdate: number;
+  readonly unchangedRows: number;
+  readonly totalChanges: number;
   readonly valuesToAdd: number;
   readonly valuesToRemove: number;
   readonly errors: readonly Issue[];
@@ -34,6 +52,7 @@ interface Preview {
   readonly newValues: readonly string[];
   readonly applied: boolean;
   readonly logId: string | null;
+  readonly fingerprint: string;
 }
 
 interface ImportLog {
@@ -43,7 +62,6 @@ interface ImportLog {
   readonly fileName: string;
   readonly rowCount: number;
   readonly changedCount: number;
-  readonly createdBy: string | null;
   readonly appliedOnUtc: string;
   readonly undoneOnUtc: string | null;
 }
@@ -51,140 +69,169 @@ interface ImportLog {
 type ImportKind = 'products' | 'definitions';
 
 /**
- * Bulk management of filters from Excel / CSV: export the filter library or the products with their filter values, fill the
+ * Bulk management of filters from Excel / CSV: export the filter library or the products and variants with their filter values, fill the
  * sheet in, then check it (nothing is changed), apply it, and undo it from the history if needed.
  */
 @Component({
   selector: 'app-filter-import-export',
   standalone: true,
-  imports: [DatePipe, FormsModule, ButtonModule, SelectModule],
+  imports: [DatePipe, FormsModule, RouterLink, TranslatePipe, ButtonModule, SelectModule, HasPermissionPipe],
   template: `
     <div class="ie">
       <section class="ie__card">
-        <h3>Export</h3>
-        <p class="ie__note">Download the filter library, or products with the filter values they carry (one column per filter; several values are separated by “|”).</p>
+        <h3>{{ 'ADMIN.FILTER_SHEETS.EXPORT' | translate }}</h3>
+        <p class="ie__note">{{ 'ADMIN.FILTER_SHEETS.EXPORT_NOTE' | translate }}</p>
         <div class="ie__row">
           <p-select
-            [options]="[...scopeOptions()]"
+            [options]="[...categories()]"
             optionLabel="label"
             optionValue="id"
             [showClear]="true"
             [filter]="true"
             appendTo="body"
-            placeholder="All products"
+            [placeholder]="'ADMIN.FILTER_SHEETS.ALL_PRODUCTS' | translate"
             [ngModel]="exportCategoryId()"
             (ngModelChange)="exportCategoryId.set($event)"
           />
           <p-select [options]="formats" optionLabel="label" optionValue="value" appendTo="body" [ngModel]="format()" (ngModelChange)="format.set($event)" />
         </div>
         <div class="ie__row">
-          <button pButton type="button" icon="pi pi-download" label="Products with filters" severity="secondary" [loading]="busy() === 'products'" (click)="download('products')"></button>
-          <button pButton type="button" icon="pi pi-download" label="Filter library" severity="secondary" [loading]="busy() === 'definitions'" (click)="download('definitions')"></button>
-          <button pButton type="button" icon="pi pi-file" label="Empty template" severity="secondary" [text]="true" [loading]="busy() === 'template'" (click)="download('template')"></button>
+          @if (permissions.Products.View | hamboxHasPermission) {
+            <button pButton type="button" data-testid="export-products" icon="pi pi-download" [label]="'ADMIN.FILTER_SHEETS.EXPORT_PRODUCTS' | translate" severity="secondary" [loading]="busy() === 'products'" (click)="download('products')"></button>
+            <button pButton type="button" icon="pi pi-file" [label]="'ADMIN.FILTER_SHEETS.TEMPLATE' | translate" severity="secondary" [text]="true" [loading]="busy() === 'template'" (click)="download('template')"></button>
+          }
+          @if (permissions.Categories.View | hamboxHasPermission) {
+            <button pButton type="button" data-testid="export-definitions" icon="pi pi-download" [label]="'ADMIN.FILTER_SHEETS.EXPORT_LIBRARY' | translate" severity="secondary" [loading]="busy() === 'definitions'" (click)="download('definitions')"></button>
+          }
         </div>
       </section>
 
+      @if (kinds().length) {
       <section class="ie__card">
-        <h3>Import</h3>
+        <h3>{{ 'ADMIN.FILTER_SHEETS.IMPORT' | translate }}</h3>
         <div class="ie__row">
-          <p-select
-            [options]="kinds"
-            optionLabel="label"
-            optionValue="value"
-            appendTo="body"
-            [ngModel]="kind()"
-            (ngModelChange)="kind.set($event); reset()"
-          />
-          <input type="file" accept=".xlsx,.csv" (change)="onFile($event)" />
+          <p-select [options]="[...kinds()]" optionValue="value" appendTo="body" [ngModel]="chosenKind()" (ngModelChange)="kind.set($event); reset()">
+            <ng-template #item let-option>{{ option.labelKey | translate }}</ng-template>
+            <ng-template #selectedItem let-option>{{ option.labelKey | translate }}</ng-template>
+          </p-select>
+          <input type="file" accept=".xlsx,.csv" [attr.aria-label]="'ADMIN.FILTER_SHEETS.FILE' | translate" (change)="onFile($event)" />
         </div>
-        @if (kind() === 'products') {
-          <p class="ie__note">
-            Each row is one product (ProductId or SKU) and each filter is a column. Only the filter values change: never prices, stock,
-            suppliers, orders or the products themselves. Columns that are not in the sheet are left alone.
-          </p>
+        @if (chosenKind() === 'products') {
+          <p class="ie__note">{{ 'ADMIN.FILTER_SHEETS.PRODUCTS_NOTE' | translate }}</p>
+          <p class="ie__note">{{ 'ADMIN.FILTER_SHEETS.VARIANTS_NOTE' | translate }}</p>
           <div class="ie__row">
-            <p-select [options]="modes" optionLabel="label" optionValue="value" appendTo="body" [ngModel]="mode()" (ngModelChange)="mode.set($event); reset()" />
-            <label class="ie__check"><input type="checkbox" [ngModel]="allowNew()" (ngModelChange)="allowNew.set($event); reset()" /> Allow new values (they are created, named from the sheet)</label>
+            <p-select [options]="modes" optionValue="value" appendTo="body" [ngModel]="mode()" (ngModelChange)="mode.set($event); reset()">
+              <ng-template #item let-option>{{ option.labelKey | translate }}</ng-template>
+              <ng-template #selectedItem let-option>{{ option.labelKey | translate }}</ng-template>
+            </p-select>
+            <label class="ie__check"><input type="checkbox" [ngModel]="allowNew()" (ngModelChange)="allowNew.set($event); reset()" /> {{ 'ADMIN.FILTER_SHEETS.ALLOW_NEW' | translate }}</label>
           </div>
         } @else {
-          <p class="ie__note">Creates or updates filters and their values from the sheet. It never deletes a filter or a value.</p>
+          <p class="ie__note">{{ 'ADMIN.FILTER_SHEETS.LIBRARY_NOTE' | translate }}</p>
         }
         <div class="ie__row">
-          <button pButton type="button" icon="pi pi-search" label="Check the file" [disabled]="!file()" [loading]="busy() === 'check'" (click)="run(false)"></button>
-          <button pButton type="button" icon="pi pi-check" label="Apply" [disabled]="!canApply()" [loading]="busy() === 'apply'" (click)="run(true)"></button>
+          <button pButton type="button" icon="pi pi-search" [label]="'ADMIN.FILTER_SHEETS.CHECK' | translate" [disabled]="!file() || !!busy()" [loading]="busy() === 'check'" (click)="run(false)"></button>
+          <button pButton type="button" icon="pi pi-check" [label]="'ADMIN.FILTER_SHEETS.APPLY' | translate" [disabled]="!canApply()" [loading]="busy() === 'apply'" (click)="run(true)"></button>
         </div>
 
         @if (preview(); as result) {
-          <div class="ie__result" [class.has-errors]="result.errors.length > 0">
+          <div class="ie__result" [class.has-errors]="result.errors.length > 0" role="status">
             <strong>
               @if (result.applied) {
-                Applied.
+                {{ 'ADMIN.FILTER_SHEETS.APPLIED' | translate }}
               } @else if (result.errors.length > 0) {
-                {{ result.errors.length }} problem(s): fix the file and upload it again.
+                {{ 'ADMIN.FILTER_SHEETS.PROBLEMS' | translate: { count: result.errors.length } }}
+              } @else if (result.totalChanges === 0) {
+                {{ 'ADMIN.FILTER_SHEETS.NOTHING' | translate }}
               } @else {
-                Ready to apply.
+                {{ 'ADMIN.FILTER_SHEETS.READY' | translate }}
               }
             </strong>
-            <span>{{ result.totalRows }} row(s) · {{ result.productsToChange }} to change · {{ result.valuesToAdd }} value(s) added · {{ result.valuesToRemove }} removed</span>
+            <span>
+              @if (chosenKind() === 'products') {
+                {{ 'ADMIN.FILTER_SHEETS.PRODUCT_COUNTS' | translate: { products: result.productsToChange, variants: result.variantsToChange, added: result.valuesToAdd, removed: result.valuesToRemove } }}
+              } @else {
+                {{ 'ADMIN.FILTER_SHEETS.LIBRARY_COUNTS' | translate: { created: result.filtersToCreate, updated: result.filtersToUpdate, added: result.valuesToAdd } }}
+              }
+              {{ 'ADMIN.FILTER_SHEETS.UNCHANGED' | translate: { count: result.unchangedRows, total: result.totalRows } }}
+            </span>
 
             @for (warning of result.warnings; track $index) {
-              <p class="ie__warn">{{ warning.row ? 'Row ' + warning.row + ': ' : '' }}{{ warning.message }}</p>
+              <p class="ie__warn">{{ warning.row ? ('ADMIN.FILTER_SHEETS.ROW' | translate: { row: warning.row }) + ' ' : '' }}<bdi>{{ warning.message }}</bdi></p>
             }
             @if (result.newValues.length) {
-              <p class="ie__warn">New values that will be created: {{ result.newValues.join(', ') }}</p>
+              <p class="ie__warn">{{ 'ADMIN.FILTER_SHEETS.NEW_VALUES' | translate }} <bdi>{{ result.newValues.join(', ') }}</bdi></p>
             }
             @if (result.errors.length) {
               <ul class="ie__errors">
                 @for (error of result.errors.slice(0, 30); track $index) {
-                  <li>Row {{ error.row }}: {{ error.message }}</li>
+                  <li>{{ error.row ? ('ADMIN.FILTER_SHEETS.ROW' | translate: { row: error.row }) + ' ' : '' }}<bdi>{{ error.message }}</bdi></li>
                 }
               </ul>
               @if (result.errors.length > 30) {
-                <p class="ie__note">…and {{ result.errors.length - 30 }} more in the report.</p>
+                <p class="ie__note">{{ 'ADMIN.FILTER_SHEETS.MORE_ERRORS' | translate: { count: result.errors.length - 30 } }}</p>
               }
-              <button pButton type="button" size="small" icon="pi pi-download" label="Download the error report" severity="secondary" (click)="downloadReport(result)"></button>
+              <button pButton type="button" size="small" icon="pi pi-download" [label]="'ADMIN.FILTER_SHEETS.ERROR_REPORT' | translate" severity="secondary" (click)="downloadReport(result)"></button>
             }
             @if (result.changes.length) {
               <div class="ie__table-wrap">
                 <table class="ie__table">
-                  <thead><tr><th>Product</th><th>Filter</th><th>Before</th><th>After</th></tr></thead>
+                  <thead>
+                    <tr>
+                      @if (chosenKind() === 'products') {
+                        <th>{{ 'ADMIN.FILTER_SHEETS.PRODUCT' | translate }}</th><th>{{ 'ADMIN.FILTER_SHEETS.VARIANT' | translate }}</th><th>{{ 'ADMIN.FILTER_SHEETS.FILTER' | translate }}</th>
+                      } @else {
+                        <th>{{ 'ADMIN.FILTER_SHEETS.FILTER' | translate }}</th><th>{{ 'ADMIN.FILTER_SHEETS.VALUE' | translate }}</th><th>{{ 'ADMIN.FILTER_SHEETS.COLUMN' | translate }}</th>
+                      }
+                      <th>{{ 'ADMIN.FILTER_SHEETS.BEFORE' | translate }}</th><th>{{ 'ADMIN.FILTER_SHEETS.AFTER' | translate }}</th>
+                    </tr>
+                  </thead>
                   <tbody>
                     @for (change of result.changes; track $index) {
-                      <tr><td>{{ change.productName }}</td><td>{{ change.filterKey }}</td><td>{{ change.oldValues || '—' }}</td><td>{{ change.newValues || '—' }}</td></tr>
+                      <tr>
+                        @if (chosenKind() === 'products') {
+                          <td>{{ change.productName }}</td><td>{{ change.sku || '—' }}</td><td>{{ change.filterKey }}</td>
+                        } @else {
+                          <td>{{ change.productName }} <small>({{ change.filterKey }})</small></td><td>{{ change.valueKey || '—' }}</td><td>{{ change.field }}</td>
+                        }
+                        <td>{{ change.oldFollows ? ('ADMIN.FILTER_SHEETS.FOLLOWS' | translate: { values: change.oldValues || '—' }) : change.oldValues || '—' }}</td>
+                        <td>{{ change.newFollows ? ('ADMIN.FILTER_SHEETS.FOLLOWS' | translate: { values: change.newValues || '—' }) : change.newValues || '—' }}</td>
+                      </tr>
                     }
                   </tbody>
                 </table>
               </div>
-              @if (result.productsToChange > result.changes.length) {
-                <p class="ie__note">Showing the first {{ result.changes.length }} changes.</p>
+              @if (result.totalChanges > result.changes.length) {
+                <p class="ie__note">{{ 'ADMIN.FILTER_SHEETS.FIRST_CHANGES' | translate: { shown: result.changes.length, total: result.totalChanges } }}</p>
               }
             }
           </div>
         }
       </section>
+      }
 
       <section class="ie__card">
-        <h3>Import history</h3>
+        <h3>{{ 'ADMIN.FILTER_SHEETS.HISTORY' | translate }}</h3>
+        <p class="ie__note">{{ 'ADMIN.FILTER_SHEETS.HISTORY_NOTE' | translate }} <a routerLink="/admin/catalog-history">{{ 'ADMIN.FILTER_SHEETS.CHANGE_HISTORY' | translate }}</a></p>
         @if (logs().length === 0) {
-          <p class="ie__note">No imports yet.</p>
+          <p class="ie__note">{{ 'ADMIN.FILTER_SHEETS.NO_IMPORTS' | translate }}</p>
         } @else {
           <div class="ie__table-wrap">
             <table class="ie__table">
-              <thead><tr><th>When</th><th>What</th><th>File</th><th>Rows</th><th>Changed</th><th>By</th><th></th></tr></thead>
+              <thead><tr><th>{{ 'ADMIN.FILTER_SHEETS.WHEN' | translate }}</th><th>{{ 'ADMIN.FILTER_SHEETS.WHAT' | translate }}</th><th>{{ 'ADMIN.FILTER_SHEETS.FILE' | translate }}</th><th>{{ 'ADMIN.FILTER_SHEETS.ROWS' | translate }}</th><th>{{ 'ADMIN.FILTER_SHEETS.CHANGED' | translate }}</th><th></th></tr></thead>
               <tbody>
                 @for (log of logs(); track log.id) {
                   <tr [class.is-undone]="log.undoneOnUtc">
                     <td>{{ log.appliedOnUtc | date: 'medium' }}</td>
-                    <td>{{ log.kind }} · {{ log.mode }}</td>
+                    <td>{{ whatKey(log) | translate }}</td>
                     <td>{{ log.fileName }}</td>
                     <td>{{ log.rowCount }}</td>
                     <td>{{ log.changedCount }}</td>
-                    <td>{{ log.createdBy }}</td>
                     <td>
                       @if (log.undoneOnUtc) {
-                        <em>undone</em>
-                      } @else if (log.kind === 'Products') {
-                        <button pButton type="button" size="small" label="Undo" severity="secondary" [text]="true" (click)="undo(log)"></button>
+                        <em>{{ 'ADMIN.FILTER_SHEETS.UNDONE' | translate }}</em>
+                      } @else if (log.kind === 'Products' && (permissions.Products.Edit | hamboxHasPermission)) {
+                        <button pButton type="button" size="small" [label]="'ADMIN.FILTER_SHEETS.UNDO' | translate" severity="secondary" [text]="true" [disabled]="!!busy()" (click)="undo(log)"></button>
                       }
                     </td>
                   </tr>
@@ -284,28 +331,34 @@ export class FilterImportExportComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(API_BASE_URL);
   private readonly messages = inject(MessageService);
+  private readonly translate = inject(TranslateService);
+  private readonly staff = inject(PermissionService);
 
   /** Platforms / categories the product export can be limited to. */
   readonly categories = input<readonly { id: string; label: string }[]>([]);
-  protected readonly scopeOptions = computed(() => this.categories());
+  protected readonly permissions = PERMISSIONS.Catalog;
 
   protected readonly formats = [
     { label: 'Excel (.xlsx)', value: 'xlsx' },
     { label: 'CSV', value: 'csv' },
   ];
-  protected readonly kinds = [
-    { label: 'Products and their filter values', value: 'products' as ImportKind },
-    { label: 'Filters and their values (library)', value: 'definitions' as ImportKind },
-  ];
+  /** The sheets this member of staff may import. */
+  protected readonly kinds = computed(() =>
+    [
+      { labelKey: 'ADMIN.FILTER_SHEETS.KIND_PRODUCTS', value: 'products' as ImportKind, permission: PERMISSIONS.Catalog.Products.Edit },
+      { labelKey: 'ADMIN.FILTER_SHEETS.KIND_LIBRARY', value: 'definitions' as ImportKind, permission: PERMISSIONS.Catalog.Categories.Edit },
+    ].filter((kind) => this.staff.isOwner() || this.staff.hasPermission(kind.permission)),
+  );
   protected readonly modes = [
-    { label: 'Add values (merge with existing)', value: 'Merge' },
-    { label: 'Replace existing values', value: 'Replace' },
-    { label: 'Remove these values', value: 'Remove' },
+    { labelKey: 'ADMIN.FILTER_SHEETS.MODE_MERGE', value: 'Merge' },
+    { labelKey: 'ADMIN.FILTER_SHEETS.MODE_REPLACE', value: 'Replace' },
+    { labelKey: 'ADMIN.FILTER_SHEETS.MODE_REMOVE', value: 'Remove' },
   ];
 
   protected readonly format = signal('xlsx');
   protected readonly exportCategoryId = signal<string | null>(null);
   protected readonly kind = signal<ImportKind>('products');
+  protected readonly chosenKind = computed(() => this.kinds().find((k) => k.value === this.kind())?.value ?? this.kinds()[0]?.value ?? 'products');
   protected readonly mode = signal('Merge');
   protected readonly allowNew = signal(false);
   protected readonly file = signal<File | null>(null);
@@ -315,7 +368,7 @@ export class FilterImportExportComponent implements OnInit {
 
   protected readonly canApply = computed(() => {
     const result = this.preview();
-    return !!this.file() && !!result && !result.applied && result.errors.length === 0 && (result.productsToChange > 0 || result.valuesToAdd > 0);
+    return !!this.file() && !this.busy() && !!result && !result.applied && result.errors.length === 0 && result.totalChanges > 0;
   });
 
   ngOnInit(): void {
@@ -350,7 +403,7 @@ export class FilterImportExportComponent implements OnInit {
       const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)?.[1] ?? `filters.${this.format()}`;
       this.save(response.body as Blob, decodeURIComponent(name));
     } catch {
-      this.messages.add({ severity: 'error', summary: 'Could not create the file', life: 4000 });
+      this.messages.add({ severity: 'error', summary: this.text('EXPORT_FAILED'), life: 4000 });
     } finally {
       this.busy.set(null);
     }
@@ -365,7 +418,12 @@ export class FilterImportExportComponent implements OnInit {
     const form = new FormData();
     form.append('file', file);
     form.append('apply', String(apply));
-    if (this.kind() === 'products') {
+    if (apply) {
+      form.append('fingerprint', this.preview()?.fingerprint ?? '');
+    }
+
+    const kind = this.chosenKind();
+    if (kind === 'products') {
       form.append('mode', this.mode());
       form.append('allowNewValues', String(this.allowNew()));
     }
@@ -373,32 +431,44 @@ export class FilterImportExportComponent implements OnInit {
     this.busy.set(apply ? 'apply' : 'check');
     try {
       const result = await firstValueFrom(
-        this.http.post<Preview>(`${this.baseUrl}/api/v1/filters/import/${this.kind()}`, form),
+        this.http.post<Preview>(`${this.baseUrl}/api/v1/filters/import/${kind}`, form),
       );
       this.preview.set(result);
       if (result.applied) {
-        this.messages.add({ severity: 'success', summary: 'Import applied', life: 4000 });
+        this.messages.add({ severity: 'success', summary: this.text('APPLIED'), life: 4000 });
         await this.loadLogs();
       }
     } catch (error) {
-      this.messages.add({ severity: 'error', summary: error instanceof ApiError && error.message ? error.message : 'Could not read the file', life: 6000 });
+      this.messages.add({ severity: 'error', summary: error instanceof ApiError && error.message ? error.message : this.text('READ_FAILED'), life: 6000 });
     } finally {
       this.busy.set(null);
     }
   }
 
   protected async undo(log: ImportLog): Promise<void> {
-    if (!confirm(`Undo the import of “${log.fileName}”? The tags it added are removed and the ones it removed come back.`)) {
+    if (!confirm(this.text('UNDO_CONFIRM', { file: log.fileName }))) {
       return;
     }
 
+    this.busy.set('undo');
     try {
       await firstValueFrom(this.http.post(`${this.baseUrl}/api/v1/filters/import/logs/${log.id}/undo`, {}));
-      this.messages.add({ severity: 'success', summary: 'Import undone', life: 4000 });
+      this.messages.add({ severity: 'success', summary: this.text('UNDONE'), life: 4000 });
+      this.reset();
       await this.loadLogs();
     } catch (error) {
-      this.messages.add({ severity: 'error', summary: error instanceof ApiError && error.message ? error.message : 'Could not undo the import', life: 5000 });
+      this.messages.add({ severity: 'error', summary: error instanceof ApiError && error.message ? error.message : this.text('UNDO_FAILED'), life: 5000 });
+    } finally {
+      this.busy.set(null);
     }
+  }
+
+  protected whatKey(log: ImportLog): string {
+    return log.kind === 'Products' ? `ADMIN.FILTER_SHEETS.MODE_${log.mode.toUpperCase()}` : 'ADMIN.FILTER_SHEETS.KIND_LIBRARY';
+  }
+
+  private text(key: string, params?: object): string {
+    return this.translate.instant(`ADMIN.FILTER_SHEETS.${key}`, params) as string;
   }
 
   protected downloadReport(result: Preview): void {

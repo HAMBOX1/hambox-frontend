@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslatePipe } from '@ngx-translate/core';
 import { SelectModule } from 'primeng/select';
 import { firstValueFrom } from 'rxjs';
 
@@ -20,14 +21,14 @@ import { DynamicFilterGroup } from '../../../products/utils/storefront-filter.ut
 @Component({
   selector: 'app-filter-preview',
   standalone: true,
-  imports: [FormsModule, SelectModule, StoreFiltersSidebarComponent],
+  imports: [FormsModule, TranslatePipe, SelectModule, StoreFiltersSidebarComponent],
   template: `
     <div class="pv">
       <div class="pv__controls">
         <label class="pv__field">
-          <span>Platform / category</span>
+          <span>{{ 'ADMIN.FILTER_SHEETS.PV_SCOPE' | translate }}</span>
           <p-select
-            [options]="[...scopeOptions()]"
+            [options]="[{ id: 'all', label: 'ADMIN.FILTER_SHEETS.ALL_PRODUCTS' | translate }, ...scopeOptions()]"
             optionLabel="label"
             optionValue="id"
             [filter]="true"
@@ -36,24 +37,24 @@ import { DynamicFilterGroup } from '../../../products/utils/storefront-filter.ut
             (ngModelChange)="categoryId.set($event)"
           />
         </label>
-        <div class="pv__toggle" role="group" aria-label="Device">
-          <button type="button" [class.is-active]="device() === 'desktop'" (click)="device.set('desktop')"><i class="pi pi-desktop"></i> Desktop</button>
-          <button type="button" [class.is-active]="device() === 'mobile'" (click)="device.set('mobile')"><i class="pi pi-mobile"></i> Mobile</button>
+        <div class="pv__toggle" role="group" [attr.aria-label]="'ADMIN.FILTER_SHEETS.PV_DEVICE' | translate">
+          <button type="button" [class.is-active]="device() === 'desktop'" (click)="device.set('desktop')"><i class="pi pi-desktop"></i> {{ 'ADMIN.FILTER_SHEETS.PV_DESKTOP' | translate }}</button>
+          <button type="button" [class.is-active]="device() === 'mobile'" (click)="device.set('mobile')"><i class="pi pi-mobile"></i> {{ 'ADMIN.FILTER_SHEETS.PV_MOBILE' | translate }}</button>
         </div>
-        <div class="pv__toggle" role="group" aria-label="Language">
+        <div class="pv__toggle" role="group" [attr.aria-label]="'ADMIN.FILTER_SHEETS.PV_LANG' | translate">
           <button type="button" [class.is-active]="lang() === 'en'" (click)="lang.set('en')">English</button>
           <button type="button" [class.is-active]="lang() === 'ar'" (click)="lang.set('ar')">العربية</button>
         </div>
       </div>
 
       @if (usesDraft()) {
-        <p class="pv__note">Showing your unsaved changes to this list (order, names, visibility). Save them in “Filter lists &amp; order” to publish.</p>
+        <p class="pv__note">{{ 'ADMIN.FILTER_SHEETS.PV_DRAFT' | translate }}</p>
       } @else {
-        <p class="pv__note">Showing what customers see now for this category.</p>
+        <p class="pv__note">{{ 'ADMIN.FILTER_SHEETS.PV_LIVE' | translate }}</p>
       }
 
       @if (loading()) {
-        <p class="pv__note">Loading…</p>
+        <p class="pv__note">{{ 'ADMIN.FILTER_SHEETS.LOADING' | translate }}</p>
       }
 
       <div class="pv__stage" [class.pv__stage--mobile]="device() === 'mobile'">

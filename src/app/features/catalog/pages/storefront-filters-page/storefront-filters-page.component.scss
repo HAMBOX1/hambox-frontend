@@ -192,12 +192,14 @@
 }
 
 .store-filters__tabs {
+  flex-wrap: wrap;
   display: flex;
   gap: 0.5rem;
   margin-bottom: 1rem;
 }
 
 .store-filters__tab {
+  white-space: nowrap;
   padding: 0.5rem 1rem;
   border: 1px solid var(--admin-border-default);
   border-radius: 999px;

@@ -1,11 +1,11 @@
 import { ProductStatus } from '../../models/product.model';
 
 export type CatalogPackageFormat = 'Hambox' | 'Xlsx' | 'Csv';
-export type CatalogImportEntityType = 'FullPackage' | 'Products' | 'Categories' | 'Inventory' | 'Codes' | 'Collections' | 'Pricing';
+export type CatalogImportEntityType = 'FullPackage' | 'Products' | 'Categories' | 'Inventory' | 'Codes' | 'Collections' | 'Pricing' | 'FilterLists';
 export type CatalogDuplicateStrategy = 'Skip' | 'Update' | 'Rename';
 /** Which rows the import may contain: any, only new records, or only existing ones. */
 export type CatalogImportMode = 'Upsert' | 'CreateOnly' | 'UpdateOnly';
-export type CatalogImportRowStatus = 'New' | 'Updated' | 'Duplicate' | 'Invalid' | 'Move' | 'Replace' | 'Skip';
+export type CatalogImportRowStatus = 'New' | 'Updated' | 'Duplicate' | 'Invalid' | 'Move' | 'Replace' | 'Skip' | 'Removed';
 export type CatalogPackageDirection = 'Export' | 'Import';
 export type CatalogPackageJobStatus = 'Uploaded' | 'Queued' | 'Processing' | 'Completed' | 'Failed';
 export type CatalogSkuStrategy = 'UseImportedSku' | 'AutoGenerate' | 'GenerateMissingOnly';
@@ -138,6 +138,8 @@ export interface CatalogImportValidationReport {
   readonly moveCount?: number;
   readonly replaceCount?: number;
   readonly skipCount?: number;
+  /** Filters taken off a category's list. */
+  readonly removedCount?: number;
   /** Stamp of what was shown; sent back on execute so a catalog that changed meanwhile stops the import. */
   readonly fingerprint?: string | null;
 }
@@ -151,6 +153,7 @@ export interface CatalogPackageSummary {
   readonly newVariantGroups?: readonly string[];
   readonly movedCount?: number;
   readonly replacedCount?: number;
+  readonly removedCount?: number;
 }
 
 export interface CatalogPackageJobDto {

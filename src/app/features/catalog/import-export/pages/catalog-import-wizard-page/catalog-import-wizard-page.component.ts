@@ -55,7 +55,7 @@ const STEP_LABELS: readonly AdminStepperStep[] = [
 ];
 
 // The sheets match the client's files: Categories, Products (parent and variant rows), Pricing and Stock
-// (the 'Codes' entity). Product filters have their own import under Filters.
+// (the 'Codes' entity), and the filter lists. The values products have for each filter have their own import under Filters.
 const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityType; hint?: string }[] = [
   { label: 'Full catalog package (.hambox)', value: 'FullPackage' },
   { label: 'Products', value: 'Products' },
@@ -63,6 +63,7 @@ const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityT
   { label: 'Pricing', value: 'Pricing' },
   { label: 'Stock', value: 'Codes' },
   { label: 'Internal Categories', value: 'Collections', hint: 'Import/export column: Collections' },
+  { label: 'Filter lists & order', value: 'FilterLists', hint: 'Which filters each category shows, in what order' },
 ];
 
 /** The fields the server can replace in the uploaded rows ("Map to existing"); any other problem is fixed in the file. */
@@ -100,7 +101,7 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
     <p-toast />
     <app-admin-page-header
       title="Import Catalog"
-      subtitle="Upload a .hambox package or a Categories/Products/Pricing/Stock sheet. Nothing is written until you review and confirm."
+      subtitle="Upload a .hambox package or a Categories/Products/Pricing/Stock/Filter lists sheet. Nothing is written until you review and confirm."
       [breadcrumbs]="breadcrumbs"
     />
 
@@ -176,6 +177,9 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
               }
               @if (report.skipCount != null) {
                 <span class="wizard__count wizard__count--skip">{{ report.skipCount }} skip</span>
+              }
+              @if (report.removedCount) {
+                <span class="wizard__count wizard__count--invalid">{{ report.removedCount }} removed</span>
               }
             </div>
 
@@ -318,6 +322,7 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
       }
 
       @case ('strategy') {
+        @if (!wholeFileOnly()) {
         <app-admin-section-card title="3. Import mode" description="Which rows may this file contain?">
           @for (option of modeOptions; track option.value) {
             <div class="wizard__radio-group">
@@ -349,6 +354,7 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
             </div>
           }
         </app-admin-section-card>
+        }
 
         <app-admin-section-card [padded]="true">
           @if (state().loading) {
@@ -356,7 +362,11 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
           } @else if (state().validation; as report) {
             <p class="wizard__plan" data-testid="import-plan">This import will {{ planText() }}.</p>
             @if (report.invalidCount > 0) {
-              <p class="wizard__error">{{ report.invalidCount }} row(s) have errors. Go back to fix them, or approve importing only the valid rows.</p>
+              <p class="wizard__error">
+                {{ report.invalidCount }} row(s) have errors.
+                {{ wholeFileOnly() ? 'A list is only right as a whole, so fix them in the file and upload it again.' : 'Go back to fix them, or approve importing only the valid rows.' }}
+              </p>
+              @if (!wholeFileOnly()) {
               <label class="wizard__correction-create-new">
                 <input
                   type="checkbox"
@@ -366,6 +376,7 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
                 />
                 Import the valid rows and leave out the {{ report.invalidCount }} with errors
               </label>
+              }
             }
           }
           <div class="wizard__actions">
@@ -405,6 +416,9 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
                 }
                 @if (summary.replacedCount) {
                   <span class="wizard__count wizard__count--replace">{{ summary.replacedCount }} replaced</span>
+                }
+                @if (summary.removedCount) {
+                  <span class="wizard__count wizard__count--invalid">{{ summary.removedCount }} removed</span>
                 }
                 <span class="wizard__count wizard__count--duplicate">{{ summary.skippedCount }} skipped</span>
                 <span class="wizard__count wizard__count--invalid">{{ summary.failedCount }} failed</span>
@@ -448,7 +462,7 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
     <app-admin-confirm-dialog
       [visible]="confirmExecuteDialogOpen()"
       title="Execute import?"
-      [message]="'This import will ' + planText() + '. This cannot be undone.'"
+      [message]="'This import will ' + planText() + (wholeFileOnly() ? '. You can undo it from Change History.' : '. This cannot be undone.')"
       confirmLabel="Execute Import"
       (visibleChange)="confirmExecuteDialogOpen.set($event)"
       (confirmed)="onConfirmExecute()"
@@ -717,6 +731,7 @@ export class CatalogImportWizardPageComponent {
       [report?.updatedCount, 'update'],
       [report?.moveCount, 'move'],
       [report?.replaceCount, 'replace the options of'],
+      [report?.removedCount, 'remove'],
     ].filter(([count]) => !!count).map(([count, verb]) => `${verb} ${count}`);
     const left = [
       [(report?.duplicateCount ?? 0) + (report?.skipCount ?? 0), 'unchanged'],
@@ -727,8 +742,11 @@ export class CatalogImportWizardPageComponent {
 
   protected readonly canExecute = computed(() => {
     const { loading, validation, allowPartial } = this.state();
-    return !loading && !!validation && (validation.invalidCount === 0 || allowPartial);
+    return !loading && !!validation && (validation.invalidCount === 0 || (allowPartial && !this.wholeFileOnly()));
   });
+
+  /** Filter lists follow the operation of each row and run whole or not at all, so the choices of the other sheets do not apply. */
+  protected readonly wholeFileOnly = computed(() => this.state().entityType === 'FilterLists');
   protected readonly lookups = this.facade.lookups;
   protected readonly activeIndex = computed(() => IMPORT_WIZARD_STEPS.indexOf(this.state().step as ImportWizardStep));
 
@@ -790,7 +808,7 @@ export class CatalogImportWizardPageComponent {
 
   /** Admin-facing name for an entity type — only "Collections" differs from its file/column name (kept as-is in the actual template/contract). */
   protected entityTypeDisplayLabel(entityType: CatalogImportEntityType): string {
-    return entityType === 'Collections' ? 'Internal Categories' : entityType === 'Codes' ? 'Stock' : entityType;
+    return entityType === 'Collections' ? 'Internal Categories' : entityType === 'Codes' ? 'Stock' : entityType === 'FilterLists' ? 'Filter lists' : entityType;
   }
 
   protected toneFor(status: CatalogImportRowStatus): 'success' | 'info' | 'neutral' | 'danger' | 'warning' {
@@ -803,6 +821,7 @@ export class CatalogImportWizardPageComponent {
       case 'Replace':
         return 'warning';
       case 'Invalid':
+      case 'Removed':
         return 'danger';
       default:
         return 'neutral';
