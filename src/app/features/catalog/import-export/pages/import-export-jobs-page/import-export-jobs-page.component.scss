@@ -29,7 +29,12 @@
 }
 
 .jobs-table {
+  // Always in view: on a narrower screen the other columns scroll under the row's buttons.
   &__col--actions {
+    position: sticky;
+    inset-inline-end: 0;
+    z-index: 1;
+    background: var(--admin-bg-panel);
     text-align: end;
   }
 
