@@ -24,10 +24,12 @@ describe('ProductTableColumnsService column order', () => {
     const service = createService();
     service.setVisible('costPrice', true);
 
+    const before = service.order().indexOf('costPrice');
+
     service.move('costPrice', -1);
 
     const order = service.order();
-    expect(order.indexOf('costPrice')).toBe(order.indexOf('salePrice') - 1);
+    expect(order.indexOf('costPrice')).toBe(before - 1);
     expect(JSON.parse(localStorage.getItem(ORDER_KEY) ?? '[]')).toEqual([...order]);
     // A new service instance (a page reload) picks the saved order up again.
     expect(createService().order()).toEqual(order);
@@ -146,7 +148,9 @@ describe('ProductTableColumnsService column views', () => {
     expect(service.presets().map((p) => p.id)).toEqual(['default', 'prices', 'stock']);
 
     service.applyPreset('prices');
-    expect([...service.orderedVisible()].sort()).toEqual(['costPrice', 'eliteMargin', 'margin', 'memberPrice', 'salePrice']);
+    expect([...service.orderedVisible()].sort()).toEqual([
+      'comparePrice', 'costPrice', 'eliteMargin', 'margin', 'memberPrice', 'promoPrice', 'saleDates', 'saleMargin', 'salePrice',
+    ]);
     expect(service.activePresetId()).toBe('prices');
 
     service.applyPreset('stock');
@@ -174,7 +178,7 @@ describe('ProductTableColumnsService column views', () => {
 
     const reloaded = createService();
     const saved = reloaded.presets().find((p) => p.id === id);
-    expect(saved?.columns.length).toBe(6);
+    expect(saved?.columns.length).toBe(10);
 
     reloaded.applyPreset('stock');
     reloaded.applyPreset(id as string);

@@ -40,6 +40,7 @@ export class CategoryTreeComponent {
   readonly deleteCategory = output<Category>();
   readonly addChildCategory = output<string>();
   readonly manageMarketingPage = output<Category>();
+  readonly viewProducts = output<Category>();
 
   protected readonly tree = this.facade.tree;
   protected readonly loading = this.facade.loading;
@@ -67,6 +68,7 @@ export class CategoryTreeComponent {
     editCategory: (node) => this.editCategory.emit(node),
     deleteCategory: (node) => this.deleteCategory.emit(node),
     manageMarketingPage: (node) => this.manageMarketingPage.emit(node),
+    viewProducts: (node) => this.viewProducts.emit(node),
     addChild: (parentId) => this.addChildCategory.emit(parentId),
     onRowDragMoved: (id, pointerPosition) => this.onRowDragMoved(id, pointerPosition),
     onRowDragEnded: (id, pointerPosition) => void this.onRowDragEnded(id, pointerPosition),

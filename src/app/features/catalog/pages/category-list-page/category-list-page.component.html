@@ -7,28 +7,7 @@
     [breadcrumbs]="breadcrumbs"
     [compactActions]="true"
   >
-    <app-admin-icon-button
-      adminHeaderActions
-      icon="pi pi-download"
-      [label]="'ADMIN.CATALOG_UI.EXPORT_CATEGORIES' | translate"
-      severity="secondary"
-      (pressed)="exportCategories()"
-    />
-    <app-admin-icon-button
-      adminHeaderActions
-      icon="pi pi-file-excel"
-      label="Export categories (Excel, a tab per parent)"
-      severity="secondary"
-      (pressed)="exportCategoriesExcel()"
-    />
-    <app-admin-icon-button
-      adminHeaderActions
-      *hamboxHasPermission="permissions.Catalog.Categories.Create"
-      icon="pi pi-upload"
-      label="Import categories (Excel)"
-      severity="secondary"
-      (pressed)="importCategories()"
-    />
+    <app-catalog-sheet-actions adminHeaderActions entityType="Categories" />
     <app-admin-icon-button
       adminHeaderActions
       *hamboxHasPermission="permissions.Catalog.Categories.Create"
@@ -56,6 +35,7 @@
     (deleteCategory)="requestDelete($event)"
     (addChildCategory)="openCreateDialogForParent($event)"
     (manageMarketingPage)="onManageMarketingPage($event)"
+    (viewProducts)="viewProducts($event)"
   />
 </section>
 

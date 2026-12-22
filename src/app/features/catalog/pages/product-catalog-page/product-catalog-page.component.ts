@@ -30,6 +30,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { PERMISSIONS } from '../../../../core/permissions/permission.constants';
 import { PermissionService } from '../../../../core/permissions/permission.service';
+import { CatalogSheetActionsComponent } from '../../components/catalog-sheet-actions/catalog-sheet-actions.component';
 import { ProductCatalogToolbarComponent } from '../../components/product-catalog-toolbar/product-catalog-toolbar.component';
 import { ProductCatalogStatusTabsComponent } from '../../components/product-catalog-status-tabs/product-catalog-status-tabs.component';
 import {
@@ -119,6 +120,7 @@ const SORT_ENUM_TO_FIELD: Partial<Record<ProductSortBy, { field: string; order: 
     MultiSelectModule,
     ToastModule,
     HasPermissionDirective,
+    CatalogSheetActionsComponent,
     ProductCatalogToolbarComponent,
     ProductCatalogStatusTabsComponent,
     ProductCatalogTableComponent,
@@ -480,9 +482,14 @@ export class ProductCatalogPageComponent implements OnInit {
   protected readonly drawerVisible = computed(() => this.selectedProductId() !== null);
 
   ngOnInit(): void {
-    const collectionIdFromRoute = this.route.snapshot.queryParamMap.get('collectionId');
-    if (collectionIdFromRoute) {
-      this.facade.setCollectionFilter(collectionIdFromRoute);
+    const query = this.route.snapshot.queryParamMap;
+    const categoryId = query.get('categoryId');
+    const collectionId = query.get('collectionId');
+    if (categoryId || collectionId) {
+      // "View products" on a category page. The address is tidied afterwards, so coming back from a product keeps the filters
+      // the admin has chosen since.
+      this.facade.showOnly({ categoryId, collectionId });
+      void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
     } else {
       void this.facade.reload();
     }
@@ -1386,12 +1393,25 @@ export class ProductCatalogPageComponent implements OnInit {
     this.bulkMarginDialogOpen.set(false);
   }
 
-  protected navigateToExport(): void {
-    const ids = this.selectAllMatchingActive() ? [] : [...this.bulkSelectedIds()];
-    void this.router.navigate(
-      ['/admin/products/export'],
-      ids.length > 0 ? { queryParams: { productIds: ids.join(',') } } : undefined,
-    );
+  protected readonly exportScope = () => this.facade.exportScope();
+
+  /** Opens the export page on what this list shows: the ticked products or the filtered ones, not "everything" by surprise. */
+  protected async navigateToExport(): Promise<void> {
+    try {
+      const exportScope = await this.exportScope();
+      await this.router.navigate(['/admin/products/export'], { state: { exportScope, exportCount: this.exportCount() } });
+    } catch {
+      this.messageService.add({
+        severity: 'error',
+        summary: this.translate.instant('ADMIN.CATALOG_SHEETS.FAILED'),
+        detail: this.translate.instant('ADMIN.CATALOG_TOASTS.TRY_AGAIN'),
+        life: 6000,
+      });
+    }
+  }
+
+  private exportCount(): number {
+    return this.bulkSelectedCount() || this.totalCount();
   }
 
   protected async bulkExport(): Promise<void> {

@@ -12,7 +12,7 @@ import {
   ProductCollection,
   UpdateCollectionRequest,
 } from '../../models/collection.model';
-import { COLLECTION_COLOR_PRESETS, COLLECTION_ICON_PRESETS } from '../../utils/collection-presets.util';
+import { COLLECTION_COLOR_PRESETS, COLLECTION_ICON_PRESETS, isHexColor } from '../../utils/collection-presets.util';
 import { TranslatePipe } from '@ngx-translate/core';
 
 const FIELD_LABELS = {
@@ -94,6 +94,12 @@ export class CollectionCreateFormComponent {
       .map((option) => ({ label: option.label, value: option.id as string | null }));
 
     return [{ label: 'No parent (top-level)', value: null }, ...options];
+  });
+
+  /** A colour from an imported sheet that is none of the presets: shown as one more swatch, so it is seen and kept. */
+  protected readonly customColor = computed(() => {
+    const color = this.initialCollection()?.color;
+    return this.mode() === 'edit' && color && isHexColor(color) ? color : null;
   });
 
   protected selectColor(key: string): void {

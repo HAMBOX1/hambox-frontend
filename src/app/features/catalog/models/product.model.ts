@@ -115,6 +115,23 @@ export interface ProductPriceTiers {
   readonly saleMax: number | null;
   readonly memberMin: number | null;
   readonly memberMax: number | null;
+  /** The product's own price; `product.price` can be a supplier-derived one. */
+  readonly basePrice?: number | null;
+  /** The Sale price (`saleMin`/`saleMax` above are the Normal price: the names are older than the Sale price). */
+  readonly promoMin?: number | null;
+  readonly promoMax?: number | null;
+  readonly promoStartsOn?: string | null;
+  readonly promoEndsOn?: string | null;
+  readonly promoDatesVary?: boolean;
+  readonly compareMin?: number | null;
+  readonly compareMax?: number | null;
+  /** Margins in percent, worked out variant by variant; null without permission to see costs. */
+  readonly marginMin?: number | null;
+  readonly marginMax?: number | null;
+  readonly promoMarginMin?: number | null;
+  readonly promoMarginMax?: number | null;
+  readonly memberMarginMin?: number | null;
+  readonly memberMarginMax?: number | null;
 }
 
 /** One tile of the admin image library — a product image, or (imageId null) a product that has none. */

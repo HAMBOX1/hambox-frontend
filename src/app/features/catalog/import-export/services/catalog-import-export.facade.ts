@@ -111,8 +111,8 @@ export class CatalogImportExportFacade implements OnDestroy {
     try {
       const jobId = await firstValueFrom(this.api.exportCatalog(request));
       this.pollExportJob(jobId);
-    } catch {
-      this.exportStateSignal.set({ status: 'error', job: null, error: 'Unable to start the export.' });
+    } catch (error) {
+      this.exportStateSignal.set({ status: 'error', job: null, error: extractErrorDetail(error, 'Unable to start the export.') });
     }
   }
 

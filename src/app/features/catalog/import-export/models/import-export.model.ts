@@ -34,13 +34,20 @@ export function defaultCatalogPackageOptions(): CatalogPackageOptions {
   };
 }
 
-export interface CatalogExportRequest {
+/** Which products an export covers: these ids, everything the filters match, or the whole catalog. */
+export interface CatalogExportScope {
   readonly productIds?: readonly string[];
   readonly searchTerm?: string;
   readonly status?: ProductStatus;
   readonly categoryId?: string;
+  readonly collectionId?: string;
   readonly selectAllMatching: boolean;
   readonly exportEntireCatalog: boolean;
+}
+
+export interface CatalogExportRequest extends CatalogExportScope {
+  /** One kind of record on its own, as the Excel sheet its import reads. Left out: the full package. */
+  readonly entityType?: CatalogImportEntityType;
   readonly format: CatalogPackageFormat;
   readonly options: CatalogPackageOptions;
   readonly encryptCodes: boolean;

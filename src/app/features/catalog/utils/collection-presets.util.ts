@@ -32,13 +32,22 @@ export const COLLECTION_ICON_PRESETS: readonly string[] = [
   'pi pi-box',
 ];
 
-/** Resolves a stored `color` keyword (see `COLLECTION_COLOR_PRESETS`) to the live CSS
- * variable that renders it — falls back to the neutral text-muted token for unknown/absent values. */
+/** A colour of the admin's own, which only an imported sheet can set. */
+export function isHexColor(color: string): boolean {
+  return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color.trim());
+}
+
+/** Resolves a stored `color` (a preset's key or name, see `COLLECTION_COLOR_PRESETS`, or #rrggbb) to
+ * the CSS that renders it — falls back to the neutral text-muted token for unknown/absent values. */
 export function collectionColorVar(color: string | null | undefined): string {
   if (!color) {
     return 'var(--admin-text-muted)';
   }
 
-  const known = COLLECTION_COLOR_PRESETS.some((preset) => preset.key === color);
-  return known ? `var(--color-${color})` : 'var(--admin-text-muted)';
+  const text = color.trim().toLowerCase();
+  const preset = COLLECTION_COLOR_PRESETS.find((item) => item.key === text || item.label.toLowerCase() === text);
+  if (preset) {
+    return `var(--color-${preset.key})`;
+  }
+  return isHexColor(color) ? color.trim() : 'var(--admin-text-muted)';
 }

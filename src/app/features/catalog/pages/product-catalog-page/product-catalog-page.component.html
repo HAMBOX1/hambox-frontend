@@ -43,6 +43,13 @@
       [label]="'ADMIN.CATALOG_PAGE.EXPORT' | translate"
       (pressed)="navigateToExport()"
     />
+    <app-catalog-sheet-actions
+      adminHeaderActions
+      entityType="Pricing"
+      menuLabelKey="ADMIN.CATALOG_SHEETS.PRICING"
+      [menu]="true"
+      [scope]="exportScope"
+    />
     <app-admin-icon-button
       adminHeaderActions
       *hamboxHasPermission="permissions.Catalog.Products.View"

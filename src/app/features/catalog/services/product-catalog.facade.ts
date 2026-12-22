@@ -21,10 +21,13 @@ import {
   UpdateProductRequest,
 } from '../models/product.model';
 import { toUpdateProductRequest } from '../utils/product-display.utils';
+import { CatalogExportScope } from '../import-export/models/import-export.model';
 import { CategoryApiService } from './category-api.service';
 import { CollectionApiService } from './collection-api.service';
 import { ProductApiService } from './product-api.service';
 
+/** The server's own limit for "everything matching". */
+const EXPORT_MAX_PRODUCTS = 10000;
 const DEFAULT_PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -226,6 +229,11 @@ export class ProductCatalogFacade {
   }
 
   clearFilters(): void {
+    this.showOnly({});
+  }
+
+  /** The products of one category or internal category, whatever the list was filtered by before. */
+  showOnly(filter: { readonly categoryId?: string | null; readonly collectionId?: string | null }): void {
     this.dropAllMatchingSelection();
     if (this.searchDebounceTimer) {
       clearTimeout(this.searchDebounceTimer);
@@ -235,8 +243,8 @@ export class ProductCatalogFacade {
     this.statusFilterState.set('');
     this.pendingMergeOnlyState.set(false);
     this.favoritesOnlyState.set(false);
-    this.collectionFilterState.set(null);
-    this.categoryFilterState.set(null);
+    this.collectionFilterState.set(filter.collectionId ?? null);
+    this.categoryFilterState.set(filter.categoryId ?? null);
     this.supplierMappingFilterState.set('');
     this.supplierMappingFilterProductIdsState.set(null);
     this.pageNumberState.set(1);
@@ -532,17 +540,43 @@ export class ProductCatalogFacade {
   /** What is ticked, by id or as "everything matching". */
   currentBulkSelection(): ProductBulkSelection {
     if (this.selectAllMatchingState()) {
-      const status = this.statusFilterState().trim();
-      return {
-        selectAllMatching: true,
-        searchTerm: this.searchTermState().trim() || undefined,
-        status: status ? (status as ProductStatus) : undefined,
-        categoryId: this.categoryFilterState() ?? undefined,
-        collectionId: this.collectionFilterState() ?? undefined,
-      };
+      return this.everythingMatching();
     }
 
     return { productIds: [...this.bulkSelectedIdsState()], selectAllMatching: false };
+  }
+
+  private everythingMatching() {
+    const status = this.statusFilterState().trim();
+    return {
+      selectAllMatching: true,
+      searchTerm: this.searchTermState().trim() || undefined,
+      status: status ? (status as ProductStatus) : undefined,
+      categoryId: this.categoryFilterState() ?? undefined,
+      collectionId: this.collectionFilterState() ?? undefined,
+    };
+  }
+
+  /**
+   * What an export from this page covers: the ticked products, else everything the filters match (on every page), else the whole
+   * catalog. Filters the server cannot repeat are sent as the products themselves, so the export is never wider than the list.
+   */
+  async exportScope(): Promise<CatalogExportScope> {
+    if (!this.selectAllMatchingState() && this.bulkSelectedIdsState().size > 0) {
+      return { productIds: [...this.bulkSelectedIdsState()], selectAllMatching: false, exportEntireCatalog: false };
+    }
+
+    if (!this.canSelectAllMatching()) {
+      const productIds = await this.matchingProductIds(EXPORT_MAX_PRODUCTS + 1);
+      if (productIds.length > EXPORT_MAX_PRODUCTS) {
+        throw new Error('Too many products to export under this filter.');
+      }
+      return { productIds, selectAllMatching: false, exportEntireCatalog: false };
+    }
+
+    return this.selectAllMatchingState() || this.hasActiveFilters()
+      ? { ...this.everythingMatching(), exportEntireCatalog: false }
+      : { selectAllMatching: false, exportEntireCatalog: true };
   }
 
   async bulkPublish(): Promise<BulkProductsResult | null> {
@@ -894,6 +928,10 @@ export class ProductCatalogFacade {
       return [...this.bulkSelectedIdsState()];
     }
 
+    return this.matchingProductIds(cap);
+  }
+
+  private async matchingProductIds(cap: number): Promise<readonly string[]> {
     const ids: string[] = [];
     for (let pageNumber = 1; ids.length < cap; pageNumber++) {
       const page = await firstValueFrom(

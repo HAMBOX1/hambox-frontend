@@ -18,6 +18,7 @@ export interface CategoryTreeCallbacks {
   deleteCategory(node: CategoryTreeNode): void;
   manageMarketingPage(node: CategoryTreeNode): void;
   addChild(parentId: string): void;
+  viewProducts(node: CategoryTreeNode): void;
   onRowDragMoved(id: string, pointerPosition: { x: number; y: number }): void;
   onRowDragEnded(id: string, pointerPosition: { x: number; y: number }): void;
 }

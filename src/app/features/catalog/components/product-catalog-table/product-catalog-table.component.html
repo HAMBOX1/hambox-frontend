@@ -173,6 +173,26 @@
             <th pSortableColumn="availableStock"> {{ 'ADMIN.CATALOG_PAGE.COLUMNS.STOCK' | translate }} <p-sortIcon field="availableStock" /></th>
 
                 }
+                @case ('promoPrice') {
+
+            <th class="product-catalog-table__tier-head">{{ 'ADMIN.CATALOG_PAGE.COLUMNS.SALE_PRICE' | translate }}</th>
+
+                }
+                @case ('saleDates') {
+
+            <th class="product-catalog-table__tier-head">{{ 'ADMIN.CATALOG_PAGE.COLUMNS.SALE_DATES' | translate }}</th>
+
+                }
+                @case ('comparePrice') {
+
+            <th class="product-catalog-table__tier-head">{{ 'ADMIN.CATALOG_PAGE.COLUMNS.COMPARE_PRICE' | translate }}</th>
+
+                }
+                @case ('saleMargin') {
+
+            <th class="product-catalog-table__tier-head">{{ 'ADMIN.CATALOG_PAGE.COLUMNS.SALE_MARGIN' | translate }}</th>
+
+                }
                 @case ('sku') {
 
             <th>{{ 'ADMIN.CATALOG_PAGE.COLUMNS.SKU' | translate }}</th>
@@ -185,7 +205,7 @@
                 }
                 @case ('eliteMargin') {
 
-            <th class="product-catalog-table__tier-head"> {{ 'ADMIN.CATALOG_PAGE.COLUMNS.ELITE_MARGIN' | translate }} </th>
+            <th class="product-catalog-table__tier-head" [pTooltip]="'ADMIN.CATALOG_PAGE.COLUMNS.MARGIN_HINT' | translate" tooltipPosition="top"> {{ 'ADMIN.CATALOG_PAGE.COLUMNS.ELITE_MARGIN' | translate }} </th>
 
                 }
                 @case ('category') {
@@ -324,8 +344,8 @@
                     (cancelled)="cancelEdit()"
                   />
                 } @else {
-                  <span class="admin-cell-primary" (click)="startEdit(product, 'price', $event)">{{
-                    product.price | hamboxCurrency
+                  <span class="admin-cell-primary" [pTooltip]="'ADMIN.CATALOG_PAGE.COLUMNS.NORMAL_HINT' | translate" tooltipPosition="top" (click)="startEdit(product, 'price', $event)">{{
+                    normalPriceText(product)
                   }}</span>
                 }
               </td>
@@ -391,6 +411,34 @@
             </td>
 
                 }
+                @case ('promoPrice') {
+
+            <td class="product-catalog-table__tier-cell">
+              <span class="admin-cell-primary product-catalog-table__tier-value product-catalog-table__tier-value--disabled">{{ productValueText(product, colId) }}</span>
+            </td>
+
+                }
+                @case ('saleDates') {
+
+            <td class="product-catalog-table__tier-cell">
+              <span class="admin-cell-primary product-catalog-table__tier-value product-catalog-table__tier-value--disabled">{{ productValueText(product, colId) }}</span>
+            </td>
+
+                }
+                @case ('comparePrice') {
+
+            <td class="product-catalog-table__tier-cell">
+              <span class="admin-cell-primary product-catalog-table__tier-value product-catalog-table__tier-value--disabled">{{ productValueText(product, colId) }}</span>
+            </td>
+
+                }
+                @case ('saleMargin') {
+
+            <td class="product-catalog-table__tier-cell">
+              <span class="admin-cell-primary product-catalog-table__tier-value product-catalog-table__tier-value--disabled">{{ productValueText(product, colId) }}</span>
+            </td>
+
+                }
                 @case ('sku') {
 
             <td class="product-catalog-table__tier-cell" (click)="$event.stopPropagation()">
@@ -407,7 +455,7 @@
 
             <td class="product-catalog-table__tier-cell">
               <span class="admin-cell-primary product-catalog-table__tier-value product-catalog-table__tier-value--disabled">{{
-                marginText(product)
+                productValueText(product, colId)
               }}</span>
             </td>
 
@@ -416,7 +464,7 @@
 
             <td class="product-catalog-table__tier-cell">
               <span class="admin-cell-primary product-catalog-table__tier-value product-catalog-table__tier-value--disabled">{{
-                eliteMarginText(product)
+                productValueText(product, colId)
               }}</span>
             </td>
 
@@ -625,8 +673,12 @@
                   <dd>{{ stockSummary(product) }}</dd>
                 </div>
                 <div>
-                  <dt>{{ 'ADMIN.CATALOG_UI.SALE_PRICE' | translate }}</dt>
-                  <dd>{{ tierRange(product.priceTiers?.saleMin ?? product.price, product.priceTiers?.saleMax ?? product.price) }}</dd>
+                  <dt>{{ 'ADMIN.CATALOG_PAGE.COLUMNS.NORMAL_PRICE' | translate }}</dt>
+                  <dd>{{ normalPriceText(product) }}</dd>
+                </div>
+                <div>
+                  <dt>{{ 'ADMIN.CATALOG_PAGE.COLUMNS.SALE_PRICE' | translate }}</dt>
+                  <dd>{{ productValueText(product, 'promoPrice') }}</dd>
                 </div>
                 <div>
                   <dt>{{ 'ADMIN.CATALOG_UI.COST' | translate }}</dt>
@@ -767,6 +819,34 @@
                 </td>
 
                       }
+                      @case ('promoPrice') {
+
+                  <td class="product-catalog-table__tier-cell">
+                    <span class="admin-cell-primary">{{ variantValueText(product, variant, colId) }}</span>
+                  </td>
+
+                      }
+                      @case ('saleDates') {
+
+                  <td class="product-catalog-table__tier-cell">
+                    <span class="admin-cell-primary">{{ variantValueText(product, variant, colId) }}</span>
+                  </td>
+
+                      }
+                      @case ('comparePrice') {
+
+                  <td class="product-catalog-table__tier-cell">
+                    <span class="admin-cell-primary">{{ variantValueText(product, variant, colId) }}</span>
+                  </td>
+
+                      }
+                      @case ('saleMargin') {
+
+                  <td class="product-catalog-table__tier-cell">
+                    <span class="admin-cell-primary">{{ variantValueText(product, variant, colId) }}</span>
+                  </td>
+
+                      }
                       @case ('sku') {
 
                   <td (click)="$event.stopPropagation()">
@@ -777,14 +857,14 @@
                       @case ('margin') {
 
                   <td class="product-catalog-table__tier-cell">
-                    <span class="admin-cell-primary">{{ variantMarginText(product, variant, 'sale') }}</span>
+                    <span class="admin-cell-primary">{{ variantValueText(product, variant, colId) }}</span>
                   </td>
 
                       }
                       @case ('eliteMargin') {
 
                   <td class="product-catalog-table__tier-cell">
-                    <span class="admin-cell-primary">{{ variantMarginText(product, variant, 'elite') }}</span>
+                    <span class="admin-cell-primary">{{ variantValueText(product, variant, colId) }}</span>
                   </td>
 
                       }

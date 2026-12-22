@@ -6,6 +6,7 @@ import { DrawerModule } from 'primeng/drawer';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 
+import { CatalogSheetActionsComponent } from '../../components/catalog-sheet-actions/catalog-sheet-actions.component';
 import { CollectionCreateFormComponent } from '../../components/collection-create-form/collection-create-form.component';
 import { CollectionTreeComponent } from '../../components/collection-tree/collection-tree.component';
 import {
@@ -36,6 +37,7 @@ import { TranslateService, TranslatePipe } from '@ngx-translate/core';
     DialogModule,
     DrawerModule,
     ToastModule,
+    CatalogSheetActionsComponent,
     CollectionTreeComponent,
     CollectionCreateFormComponent,
     HasPermissionDirective,

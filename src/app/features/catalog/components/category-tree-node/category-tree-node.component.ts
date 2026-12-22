@@ -1,11 +1,11 @@
 import { DragDropModule, CdkDragMove, CdkDragEnd } from '@angular/cdk/drag-drop';
-import { ChangeDetectionStrategy, Component, computed, input, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, viewChild } from '@angular/core';
 import { MenuItem } from 'primeng/api';
 
 import { AdminActionMenuComponent } from '../../../../shared/components/admin';
 import { CategoryTreeNode } from '../../models/category.model';
 import { CategoryTreeCallbacks } from '../../utils/category-tree-callbacks.model';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { resolveProductImageUrl } from '../../utils/product-image.utils';
 
 /** Recursive tree row: renders itself, then (once expanded) hands its children off to more
@@ -21,6 +21,8 @@ import { resolveProductImageUrl } from '../../utils/product-image.utils';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CategoryTreeNodeComponent {
+  private readonly translate = inject(TranslateService);
+
   readonly node = input.required<CategoryTreeNode>();
   readonly depth = input(0);
   readonly isLast = input(false);
@@ -38,40 +40,46 @@ export class CategoryTreeNodeComponent {
   protected readonly menuItems = computed<MenuItem[]>(() => {
     const node = this.node();
     const callbacks = this.callbacks();
+    const t = (key: string) => this.translate.instant(`ADMIN.CATALOG_SHEETS.TREE.${key}`);
 
     return [
       {
-        label: 'Edit category',
+        label: t('VIEW_PRODUCTS'),
+        icon: 'pi pi-external-link',
+        command: () => callbacks.viewProducts(node),
+      },
+      {
+        label: t('EDIT_CATEGORY'),
         icon: 'pi pi-pencil',
         command: () => callbacks.editCategory(node),
       },
       {
-        label: 'Duplicate category',
+        label: t('DUPLICATE_CATEGORY'),
         icon: 'pi pi-copy',
         disabled: true,
-        tooltip: 'Coming soon',
+        tooltip: t('COMING_SOON'),
       },
       {
         // Parent reassignment already lives front-and-center in the edit form
         // (see CategoryCreateFormComponent) — "Move" just opens the same dialog
         // rather than a second, separate parent-picker UI.
-        label: 'Move category',
+        label: t('MOVE_CATEGORY'),
         icon: 'pi pi-arrows-alt',
         command: () => callbacks.editCategory(node),
       },
       {
-        label: 'Add child category',
+        label: t('ADD_CHILD_CATEGORY'),
         icon: 'pi pi-plus',
         command: () => callbacks.addChild(node.id),
       },
       {
-        label: 'Marketing page',
+        label: t('MARKETING_PAGE'),
         icon: 'pi pi-megaphone',
         command: () => callbacks.manageMarketingPage(node),
       },
       { separator: true },
       {
-        label: 'Delete category',
+        label: t('DELETE_CATEGORY'),
         icon: 'pi pi-trash',
         styleClass: 'category-tree-node__menu-item--danger',
         command: () => callbacks.deleteCategory(node),

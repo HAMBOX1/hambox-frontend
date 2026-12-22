@@ -61,6 +61,7 @@ import {
   ProductTableColumnsService,
 } from '../../services/product-table-columns.service';
 import { resolveProductImageUrl } from '../../utils/product-image.utils';
+import { saleState, saleWindowText } from '../../utils/sale-window.util';
 
 type EditableField = 'name' | 'price' | 'cost' | 'member';
 type VariantPriceField = 'cost' | 'sale' | 'member';
@@ -72,7 +73,11 @@ const STATUS_EDIT_OPTIONS: readonly ProductStatus[] = ['Draft', 'Active', 'Inact
 const PRODUCT_TOGGLEABLE_NON_PRICE_COLUMNS: readonly ProductColumnId[] = [
   'stock',
   'sku',
+  'promoPrice',
+  'saleDates',
+  'comparePrice',
   'margin',
+  'saleMargin',
   'eliteMargin',
   'category',
   'internalCategories',
@@ -251,7 +256,7 @@ export class ProductCatalogTableComponent {
   protected readonly variantsLoadingIds = signal<ReadonlySet<string>>(new Set());
 
   protected readonly priceFieldOptions: readonly { id: VariantPriceField; label: string }[] = [
-    { id: 'sale', label: 'ADMIN.CATALOG_PAGE.COLUMNS.SALE' },
+    { id: 'sale', label: 'ADMIN.CATALOG_PAGE.COLUMNS.NORMAL' },
     { id: 'cost', label: 'ADMIN.CATALOG_PAGE.COLUMNS.COST' },
     { id: 'member', label: 'ADMIN.CATALOG_PAGE.COLUMNS.MEMBER' },
   ];
@@ -417,54 +422,77 @@ export class ProductCatalogTableComponent {
     return min === max ? format(min) : `${format(min)} – ${format(max)}`;
   }
 
-  /** `(sale − cost) / sale` as a percentage, over the same cost range `tierRange`/the Cost column
-   * show — "—" when cost is unset or sale is 0. Purely a client-side computation over fields the
-   * list response already carries; no backend support needed. */
-  protected marginText(product: Product): string {
-    const tiers = product.priceTiers;
-    const costMin = tiers?.costMin;
-    const costMax = tiers?.costMax;
-    if (costMin == null || costMax == null || product.price <= 0) {
-      return '—';
-    }
-
-    const marginFor = (cost: number) => ((product.price - cost) / product.price) * 100;
-    // Lower cost ⇒ higher margin, so costMin/costMax map to the max/min of the margin range.
-    const marginMax = marginFor(costMin);
-    const marginMin = marginFor(costMax);
-    const format = (value: number) => `${value.toFixed(0)}%`;
-    return marginMin === marginMax ? format(marginMin) : `${format(marginMin)} – ${format(marginMax)}`;
+  /** The product's own price. `product.price` is a supplier-derived one when a supplier sets it. */
+  private basePrice(product: Product): number {
+    return product.priceTiers?.basePrice ?? product.price;
   }
 
-  /**
-   * The same margin, worked out on the Elite (member) price: `(elite − cost) / elite` over the cost and Elite price ranges the
-   * Cost and Elite price columns show. "—" when either is unset.
-   */
-  protected eliteMarginText(product: Product): string {
-    const tiers = product.priceTiers;
-    const costMin = tiers?.costMin;
-    const costMax = tiers?.costMax;
-    const eliteMin = tiers?.memberMin;
-    const eliteMax = tiers?.memberMax;
-    if (costMin == null || costMax == null || eliteMin == null || eliteMax == null || eliteMin <= 0) {
-      return '—';
-    }
-
-    // Best case: the lowest cost against the highest Elite price; worst case the opposite.
-    const best = ((eliteMax - costMin) / eliteMax) * 100;
-    const worst = ((eliteMin - costMax) / eliteMin) * 100;
-    const format = (value: number) => `${value.toFixed(0)}%`;
-    return Math.round(best) === Math.round(worst) ? format(worst) : `${format(worst)} – ${format(best)}`;
+  /** What the variants sell at outside a sale; the product's own price when it has none. */
+  protected normalPriceText(product: Product): string {
+    const base = this.basePrice(product);
+    return (product.variantCount ?? 0) > 0
+      ? this.tierRange(product.priceTiers?.saleMin ?? base, product.priceTiers?.saleMax ?? base)
+      : this.tierRange(base, base);
   }
 
-  /** One variant's margin on its sale price (`sale`) or its Elite price (`elite`): `(price − cost) / price`. */
-  protected variantMarginText(product: Product, variant: ProductVariantDto, basis: 'sale' | 'elite'): string {
-    const price = basis === 'elite' ? variant.memberPrice : (variant.priceOverride ?? product.price);
-    const cost = variant.costPrice;
-    if (price == null || cost == null || price <= 0) {
+  /** The columns that only show a value. Margins are (price − cost) / price, worked out variant by variant on the server. */
+  protected productValueText(product: Product, id: ProductColumnId): string {
+    const tiers = product.priceTiers;
+    switch (id) {
+      case 'promoPrice':
+        return this.tierRange(tiers?.promoMin, tiers?.promoMax);
+      case 'comparePrice':
+        return this.tierRange(tiers?.compareMin, tiers?.compareMax);
+      case 'saleDates':
+        return tiers?.promoMin == null ? '—'
+          : tiers.promoDatesVary ? this.translate.instant('ADMIN.CATALOG_PAGE.COLUMNS.SALE_DATES_VARY')
+          : this.saleText(tiers.promoStartsOn, tiers.promoEndsOn);
+      case 'margin':
+        return this.percentRange(tiers?.marginMin, tiers?.marginMax);
+      case 'saleMargin':
+        return this.percentRange(tiers?.promoMarginMin, tiers?.promoMarginMax);
+      case 'eliteMargin':
+        return this.percentRange(tiers?.memberMarginMin, tiers?.memberMarginMax);
+      default:
+        return '';
+    }
+  }
+
+  protected variantValueText(product: Product, variant: ProductVariantDto, id: ProductColumnId): string {
+    switch (id) {
+      case 'promoPrice':
+        return this.tierRange(variant.salePrice, variant.salePrice);
+      case 'comparePrice':
+        return this.tierRange(variant.comparePrice, variant.comparePrice);
+      case 'saleDates':
+        return variant.salePrice == null ? '—' : this.saleText(variant.saleStartsOn, variant.saleEndsOn);
+      case 'margin':
+        return this.marginOf(variant.priceOverride ?? this.basePrice(product), variant.costPrice);
+      case 'saleMargin':
+        return this.marginOf(variant.salePrice, variant.costPrice);
+      case 'eliteMargin':
+        return this.marginOf(variant.memberPrice, variant.costPrice);
+      default:
+        return '';
+    }
+  }
+
+  private marginOf(price: number | null | undefined, cost: number | null): string {
+    return price == null || cost == null || price <= 0 ? '—' : `${(((price - cost) / price) * 100).toFixed(0)}%`;
+  }
+
+  private percentRange(min: number | null | undefined, max: number | null | undefined): string {
+    if (min == null || max == null) {
       return '—';
     }
-    return `${(((price - cost) / price) * 100).toFixed(0)}%`;
+    const [low, high] = [`${min.toFixed(0)}%`, `${max.toFixed(0)}%`];
+    return low === high ? low : `${low} – ${high}`;
+  }
+
+  private saleText(startsOn: string | null | undefined, endsOn: string | null | undefined): string {
+    const state = this.translate.instant(`ADMIN.CATALOG_PAGE.COLUMNS.SALE_${saleState(startsOn, endsOn).toUpperCase()}`);
+    const dates = saleWindowText(startsOn, endsOn);
+    return dates ? `${state}: ${dates}` : state;
   }
 
   /** The representative SKU (first variant by sort order) the backend provides — not a true
@@ -677,7 +705,7 @@ export class ProductCatalogTableComponent {
       case 'member':
         return variant.memberPrice;
       default:
-        return variant.priceOverride ?? product.price;
+        return variant.priceOverride ?? this.basePrice(product);
     }
   }
 
@@ -708,7 +736,7 @@ export class ProductCatalogTableComponent {
     const current = editing.field === 'sale' ? variant.priceOverride : this.variantPriceDisplay(variant, product, editing.field);
     const unchanged =
       editing.field === 'sale'
-        ? (value ?? product.price) === (current ?? product.price)
+        ? (value ?? this.basePrice(product)) === (current ?? this.basePrice(product))
         : value === current;
     if (unchanged) {
       return;
@@ -857,7 +885,7 @@ export class ProductCatalogTableComponent {
     } else if (field === 'name') {
       this.editDraftText.set(product.nameEn);
     } else {
-      this.editDraftNumber.set(product.price);
+      this.editDraftNumber.set(this.basePrice(product));
     }
 
     this.editingCell.set({ productId: product.id, field });
@@ -908,7 +936,7 @@ export class ProductCatalogTableComponent {
     }
 
     const value = this.editDraftNumber();
-    if (value !== null && value !== product.price) {
+    if (value !== null && value !== this.basePrice(product)) {
       this.fieldEdit.emit({ product, price: value });
     }
   }

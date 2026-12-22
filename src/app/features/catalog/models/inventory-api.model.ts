@@ -51,6 +51,10 @@ export interface ProductVariantDto {
   readonly costPrice: number | null;
   /** Price charged at checkout to customers with an active ELITE subscription (when lower than the normal price). */
   readonly memberPrice: number | null;
+  /** Charged instead of the normal price between these dates. */
+  readonly salePrice?: number | null;
+  readonly saleStartsOn?: string | null;
+  readonly saleEndsOn?: string | null;
   readonly sortOrder: number;
   readonly status: string;
   readonly isVisible: boolean;

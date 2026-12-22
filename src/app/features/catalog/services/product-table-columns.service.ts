@@ -7,9 +7,13 @@ export type ProductColumnId =
   | 'stock'
   | 'sku'
   | 'salePrice'
+  | 'promoPrice'
+  | 'saleDates'
+  | 'comparePrice'
   | 'costPrice'
   | 'memberPrice'
   | 'margin'
+  | 'saleMargin'
   | 'eliteMargin'
   | 'category'
   | 'internalCategories'
@@ -26,10 +30,15 @@ export interface ProductColumnDef {
 export const PRODUCT_TABLE_COLUMNS: readonly ProductColumnDef[] = [
   { id: 'stock', labelKey: 'ADMIN.CATALOG_PAGE.COLUMNS.STOCK', defaultVisible: true },
   { id: 'sku', labelKey: 'ADMIN.CATALOG_PAGE.COLUMNS.SKU', defaultVisible: false },
-  { id: 'salePrice', labelKey: 'ADMIN.CATALOG_PAGE.COLUMNS.SALE_PRICE', defaultVisible: true },
+  // The id is older than the Sale price: this column is the Normal price. Renaming it would lose the admins' saved views.
+  { id: 'salePrice', labelKey: 'ADMIN.CATALOG_PAGE.COLUMNS.NORMAL_PRICE', defaultVisible: true },
+  { id: 'promoPrice', labelKey: 'ADMIN.CATALOG_PAGE.COLUMNS.SALE_PRICE', defaultVisible: false },
+  { id: 'saleDates', labelKey: 'ADMIN.CATALOG_PAGE.COLUMNS.SALE_DATES', defaultVisible: false },
+  { id: 'comparePrice', labelKey: 'ADMIN.CATALOG_PAGE.COLUMNS.COMPARE_PRICE', defaultVisible: false },
   { id: 'costPrice', labelKey: 'ADMIN.CATALOG_PAGE.COLUMNS.COST_PRICE', defaultVisible: false },
   { id: 'memberPrice', labelKey: 'ADMIN.CATALOG_PAGE.COLUMNS.MEMBER_PRICE', defaultVisible: false },
   { id: 'margin', labelKey: 'ADMIN.CATALOG_PAGE.COLUMNS.MARGIN', defaultVisible: false },
+  { id: 'saleMargin', labelKey: 'ADMIN.CATALOG_PAGE.COLUMNS.SALE_MARGIN', defaultVisible: false },
   { id: 'eliteMargin', labelKey: 'ADMIN.CATALOG_PAGE.COLUMNS.ELITE_MARGIN', defaultVisible: false },
   { id: 'category', labelKey: 'ADMIN.CATALOG_PAGE.COLUMNS.CATEGORY', defaultVisible: true },
   { id: 'internalCategories', labelKey: 'ADMIN.CATALOG_PAGE.COLUMNS.INTERNAL_CATEGORIES', defaultVisible: true },
@@ -58,7 +67,7 @@ const BUILTIN_PRESETS: readonly ColumnPreset[] = [
   {
     id: 'prices',
     labelKey: 'ADMIN.CATALOG_PAGE.COLUMNS.VIEW_PRICES',
-    columns: ['salePrice', 'costPrice', 'memberPrice', 'margin', 'eliteMargin'],
+    columns: ['salePrice', 'promoPrice', 'saleDates', 'memberPrice', 'comparePrice', 'costPrice', 'margin', 'saleMargin', 'eliteMargin'],
     builtin: true,
   },
   { id: 'stock', labelKey: 'ADMIN.CATALOG_PAGE.COLUMNS.VIEW_STOCK', columns: ['stock', 'supplier'], builtin: true },

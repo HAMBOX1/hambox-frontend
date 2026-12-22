@@ -62,6 +62,17 @@
             (click)="selectColor(preset.key)"
           ></button>
         }
+        @if (customColor(); as custom) {
+          <button
+            type="button"
+            class="collection-create-form__swatch"
+            [class.collection-create-form__swatch--selected]="isColorSelected(custom)"
+            [style.--swatch-color]="custom"
+            [attr.aria-label]="custom"
+            [attr.aria-pressed]="isColorSelected(custom)"
+            (click)="selectColor(custom)"
+          ></button>
+        }
       </div>
     </div>
 

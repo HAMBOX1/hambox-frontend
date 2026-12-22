@@ -1,11 +1,11 @@
 import { DragDropModule, CdkDragMove, CdkDragEnd } from '@angular/cdk/drag-drop';
-import { ChangeDetectionStrategy, Component, computed, input, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, viewChild } from '@angular/core';
 import { MenuItem } from 'primeng/api';
 
 import { AdminActionMenuComponent } from '../../../../shared/components/admin';
 import { CollectionTreeNode } from '../../models/collection.model';
 import { CollectionTreeCallbacks } from '../../utils/collection-tree-callbacks.model';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { collectionColorVar } from '../../utils/collection-presets.util';
 
 /** Recursive tree row for Collections — mirrors `app-category-tree-node` exactly, minus the
@@ -19,6 +19,8 @@ import { collectionColorVar } from '../../utils/collection-presets.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CollectionTreeNodeComponent {
+  private readonly translate = inject(TranslateService);
+
   readonly node = input.required<CollectionTreeNode>();
   readonly depth = input(0);
   readonly isLast = input(false);
@@ -33,20 +35,21 @@ export class CollectionTreeNodeComponent {
   protected readonly menuItems = computed<MenuItem[]>(() => {
     const node = this.node();
     const callbacks = this.callbacks();
+    const t = (key: string) => this.translate.instant(`ADMIN.CATALOG_SHEETS.TREE.${key}`);
 
     const items: MenuItem[] = [
       {
-        label: 'View products',
+        label: t('VIEW_PRODUCTS'),
         icon: 'pi pi-external-link',
         command: () => callbacks.viewProducts(node),
       },
       {
-        label: 'Edit internal category',
+        label: t('EDIT_INTERNAL'),
         icon: 'pi pi-pencil',
         command: () => callbacks.editCollection(node),
       },
       {
-        label: 'Add child internal category',
+        label: t('ADD_CHILD_INTERNAL'),
         icon: 'pi pi-plus',
         command: () => callbacks.addChild(node.id),
       },
@@ -56,7 +59,7 @@ export class CollectionTreeNodeComponent {
       items.push(
         { separator: true },
         {
-          label: 'Delete internal category',
+          label: t('DELETE_INTERNAL'),
           icon: 'pi pi-trash',
           styleClass: 'collection-tree-node__menu-item--danger',
           command: () => callbacks.deleteCollection(node),

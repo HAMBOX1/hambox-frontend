@@ -209,4 +209,44 @@ describe('ProductCatalogFacade — list-state preservation (products page audit)
     expect(request.request.body).toMatchObject({ selectAllMatching: true, productIds: null, categoryId: 'cat-9', collectionId: 'col-9' });
     httpMock.match(() => true);
   });
+
+  describe('what an export covers', () => {
+    it('is the ticked products, else the filters on screen, else everything', async () => {
+      const facade = TestBed.inject(ProductCatalogFacade);
+      expect(await facade.exportScope()).toEqual({ selectAllMatching: false, exportEntireCatalog: true });
+
+      facade.showOnly({ categoryId: 'cat-1' });
+      await flushProductsRequest(httpMock, { items: [product('1')], totalCount: 1, pageNumber: 1, pageSize: 20 });
+      expect(await facade.exportScope()).toMatchObject({ selectAllMatching: true, exportEntireCatalog: false, categoryId: 'cat-1' });
+
+      facade.setBulkSelection(['1']);
+      expect(await facade.exportScope()).toEqual({ productIds: ['1'], selectAllMatching: false, exportEntireCatalog: false });
+    });
+
+    it('never widens a filter the server cannot repeat: it sends the products themselves', async () => {
+      const facade = TestBed.inject(ProductCatalogFacade);
+      facade.setFavoritesOnly(true);
+      await flushProductsRequest(httpMock, { items: [product('1')], totalCount: 1, pageNumber: 1, pageSize: 20 });
+
+      const scope = facade.exportScope();
+      httpMock.expectOne((r) => r.url === CATALOG_API.products && r.params.get('pageSize') === '200').flush({ items: [product('7')], totalCount: 1 });
+
+      expect(await scope).toEqual({ productIds: ['7'], selectAllMatching: false, exportEntireCatalog: false });
+    });
+
+    it('opening a category from its page drops the filters left from before', async () => {
+      const facade = TestBed.inject(ProductCatalogFacade);
+      facade.setStatusFilter('Archived');
+      await flushProductsRequest(httpMock, { items: [], totalCount: 0, pageNumber: 1, pageSize: 20 });
+
+      facade.showOnly({ categoryId: 'cat-1' });
+
+      const request = httpMock.expectOne((r) => r.url === CATALOG_API.products);
+      expect(request.request.params.get('categoryId')).toBe('cat-1');
+      expect(request.request.params.has('status')).toBe(false);
+      request.flush({ items: [], totalCount: 0, pageNumber: 1, pageSize: 20 });
+      await flushMicrotasks();
+      httpMock.expectOne((r) => r.url === CATALOG_API.productStatusCounts).flush({});
+    });
+  });
 });

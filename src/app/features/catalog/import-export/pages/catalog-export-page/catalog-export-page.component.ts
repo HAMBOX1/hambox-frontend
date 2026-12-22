@@ -14,7 +14,7 @@ import {
   AdminSectionCardComponent,
 } from '../../../../../shared/components/admin';
 import { adminBreadcrumbs } from '../../../../../shared/components/admin/admin-breadcrumb.helpers';
-import { CatalogPackageFormat, CatalogPackageOptions, defaultCatalogPackageOptions } from '../../models/import-export.model';
+import { CatalogExportScope, CatalogPackageFormat, CatalogPackageOptions, defaultCatalogPackageOptions } from '../../models/import-export.model';
 import { CatalogImportExportFacade } from '../../services/catalog-import-export.facade';
 
 import { TranslateService } from '@ngx-translate/core';
@@ -51,16 +51,16 @@ type ExportScopeMode = 'entire' | 'filtered' | 'selected';
       </div>
       <div class="export-page__radio-group">
         <p-radiobutton name="scope" inputId="scope-filtered" value="filtered" [ngModel]="scopeMode()" (ngModelChange)="scopeMode.set($event)" />
-        <label for="scope-filtered">Filtered results</label>
+        <label for="scope-filtered">Filtered results{{ listScope() ? ' (' + listCount() + ')' : '' }}</label>
       </div>
-      @if (selectedProductIds().length > 0) {
+      @if (scopeMode() === 'selected' || selectedProductIds().length > 0) {
         <div class="export-page__radio-group">
           <p-radiobutton name="scope" inputId="scope-selected" value="selected" [ngModel]="scopeMode()" (ngModelChange)="scopeMode.set($event)" />
           <label for="scope-selected">Selected products ({{ selectedProductIds().length }})</label>
         </div>
       }
 
-      @if (scopeMode() === 'filtered') {
+      @if (scopeMode() === 'filtered' && !listScope()) {
         <div class="export-page__filter-row">
           <input pInputText type="text" placeholder="Search term" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" />
         </div>
@@ -245,11 +245,27 @@ export class CatalogExportPageComponent implements OnInit {
   protected readonly passwordProtect = signal(false);
   protected readonly packagePassword = signal('');
   protected readonly selectedProductIds = signal<readonly string[]>([]);
+  /** The filters the products list was showing when Export was pressed. */
+  protected readonly listScope = signal<CatalogExportScope | null>(null);
+  protected readonly listCount = signal(0);
 
   protected readonly exportState = this.facade.exportState;
   protected readonly canDownload = computed(() => this.facade.canDownloadExport());
 
   ngOnInit(): void {
+    const { exportScope, exportCount } = (history.state ?? {}) as { exportScope?: CatalogExportScope; exportCount?: number };
+    if (exportScope && !exportScope.exportEntireCatalog) {
+      if (exportScope.selectAllMatching) {
+        this.listScope.set(exportScope);
+        this.listCount.set(exportCount ?? 0);
+        this.scopeMode.set('filtered');
+      } else {
+        this.selectedProductIds.set(exportScope.productIds ?? []);
+        this.scopeMode.set('selected');
+      }
+      return;
+    }
+
     const idsParam = this.route.snapshot.queryParamMap.get('productIds');
     if (idsParam) {
       this.selectedProductIds.set(idsParam.split(',').filter(Boolean));
@@ -280,8 +296,8 @@ export class CatalogExportPageComponent implements OnInit {
     }
 
     await this.facade.startExport({
+      ...(this.scopeMode() === 'filtered' ? (this.listScope() ?? { searchTerm: this.searchTerm() }) : {}),
       productIds: this.scopeMode() === 'selected' ? this.selectedProductIds() : undefined,
-      searchTerm: this.scopeMode() === 'filtered' ? this.searchTerm() : undefined,
       selectAllMatching: this.scopeMode() === 'filtered',
       exportEntireCatalog: this.scopeMode() === 'entire',
       format: this.format(),

@@ -6,6 +6,7 @@ import { DrawerModule } from 'primeng/drawer';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 
+import { CatalogSheetActionsComponent } from '../../components/catalog-sheet-actions/catalog-sheet-actions.component';
 import { CategoryCreateFormComponent } from '../../components/category-create-form/category-create-form.component';
 import { CategoryTreeComponent } from '../../components/category-tree/category-tree.component';
 import {
@@ -14,7 +15,6 @@ import {
   UpdateCategoryRequest,
 } from '../../models/category.model';
 import { CategoryListFacade } from '../../services/category-list.facade';
-import { exportCategoriesToCsv, exportCategoriesToXlsx } from '../../utils/category-export.util';
 import { HasPermissionDirective } from '../../../../shared/directives/has-permission.directive';
 import { PERMISSIONS } from '../../../../core/permissions/permission.constants';
 import {
@@ -36,6 +36,7 @@ import { TranslateService, TranslatePipe } from '@ngx-translate/core';
     DialogModule,
     DrawerModule,
     ToastModule,
+    CatalogSheetActionsComponent,
     CategoryTreeComponent,
     CategoryCreateFormComponent,
     HasPermissionDirective,
@@ -68,7 +69,6 @@ export class CategoryListPageComponent implements OnInit {
   protected readonly error = this.facade.error;
   protected readonly createError = this.facade.createError;
   protected readonly updateError = this.facade.updateError;
-  protected readonly flatItems = this.facade.flatItems;
   protected readonly parentOptions = this.facade.parentOptions;
   protected readonly editableParentOptions = this.facade.editableParentOptions;
   protected readonly createDialogOpen = this.facade.createDialogOpen;
@@ -102,18 +102,9 @@ export class CategoryListPageComponent implements OnInit {
     void this.facade.reload();
   }
 
-  /** Opens the import wizard with "Categories" already chosen (it offers the Excel template and the upload). */
-  protected importCategories(): void {
-    void this.router.navigate(['/admin/products/import'], { queryParams: { entity: 'Categories' } });
-  }
-
-  /** Excel export: a tab per category that has sub-categories (re-imports through "Import categories"). */
-  protected exportCategoriesExcel(): void {
-    void exportCategoriesToXlsx(this.flatItems());
-  }
-
-  protected exportCategories(): void {
-    exportCategoriesToCsv(this.flatItems());
+  /** The products of this exact category: those of its sub-categories are under theirs. */
+  protected viewProducts(category: Category): void {
+    void this.router.navigate(['/admin/products'], { queryParams: { categoryId: category.id } });
   }
 
   protected openCreateDialog(): void {
