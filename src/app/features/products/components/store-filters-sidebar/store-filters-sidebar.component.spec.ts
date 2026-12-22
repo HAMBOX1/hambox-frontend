@@ -142,7 +142,7 @@ describe('StoreFiltersSidebarComponent', () => {
     page.host.querySelector('aside')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(closed).toHaveBeenCalledOnce();
     const button = page.host.querySelector<HTMLElement>('.store-filters__footer-btn--primary')!;
-    expect(button.textContent).toContain('Show 7 results');
+    expect(button.textContent).toContain('Show results (7)');
     page.click(button);
     expect(shown).toHaveBeenCalledOnce();
   });

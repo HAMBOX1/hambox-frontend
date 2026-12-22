@@ -106,7 +106,7 @@
         (closeMobile)="onCloseMobileFilters()"
       />
 
-      <main class="storefront-store__main">
+      <main class="storefront-store__main" [class.storefront-store__main--loading]="loading()" [attr.aria-busy]="loading()">
         <p class="storefront-store__status" role="status">
           @if (!loading() && error() === null) {
             {{ 'PRODUCT.RESULT_COUNT' | translate: { count: totalCount() } }}

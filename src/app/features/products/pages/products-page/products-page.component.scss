@@ -363,3 +363,10 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+// The products of the choice before, while those of the new one are on their way.
+.storefront-store__main--loading .storefront-store__grid,
+.storefront-store__main--loading .storefront-store__list-cards {
+  opacity: 0.5;
+  transition: opacity 0.15s ease 0.15s;
+}

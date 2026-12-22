@@ -374,7 +374,7 @@
     position: fixed;
     top: 0;
     inset-inline-start: 0;
-    z-index: 120;
+    z-index: 170; // above the bottom navigation, which would cover "show results"
     width: min(20rem, 88vw);
     height: 100vh;
     height: 100dvh;
@@ -391,7 +391,7 @@
     display: block;
     position: fixed;
     inset: 0;
-    z-index: 110;
+    z-index: 165;
     padding: 0;
     border: 0;
     // Light on purpose: the products stay visible behind.
@@ -600,4 +600,15 @@
   color: var(--color-text-primary);
   font: inherit;
   font-size: 0.85rem;
+}
+
+.store-filters button,
+.store-filters input {
+  font-family: inherit;
+}
+
+// Small spaced capitals suit Latin only: Arabic needs its letters joined, and larger.
+:host-context([dir='rtl']) .store-filters__label {
+  font-size: 0.9375rem;
+  letter-spacing: 0;
 }
