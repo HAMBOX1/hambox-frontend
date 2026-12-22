@@ -102,12 +102,7 @@ export class StructurePageComponent {
   });
   protected readonly liveCount = computed(() => this.plan()?.rows.filter((r) => r.liveBefore).length ?? 0);
   protected readonly rows = computed(() => [...(this.plan()?.rows ?? [])].sort((a, b) => Number(b.blocked) - Number(a.blocked)).slice(0, this.shown()));
-  protected readonly groups = computed(() => [
-    ...(this.plan()?.groups ?? []),
-    ...this.extraGroups()
-      .filter((name) => !this.plan()?.groups.some((g) => g.name === name || g.key === name))
-      .map((name) => ({ key: name, name, options: [] })),
-  ]);
+  protected readonly groups = computed(() => [...(this.plan()?.groups ?? []), ...this.extraGroups().map((name) => ({ key: name, name, options: [] }))]);
 
   protected readonly t = (key: string, params?: Record<string, string | number>): string => this.translate.instant(key, params);
 
@@ -166,6 +161,7 @@ export class StructurePageComponent {
     try {
       const plan = await firstValueFrom(this.api.preview(this.body()));
       if (request === this.request) {
+        this.useServerKeys(plan);
         this.plan.set(plan);
         this.stale.set(false);
       }
@@ -178,6 +174,20 @@ export class StructurePageComponent {
         this.checking.set(false);
       }
     }
+  }
+
+  /** A group typed as "Region" exists as "region" from now on; keeping both would give a variant two regions. */
+  private useServerKeys(plan: StructurePlan): void {
+    const known = (name: string) => plan.groups.find((g) => [g.key, g.name].some((n) => n.toLowerCase() === name.toLowerCase()))?.key;
+    this.extraGroups.update((names) => names.filter((name) => !known(name)));
+    this.edits.update((edits) =>
+      Object.fromEntries(
+        Object.entries(edits).map(([id, edit]) => [
+          id,
+          edit.options ? { ...edit, options: Object.fromEntries(Object.entries(edit.options).map(([group, value]) => [known(group) ?? group, value])) } : edit,
+        ]),
+      ),
+    );
   }
 
   protected ask(): void {

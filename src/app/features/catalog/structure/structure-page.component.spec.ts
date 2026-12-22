@@ -122,6 +122,22 @@ describe('StructurePageComponent', () => {
     });
   });
 
+  it('goes on with a new group under the key the server gave it', async () => {
+    const page = create();
+    page.setForm({ kind: 'New', nameEn: 'Cards' });
+    await page.check();
+    page.newGroup.set('Region');
+    page.addGroup();
+    page.setOption(row(), 'Region', 'US');
+    const known = row({ optionsAfter: [...row().optionsAfter, { group: 'region', groupName: 'Region', value: 'us', label: 'US' }] });
+    api.preview.mockReturnValue(of(plan({ rows: [known], groups: [{ key: 'amount', name: 'Amount', options: [] }, { key: 'region', name: 'Region', options: [] }] })));
+    await page.check();
+    expect(page.groups().map((g) => g.key)).toEqual(['amount', 'region']);
+    page.setOption(known, 'region', 'EU');
+    await page.check();
+    expect(api.preview.mock.lastCall![0].items).toEqual([{ variantId: 'v1', options: [{ group: 'amount', value: '10' }, { group: 'region', value: 'EU' }] }]);
+  });
+
   it('groups whole products under one, and never offers to split them', async () => {
     api.target = { productIds: ['p1', 'p2'], products: [{ id: 'p1', name: 'A' }, { id: 'p2', name: 'B' }], returnUrl: '/admin/products' };
     const page = create();
