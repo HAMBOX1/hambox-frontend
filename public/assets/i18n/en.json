@@ -1680,6 +1680,7 @@
       "NOTES": {
         "Archived": "It is archived.",
         "PriceOutOfRange": "The new price would be {{p0}}, which isn't allowed.",
+        "LiveVariantNeedsPrice": "Its variant {{p0}} is switched on but has no price, so it would sell for nothing.",
         "LiveNeedsPrice": "It is live, so its price can't become zero.",
         "NameLength": "The new name would be empty or longer than 200 letters.",
         "AlreadyMainCategory": "One of these is already its main category, so it was left out.",
