@@ -1,0 +1,62 @@
+.content-field {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.875rem 0;
+  border-bottom: 1px solid var(--admin-border-subtle);
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  &__inherited {
+    margin: 0;
+    max-height: 5rem;
+    overflow: auto;
+    opacity: 0.75;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  img {
+    max-width: 6rem;
+    max-height: 6rem;
+    object-fit: contain;
+  }
+}
+
+.content-limits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: end;
+
+  label {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  label.content-check {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+  }
+}
+
+.content-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.content-error {
+  color: var(--admin-accent-red);
+}
+
+.content-hint {
+  margin: 0;
+  opacity: 0.75;
+}

@@ -119,7 +119,7 @@
                 }
                 @case ('filter') {
                   <p-select appendTo="body" optionLabel="nameEn" optionValue="key" [filter]="true" filterBy="nameEn,nameAr" [options]="$any(filters())" [ngModel]="d.key" (ngModelChange)="edit(d.uid, { key: $event, values: [] })" [placeholder]="'ADMIN.CATALOG_BULK_EDIT.WHICH_FILTER' | translate" [ariaLabel]="'ADMIN.CATALOG_BULK_EDIT.WHICH_FILTER' | translate" />
-                  @if (d.key) {
+                  @if (d.key && d.action !== 'Inherit') {
                     @if (isMultiFilter(d)) {
                       <p-multiSelect appendTo="body" optionLabel="label" optionValue="value" display="chip" [options]="filterValues(d.key)" [ngModel]="d.values" (ngModelChange)="edit(d.uid, { values: $event })" [placeholder]="'ADMIN.CATALOG_BULK_EDIT.WHICH_VALUES' | translate" [ariaLabel]="'ADMIN.CATALOG_BULK_EDIT.WHICH_VALUES' | translate" />
                     } @else {

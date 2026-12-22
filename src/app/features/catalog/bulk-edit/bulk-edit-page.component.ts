@@ -25,7 +25,7 @@ import {
 import { adminBreadcrumbs } from '../../../shared/components/admin/admin-breadcrumb.helpers';
 import { downloadBlob } from '../../admin/analytics/utils/analytics-download.util';
 import { humanize } from '../history/catalog-history.model';
-import { extractErrorDetail } from '../import-export/services/catalog-import-export.facade';
+import { errorCode, extractErrorDetail } from '../import-export/services/catalog-import-export.facade';
 import { CollectionApiService } from '../services/collection-api.service';
 import { FilterDefinition, FilterLibraryApiService } from '../services/filter-library-api.service';
 import {
@@ -214,7 +214,8 @@ export class BulkEditPageComponent {
 
   private actionLabel(field: string, action: BulkEditAction): string {
     // An old price sits above the price; the other two sit below it.
-    return this.t(`${KEY}.ACTIONS.${field === 'comparePrice' && action === 'PercentOff' ? 'PercentAbove' : action}`);
+    const name = field === 'comparePrice' && action === 'PercentOff' ? 'PercentAbove' : field !== 'price' && action === 'Inherit' ? 'InheritValue' : action;
+    return this.t(`${KEY}.ACTIONS.${name}`);
   }
 
   protected options(group: 'MODES' | 'ROUNDING', values: readonly string[]): { value: string; label: string }[] {
@@ -344,7 +345,7 @@ export class BulkEditPageComponent {
 
   /** Translated by its code where there is a translation; what is wrong with one value comes as the server says it. */
   private explain(error: unknown, fallback: string): string {
-    const code = String((error as { error?: { type?: string } })?.error?.type ?? '').replace('BulkEdit.', '');
+    const code = errorCode(error).replace('BulkEdit.', '');
     const key = `${KEY}.ERRORS.${code}`;
     const text = code ? this.t(key) : key;
     return text === key ? extractErrorDetail(error, this.t(fallback)) : text;

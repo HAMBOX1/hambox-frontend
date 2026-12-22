@@ -98,6 +98,11 @@
           (pressed)="callbacks().editVariant(node.variant!)"
         />
         <app-admin-icon-button
+          icon="pi pi-id-card"
+          [label]="'ADMIN.VARIANT_CONTENT.TITLE' | translate"
+          (pressed)="callbacks().editContent(node.variant!)"
+        />
+        <app-admin-icon-button
           icon="pi pi-file-edit"
           [label]="'ADMIN.CATALOG_UI.INSTRUCTIONS' | translate"
           (pressed)="callbacks().editInstructions(node.variant!)"

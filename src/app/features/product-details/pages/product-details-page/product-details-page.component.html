@@ -42,7 +42,7 @@
           }}</a>
           <span class="pdp__crumb-sep" aria-hidden="true">›</span>
           <span class="pdp__crumb pdp__crumb--current" aria-current="page">{{
-            product()!.title
+            content()!.title
           }}</span>
         </nav>
 
@@ -55,12 +55,12 @@
               (focusin)="galleryHovered.set(true)"
               (focusout)="galleryHovered.set(false)"
             >
-              <img [src]="activeGalleryImage()" [alt]="product()!.title" />
+              <img [src]="activeGalleryImage()" [alt]="content()!.title" />
               <span class="pdp__badge">{{ 'PRODUCT.INSTANT_DELIVERY_BADGE' | translate }}</span>
             </div>
-            @if (product()!.galleryImages.length > 1) {
+            @if (content()!.galleryImages.length > 1) {
               <div class="pdp__thumbs">
-                @for (image of product()!.galleryImages; track image; let i = $index) {
+                @for (image of content()!.galleryImages; track image; let i = $index) {
                   <button
                     type="button"
                     class="pdp__thumb"
@@ -82,7 +82,7 @@
               @if (categoryIconUrl(); as icon) {
                 <img class="pdp__category-icon" [src]="icon" alt="" />
               }
-              <h1 id="pdp-title" class="pdp__title">{{ product()!.title }}</h1>
+              <h1 id="pdp-title" class="pdp__title">{{ content()!.title }}</h1>
               @if (product()!.badgeText) {
                 <span class="pdp__reward" [style.--note-color]="product()!.badgeColor || null">{{ product()!.badgeText }}</span>
               }
@@ -94,7 +94,7 @@
               }
             </div>
 
-            <p class="pdp__description">{{ product()!.description }}</p>
+            <p class="pdp__description">{{ content()!.description }}</p>
             @if (product()!.additionalDescription) {
               <p class="pdp__description">{{ product()!.additionalDescription }}</p>
             }

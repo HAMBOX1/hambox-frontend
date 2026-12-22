@@ -1,6 +1,7 @@
 import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { ApiError } from '../../../../core/models/api-error.model';
 import { downloadBlob } from '../../../admin/reports/utils/reports-download.util';
 import { CatalogImportExportApiService, CatalogPackageJobListParams } from './catalog-import-export-api.service';
 import {
@@ -450,13 +451,12 @@ export class CatalogImportExportFacade implements OnDestroy {
   }
 }
 
-export function extractErrorDetail(error: unknown, fallback: string): string {
-  if (error && typeof error === 'object' && 'error' in error) {
-    const httpError = (error as { error?: { detail?: string } }).error;
-    if (httpError?.detail) {
-      return httpError.detail;
-    }
-  }
+/** The server's code for a refused request ("BulkEdit.Stale"), or nothing. */
+export function errorCode(error: unknown): string {
+  return error instanceof ApiError && !error.code.startsWith('Http.') ? error.code : '';
+}
 
-  return fallback;
+/** The server's own explanation of a refused request. When it broke or never answered, what the page says itself. */
+export function extractErrorDetail(error: unknown, fallback: string): string {
+  return error instanceof ApiError && error.status >= 400 && error.status < 500 && errorCode(error) ? error.message : fallback;
 }

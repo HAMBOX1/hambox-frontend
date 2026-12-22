@@ -1526,6 +1526,120 @@
       "SAVE": "Save",
       "SAVE_CHANGES": "Save Changes"
     },
+    "CATALOG_STRUCTURE": {
+      "OPEN": "Move or detach",
+      "OPEN_PRODUCTS": "Group as variants (keeps stock and orders)",
+      "TITLE": "Move, detach and group variants",
+      "SUBTITLE": "A variant keeps its SKU, stock codes, suppliers and orders wherever it goes. You see everything before it happens.",
+      "NOTHING_SELECTED": "Nothing is selected",
+      "NOTHING_SELECTED_HINT": "Tick variants inside a product, or tick products in the products list, then choose to move or group them.",
+      "NOT_ALLOWED": "You need permission to edit both products and inventory.",
+      "WHERE": "Where should they go?",
+      "KINDS": {
+        "Existing": "Under an existing product",
+        "New": "Together under a new product",
+        "Separate": "Each one a product of its own"
+      },
+      "ONE_OF_SELECTED": "One of the selected products",
+      "OR_ANOTHER": "or search for another product:",
+      "NAME_EN": "English name",
+      "NAME_AR": "Arabic name",
+      "CATEGORY": "Main category (empty: the same as now)",
+      "SEPARATE_HINT": "Each product is named after its variant. You can change the names in the preview.",
+      "KEEP_CONTENT": "Keep each variant's description, categories, filters, limits and picture as they are now",
+      "KEEP_LIVE": "Keep on sale what is on sale now (otherwise the new products are drafts)",
+      "ARCHIVE_EMPTIED": "Archive the products that are left without variants",
+      "SAFE": "Nothing is deleted, and past orders are not touched.",
+      "NEW_PRODUCT": "New",
+      "STATUS": {
+        "Active": "Active",
+        "Draft": "Draft",
+        "Inactive": "Inactive",
+        "Archived": "Archived"
+      },
+      "VARIANT_COUNT": "Variants: {{before}} now, {{after}} after",
+      "BLOCKED": "To fix before you can go on: {{count}}",
+      "OPTIONS_HINT": "Choose what tells the variants apart. A value that isn't in the list yet is added. Leave empty what doesn't apply.",
+      "NEW_GROUP": "New option group, such as Region",
+      "ADD_GROUP": "Add it",
+      "NEEDS_FIXING": "Needs fixing",
+      "ON_SALE": "On sale",
+      "NOT_ON_SALE": "Not on sale",
+      "KEEPS": "Keeps as its own: {{fields}}",
+      "COMMA": ", ",
+      "SHOW_MORE": "Show more ({{count}} left)",
+      "CHECK_AGAIN": "You changed something. Preview it again before you run it.",
+      "RUN": "Move {{count}} variants",
+      "CONFIRM_TITLE": "Do this now?",
+      "CONFIRM_TEXT": "{{count}} variants will move. {{live}} of them are on sale now, so customers see the change at once.",
+      "DONE": "Moved: {{count}}.",
+      "UNDO_HINT": "This is in the change history, where it can be undone.",
+      "OPEN_PRODUCT": "Open the product",
+      "CHECK_FAILED": "Unable to preview this.",
+      "FAILED": "It could not be completed, so nothing was changed.",
+      "UNKNOWN": "Lost contact while it was running. It may still have finished: check the change history before trying again.",
+      "ERRORS": {
+        "Stale": "The catalog changed after this was previewed, so nothing was changed. Preview it again.",
+        "Empty": "Nothing is selected.",
+        "TooMany": "Up to 2,000 variants can be moved at once."
+      },
+      "KEPT": {
+        "Description": "description",
+        "CategoryId": "main category",
+        "Categories": "extra categories",
+        "Collections": "internal categories",
+        "Filters": "filters",
+        "Limits": "purchase limits",
+        "ImageUrl": "picture",
+        "Instructions": "private instructions"
+      },
+      "NOTES": {
+        "NameTooLong": "The new product's name would be longer than 200 letters. Give it a shorter one.",
+        "NoVariant": "{{p0}} has no variant, so it has nothing that can be sold or moved. Add one to it first.",
+        "TargetArchived": "{{p0}} is archived. Restore it first.",
+        "AlreadyThere": "It already belongs to this product.",
+        "MissingOptions": "Choose a value for: {{p1}}.",
+        "SameOptions": "It would have the same options as {{p1}}. Give one of them another value.",
+        "SameGroupTwice": "It has two values for {{p1}}.",
+        "OthersIncomplete": "The new options would leave the variants already in {{p0}} without a choice (for example {{p1}}).",
+        "TooManyVariants": "The product would have too many variants.",
+        "OptionDropped": "The product has no {{p0}}, so \"{{p1}}\" is left out.",
+        "TermsStay": "{{p0}} has business prices, promotions or Stars rules for the whole product. They don't come along.",
+        "MembersOnly": "Only some members may buy {{p0}}, and more people could buy it under {{p1}}.",
+        "MembersOnlyTarget": "Only some members may buy {{p0}}, so that goes for this variant too.",
+        "MembersOnlyDraft": "Only some members may buy {{p0}}. The new product stays a draft until you choose who may buy it.",
+        "LiveVariantNeedsPrice": "It has no price, so it would sell for nothing.",
+        "GoesLive": "Customers will be able to buy it.",
+        "GoesOffline": "Customers won't be able to buy it until its product is published.",
+        "OptionsUnused": "No variant uses these options any more: {{p0}}.",
+        "Archived": "It has no variants left and is archived.",
+        "LeftEmpty": "It has no variants left. It stays as it is."
+      }
+    },
+    "VARIANT_CONTENT": {
+      "TITLE": "Name and details",
+      "HINT": "A variant follows its product. Tick a field to give this variant its own; untick it to follow the product again.",
+      "OWN": "Its own",
+      "NONE": "None",
+      "NO_LIMIT": "No limit",
+      "FILTER": "Filter: {{name}}",
+      "USES_ENGLISH_NOTE": "The note from Instructions is shown.",
+      "SAVED": "Variant details saved",
+      "LOAD_FAILED": "Unable to load the variant's details.",
+      "SAVE_FAILED": "Unable to save the variant's details.",
+      "FIELDS": {
+        "nameEn": "English name",
+        "nameAr": "Arabic name",
+        "descriptionEn": "English description",
+        "descriptionAr": "Arabic description",
+        "additionalDescriptionAr": "Arabic note about this variant",
+        "imageUrl": "Picture",
+        "categoryId": "Main category",
+        "categoryIds": "Extra categories",
+        "collectionIds": "Internal categories",
+        "limits": "Purchase limits"
+      }
+    },
     "CATALOG_BULK_EDIT": {
       "TITLE": "Bulk edit",
       "SUBTITLE": "Change many products and variants at once. You see every change before anything happens.",
@@ -1601,6 +1715,7 @@
         "LIMITS": "Purchase limits"
       },
       "FIELDS": {
+        "variantDescriptionAr": "Variant description (Arabic)",
         "status": "Status",
         "price": "Normal price",
         "salePrice": "Sale price",
@@ -1630,6 +1745,7 @@
         "eliteExempt": "Elite members skip the limits"
       },
       "ACTIONS": {
+        "InheritValue": "Follow the product",
         "Set": "Set to",
         "Clear": "Remove",
         "Add": "Add",
@@ -1678,6 +1794,7 @@
         "Running": "Another bulk edit is running. Wait for it to finish."
       },
       "NOTES": {
+        "OwnValueNow": "It followed its product for this; from now on it has its own.",
         "Archived": "It is archived.",
         "PriceOutOfRange": "The new price would be {{p0}}, which isn't allowed.",
         "LiveVariantNeedsPrice": "Its variant {{p0}} is switched on but has no price, so it would sell for nothing.",
@@ -1810,12 +1927,20 @@
         "FAILED": "The restore could not be completed, so nothing was changed."
       },
       "RECORDS": {
+        "VariantCategory": "Extra category of a variant",
+        "VariantCollectionItem": "Internal category of a variant",
+        "VariantFilter": "Filter a variant answers itself",
+        "VariantFilterValue": "Filter value of a variant",
         "ProductCollection": "Internal category",
         "ProductCollectionItem": "Internal category of a product",
         "ProductCategory": "Extra category of a product",
         "SupplierProductMapping": "Supplier link"
       },
       "FIELDS": {
+        "HasOwnCategories": "Has its own extra categories",
+        "HasOwnCollections": "Has its own internal categories",
+        "HasOwnLimits": "Has its own purchase limits",
+        "MovedToProductId": "Moved to",
         "NameEn": "English name",
         "NameAr": "Arabic name",
         "DescriptionEn": "English description",
@@ -1845,6 +1970,10 @@
         "UsageInstructionsHtml": "Usage instructions"
       },
       "NAMES": {
+        "DetachVariants": "Detach variants",
+        "SplitVariants": "Move variants to a new product",
+        "MoveVariants": "Move variants",
+        "SetVariantContent": "Edit a variant's details",
         "BulkEdit": "Bulk edit",
         "CatalogImport": "Excel import",
         "RestoreCatalogToPoint": "Go back to an earlier point",

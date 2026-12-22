@@ -65,6 +65,11 @@ export const routes: Routes = [
     loadComponent: () => import('../catalog/bulk-edit/bulk-edit-page.component').then((c) => c.BulkEditPageComponent),
   },
   {
+    path: 'products/structure',
+    canActivate: [permissionGuard([PERMISSIONS.Catalog.Products.View])],
+    loadComponent: () => import('../catalog/structure/structure-page.component').then((c) => c.StructurePageComponent),
+  },
+  {
     path: 'catalog-history',
     canActivate: [permissionGuard([PERMISSIONS.Catalog.History.View])],
     loadComponent: () =>

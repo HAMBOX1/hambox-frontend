@@ -29,6 +29,7 @@ import { LoadingSkeletonComponent } from '../../../../shared/components/loading-
 import { StorefrontNavLinksService } from '../../../home/services/storefront-nav-links.service';
 import { ProductDetailsItem } from '../../models/product-details';
 import { ProductDetails } from '../../services/product-details';
+import { describeVariant } from '../../utils/variant-content.util';
 import { StorefrontVariantFacade } from '../../services/storefront-variant.facade';
 import { InstructionHtmlPipe } from '../../../../shared/pipes/instruction-html.pipe';
 import { VariantOptionGroupComponent, VariantOptionInstructionsRequest } from '../../components/variant-option-group/variant-option-group.component';
@@ -152,6 +153,13 @@ export class ProductDetailsPageComponent {
   protected readonly configuration = this.variantFacade.configuration;
   protected readonly resolvedVariant = this.variantFacade.resolved;
   protected readonly hasVariants = this.variantFacade.hasVariants;
+
+  /** The name, text and pictures of what the customer has chosen. */
+  protected readonly content = computed(() => {
+    const product = this.product();
+    return product ? describeVariant(product, this.resolvedVariant().variant, this.translation.language()) : null;
+  });
+  private readonly variantPicture = computed(() => this.resolvedVariant().variant?.imageUrl ?? null);
   protected readonly variantConfigLoading = this.variantFacade.loading;
   protected readonly variantConfigError = this.variantFacade.error;
   protected readonly cartItems = this.cartFacade.items;
@@ -355,9 +363,11 @@ export class ProductDetailsPageComponent {
     // sees them all without clicking. It waits while the pointer is on the picture, stops for good once the visitor picks
     // one, and never runs for people who asked their device to reduce motion.
     effect((onCleanup) => {
-      const count = this.product()?.galleryImages.length ?? 0;
+      const count = this.content()?.galleryImages.length ?? 0;
       if (
         count < 2 ||
+        // The picture of the chosen variant stays in view.
+        this.variantPicture() !== null ||
         this.galleryHovered() ||
         this.galleryChosenByVisitor() ||
         (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -380,6 +390,12 @@ export class ProductDetailsPageComponent {
       );
     });
     this.destroyRef.onDestroy(() => document.body.style.removeProperty('--hambox-buy-bar-inset'));
+
+    // Another variant's picture comes first in the gallery, so the gallery starts over.
+    effect(() => {
+      this.variantPicture();
+      this.selectedImageIndex.set(0);
+    });
 
     // Subscribed-state reflects one specific variant — switching option selection must not carry a
     // stale "subscribed" badge over onto a different variant the customer hasn't subscribed to.
@@ -415,7 +431,7 @@ export class ProductDetailsPageComponent {
       this.messageService.add({
         severity: 'success',
         summary: this.translate.instant('CART.ADDED'),
-        detail: current.title,
+        detail: this.content()?.title ?? current.title,
         life: 3000,
       });
     } catch (error) {
@@ -518,7 +534,7 @@ export class ProductDetailsPageComponent {
       return '';
     }
 
-    return current.galleryImages[this.selectedImageIndex()] ?? current.imageUrl;
+    return this.content()!.galleryImages[this.selectedImageIndex()] ?? current.imageUrl;
   }
 
   protected onOptionChange(groupId: string, optionId: string): void {
@@ -559,12 +575,12 @@ export class ProductDetailsPageComponent {
 
     // The note written for the exact variant the customer has landed on (e.g. "Delivered within 5 minutes").
     const variant = this.variantFacade.resolved().variant;
-    if (variant?.descriptionHtml) {
-      this.translation.language();
+    const note = this.content()?.noteHtml;
+    if (variant && note) {
       sections.push({
         groupLabel: this.translate.instant('PRODUCT.VARIANT_INFORMATION'),
         optionLabel: null,
-        descriptionHtml: variant.descriptionHtml,
+        descriptionHtml: note,
         inline: variant.showDescriptionInline ?? false,
       });
     }
@@ -637,6 +653,7 @@ export class ProductDetailsPageComponent {
       }
     }
 
+    let moved = false;
     try {
       const [details, marketingPage] = await Promise.all([
         this.productDetailsService.getById(productId, preview),
@@ -646,6 +663,13 @@ export class ProductDetailsPageComponent {
         this.variantFacade.load(productId, preview, this.route.snapshot.queryParamMap.get('variant')),
         this.cartFacade.load(),
       ]);
+      if (details.id !== productId) {
+        // Everything this product sold is now sold under another one: go there, so the options and the address match.
+        moved = await this.router.navigate(['/products', details.id], { queryParamsHandling: 'preserve', replaceUrl: true });
+        if (moved) {
+          return;
+        }
+      }
       this.product.set(details);
       this.reportProductSeoAndView(details, marketingPage !== null);
       this.selectedImageIndex.set(0);
@@ -656,7 +680,9 @@ export class ProductDetailsPageComponent {
       this.product.set(null);
       this.error.set('Unable to load this product.');
     } finally {
-      this.loading.set(false);
+      if (!moved) {
+        this.loading.set(false);
+      }
     }
   }
 

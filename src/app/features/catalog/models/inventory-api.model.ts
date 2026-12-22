@@ -195,6 +195,13 @@ export interface StorefrontVariantDto {
   readonly optionIds: readonly string[];
   readonly isCompleteCombination: boolean;
   readonly descriptionHtml?: string | null;
+  readonly descriptionHtmlAr?: string | null;
+  /** The variant's own name, text and picture; absent where it follows its product. */
+  readonly nameEn?: string | null;
+  readonly nameAr?: string | null;
+  readonly descriptionEn?: string | null;
+  readonly descriptionAr?: string | null;
+  readonly imageUrl?: string | null;
   readonly showDescriptionInline?: boolean;
 }
 
