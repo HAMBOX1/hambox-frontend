@@ -31,7 +31,6 @@ import {
 } from '../../../../shared/components/admin';
 import { HamboxBottomSheetComponent } from '../../../../shared/components/hambox-bottom-sheet/hambox-bottom-sheet.component';
 import { HasPermissionDirective } from '../../../../shared/directives/has-permission.directive';
-import { HamboxCurrencyPipe } from '../../../../shared/pipes/hambox-currency.pipe';
 import { ProductSupplierMappingStatusDto } from '../../../admin/suppliers/models/supplier.model';
 import { CollectionCreateFormComponent } from '../collection-create-form/collection-create-form.component';
 import { CollectionOption, CreateCollectionRequest } from '../../models/collection.model';
@@ -52,7 +51,6 @@ import { resolveProductImageUrl } from '../../utils/product-image.utils';
     TooltipModule,
     TranslatePipe,
     HasPermissionDirective,
-    HamboxCurrencyPipe,
     AdminStatusBadgeComponent,
     AdminEmptyStateComponent,
     AdminLoadingSkeletonComponent,

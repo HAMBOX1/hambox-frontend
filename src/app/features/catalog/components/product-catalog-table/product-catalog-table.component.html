@@ -767,7 +767,7 @@
                         tabindex="0"
                         (click)="startEditVariantPrice(product, variant, field, $event)"
                         (keydown.enter)="startEditVariantPrice(product, variant, field, $event)"
-                        >{{ priceValue == null ? '—' : (priceValue | hamboxCurrency) }}</span
+                        >{{ tierRange(priceValue, priceValue) }}</span
                       >
                     }
                   </td>

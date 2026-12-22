@@ -58,7 +58,7 @@
           </span>
           <div class="product-catalog-cards__heading">
             <span class="product-catalog-cards__name">{{ product.nameEn }}</span>
-            <span class="product-catalog-cards__price">{{ product.price | hamboxCurrency }}</span>
+            <span class="product-catalog-cards__price">{{ tierRange(product.price, product.price) }}</span>
             @if (product.priceTiers; as tiers) {
               <span class="product-catalog-cards__tiers">
                 Cost {{ tierRange(tiers.costMin, tiers.costMax) }} · Member {{ tierRange(tiers.memberMin, tiers.memberMax) }}

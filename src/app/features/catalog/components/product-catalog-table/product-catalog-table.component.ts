@@ -38,7 +38,6 @@ import {
   AdminStatusTone,
 } from '../../../../shared/components/admin';
 import { HasPermissionDirective } from '../../../../shared/directives/has-permission.directive';
-import { HamboxCurrencyPipe } from '../../../../shared/pipes/hambox-currency.pipe';
 import { CategoryCreateFormComponent } from '../category-create-form/category-create-form.component';
 import { VariantInstructionsDialogComponent } from '../variant-instructions-dialog/variant-instructions-dialog.component';
 import { CollectionCreateFormComponent } from '../collection-create-form/collection-create-form.component';
@@ -116,7 +115,6 @@ export interface ProductStatusEdit {
     TooltipModule,
     TranslatePipe,
     HasPermissionDirective,
-    HamboxCurrencyPipe,
     AdminDataTableShellComponent,
     AdminStatusBadgeComponent,
     AdminEmptyStateComponent,
