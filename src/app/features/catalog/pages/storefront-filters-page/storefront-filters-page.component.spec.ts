@@ -77,6 +77,19 @@ describe('StorefrontFiltersPageComponent', () => {
     expect(labels()).toEqual([]);
   });
 
+  it('gives a filter a search box only when it is ticked, and saves that', async () => {
+    const page = open(StorefrontFiltersPageComponent, 'en');
+    await page.settle(answer(true));
+    const box = [...page.host.querySelectorAll<HTMLLabelElement>('.store-filters__visible')].find((l) => l.textContent!.includes('Search box'))!.querySelector('input')!;
+    expect(box.checked).toBe(false);
+    box.click();
+    page.fixture.detectChanges();
+    page.host.querySelector<HTMLButtonElement>('.store-filters__footer button:last-child')!.click();
+
+    const saved = TestBed.inject(HttpTestingController).expectOne((r) => r.method === 'PUT').request.body as { items: { isSearchable: boolean }[] };
+    expect(saved.items.map((i) => i.isSearchable)).toEqual([true]);
+  });
+
   it('has no English sentence left in Arabic', async () => {
     const page = open(StorefrontFiltersPageComponent, 'ar');
     await page.settle(answer(true));
@@ -100,7 +113,7 @@ describe('StorefrontFiltersPageComponent', () => {
 
     const preview = open(FilterPreviewComponent, 'ar');
     preview.fixture.componentRef.setInput('scopeOptions', []);
-    await preview.settle((url) => (url.includes('range') ? { min: null, max: null } : []));
+    await preview.settle((url) => (url.includes('filter-panel') ? { groups: [], appliedAttributes: {}, categories: [], resultCount: 0, minPrice: null, maxPrice: null } : { items: [], totalCount: 0 }));
     expect(preview.host.querySelector('.pv__controls')!.textContent! + [...preview.host.querySelectorAll('.pv__note')].map((n) => n.textContent)).not.toMatch(english);
   });
 });

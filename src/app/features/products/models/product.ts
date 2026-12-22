@@ -51,14 +51,16 @@ export interface StoreCategoryPill {
   imageUrl?: string | null;
 }
 
-/** A category with its parent, for the Platform / Category picker. */
+/** A public category with its parent, for the category picker. */
 export interface StoreCategoryNode {
   id: string;
   parentId: string | null;
-  label: string;
+  nameEn: string;
+  nameAr: string | null;
+  imageUrl?: string | null;
 }
 
 export interface StoreSortOption {
   value: string;
-  label: string;
+  labelKey: string;
 }

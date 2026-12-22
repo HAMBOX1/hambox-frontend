@@ -47,6 +47,6 @@ export class StoreToolbarComponent {
   }
 
   protected currentSortLabel(): string {
-    return this.sortOptions().find((option) => option.value === this.selectedSort())?.label ?? 'Popular';
+    return this.sortOptions().find((option) => option.value === this.selectedSort())?.labelKey ?? 'PRODUCTS.SORT.FEATURED';
   }
 }

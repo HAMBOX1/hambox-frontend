@@ -16,11 +16,11 @@
           (change)="onSortSelect($event)"
         >
           @for (option of sortOptions(); track option.value) {
-            <option [value]="option.value">{{ option.label }}</option>
+            <option [value]="option.value" [selected]="option.value === selectedSort()">{{ option.labelKey | translate }}</option>
           }
         </select>
         <span class="store-toolbar__select-value">
-          {{ sortOptions().find((o) => o.value === selectedSort())?.label ?? 'Popular' }}
+          {{ currentSortLabel() | translate }}
         </span>
         <svg class="store-toolbar__select-icon" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -34,7 +34,7 @@
       (click)="openSortSheet()"
     >
       <i class="pi pi-sort-alt" aria-hidden="true"></i>
-      <span>{{ currentSortLabel() }}</span>
+      <span>{{ currentSortLabel() | translate }}</span>
     </button>
 
     <button
@@ -69,7 +69,7 @@
           [class.store-toolbar__sort-option--active]="selectedSort() === option.value"
           (click)="selectSort(option.value)"
         >
-          {{ option.label }}
+          {{ option.labelKey | translate }}
           @if (selectedSort() === option.value) {
             <i class="pi pi-check" aria-hidden="true"></i>
           }

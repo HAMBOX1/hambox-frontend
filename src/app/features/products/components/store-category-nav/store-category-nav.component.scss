@@ -10,19 +10,19 @@
   position: relative;
 
   &--fade-start .category-nav__scroller {
-    mask-image: linear-gradient(to right, transparent, black 32px);
-    -webkit-mask-image: linear-gradient(to right, transparent, black 32px);
+    mask-image: linear-gradient(var(--fade-from-start, to right), transparent, black 32px);
+    -webkit-mask-image: linear-gradient(var(--fade-from-start, to right), transparent, black 32px);
   }
 
   &--fade-end .category-nav__scroller {
-    mask-image: linear-gradient(to left, transparent, black 32px);
-    -webkit-mask-image: linear-gradient(to left, transparent, black 32px);
+    mask-image: linear-gradient(var(--fade-from-end, to left), transparent, black 32px);
+    -webkit-mask-image: linear-gradient(var(--fade-from-end, to left), transparent, black 32px);
   }
 
   &--fade-start.category-nav__viewport--fade-end .category-nav__scroller {
-    mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent);
+    mask-image: linear-gradient(var(--fade-from-start, to right), transparent, black 32px, black calc(100% - 32px), transparent);
     -webkit-mask-image: linear-gradient(
-      to right,
+      var(--fade-from-start, to right),
       transparent,
       black 32px,
       black calc(100% - 32px),
@@ -112,11 +112,11 @@
   }
 
   &--start {
-    left: -4px;
+    inset-inline-start: -4px;
   }
 
   &--end {
-    right: -4px;
+    inset-inline-end: -4px;
   }
 }
 
@@ -146,4 +146,13 @@
   border-radius: 0.4rem;
   object-fit: contain;
   background: transparent;
+}
+
+:host-context([dir='rtl']) {
+  --fade-from-start: to left;
+  --fade-from-end: to right;
+
+  .category-nav__arrow i {
+    transform: scaleX(-1);
+  }
 }

@@ -226,6 +226,11 @@ export interface ProductListQuery {
   readonly minPrice?: number;
   readonly maxPrice?: number;
   readonly collectionId?: string;
+  /** Read the filters the way the store does, also for a signed-in admin. */
+  readonly storefront?: boolean;
+  readonly categoryIds?: readonly string[];
+  readonly inStockOnly?: boolean;
+  readonly section?: string;
   /** Narrows to exactly this id set — populated only by the Supplier Mapping filter, which resolves
    * matching ids from the Suppliers module first (see `ProductCatalogFacade.setSupplierMappingFilter`). */
   readonly productIds?: readonly string[];
@@ -237,10 +242,28 @@ export interface ProductListQuery {
   readonly favoritesOnly?: boolean;
 }
 
-export interface ProductFacetQuery {
+/** What is chosen on the store. */
+export interface StorefrontFilterQuery {
   readonly searchTerm?: string;
-  readonly categoryId?: string;
+  readonly categoryIds?: readonly string[];
   readonly attributes?: Readonly<Record<string, readonly string[]>>;
+  /** Prices in USD. */
+  readonly minPrice?: number;
+  readonly maxPrice?: number;
+  readonly inStockOnly?: boolean;
+  readonly section?: string;
+}
+
+/** The whole filter panel for one selection, worked out together so its numbers agree. */
+export interface StorefrontFilterPanel {
+  readonly groups: readonly ProductFacetGroup[];
+  /** The choices that still apply; the server dropped the others. */
+  readonly appliedAttributes: Readonly<Record<string, readonly string[]>>;
+  /** The categories with something on sale, and how many products each has under the other choices. */
+  readonly categories: readonly { readonly id: string; readonly count: number }[];
+  readonly resultCount: number;
+  readonly minPrice: number | null;
+  readonly maxPrice: number | null;
 }
 
 /** One global option-group facet (e.g. Platform), deduplicated across every product. */
@@ -253,11 +276,7 @@ export interface ProductFacetGroup {
   readonly isMultiSelect?: boolean;
   readonly defaultExpanded?: boolean;
   readonly isCustom?: boolean;
-}
-
-export interface ProductPriceRange {
-  readonly min: number | null;
-  readonly max: number | null;
+  readonly isSearchable?: boolean;
 }
 
 export interface ProductFacetOption {

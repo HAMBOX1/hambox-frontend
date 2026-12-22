@@ -6,10 +6,10 @@ import { NavLink } from '../../features/home/models/storefront-home';
  * The section shown when `/products` is reached with no `?section=` at all — every non-nav entry
  * point (breadcrumbs, "back to store", footer links, related products, PDP fallbacks, …) lands here.
  * Must mean "show every product" — it must never silently apply one of the curated nav tabs' filters
- * (see `ProductsFacade.matchesSection`), or whole categories of products (gift cards, subscriptions)
+ * (the server applies them, by `section`), or whole categories of products (gift cards, subscriptions)
  * disappear from every generic storefront entry point.
  */
-const ALL_SECTIONS = 'all';
+export const ALL_SECTIONS = 'all';
 
 export function resolveNavSection(params: ParamMap): string {
   return params.get('section') ?? ALL_SECTIONS;

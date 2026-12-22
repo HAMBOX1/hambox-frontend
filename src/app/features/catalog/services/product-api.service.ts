@@ -16,9 +16,8 @@ import {
   PriceAdjustmentMode,
   Product,
   ProductBulkSelection,
-  ProductFacetGroup,
-  ProductPriceRange,
-  ProductFacetQuery,
+  StorefrontFilterPanel,
+  StorefrontFilterQuery,
   ProductImage,
   ProductImageLibraryPage,
   ProductImageLibraryQuery,
@@ -45,11 +44,11 @@ export class ProductApiService {
     const params: Record<string, string | number | boolean> = {
       pageNumber: query.pageNumber,
       pageSize: query.pageSize,
+      ...this.storefrontParams(query),
     };
 
-    const searchTerm = query.searchTerm?.trim();
-    if (searchTerm) {
-      params['searchTerm'] = searchTerm;
+    if (query.storefront) {
+      params['storefront'] = true;
     }
 
     if (query.status) {
@@ -62,19 +61,6 @@ export class ProductApiService {
 
     if (query.sortBy) {
       params['sortBy'] = query.sortBy;
-    }
-
-    const attributes = this.serializeAttributes(query.attributes);
-    if (attributes) {
-      params['attributes'] = attributes;
-    }
-
-    if (query.minPrice !== undefined) {
-      params['minPrice'] = query.minPrice;
-    }
-
-    if (query.maxPrice !== undefined) {
-      params['maxPrice'] = query.maxPrice;
     }
 
     if (query.collectionId) {
@@ -105,34 +91,19 @@ export class ProductApiService {
     return this.api.get<PagedResult<Product>>(CATALOG_API.products, { params });
   }
 
-  /** The lowest and highest selling price among the products in view (search + category + chosen filters). */
-  getPriceRange(query: ProductFacetQuery): Observable<ProductPriceRange> {
-    const params: Record<string, string> = {};
-    const searchTerm = query.searchTerm?.trim();
-    if (searchTerm) {
-      params['searchTerm'] = searchTerm;
-    }
-    if (query.categoryId) {
-      params['categoryId'] = query.categoryId;
-    }
-    const attributes = this.serializeAttributes(query.attributes);
-    if (attributes) {
-      params['attributes'] = attributes;
-    }
-
-    return this.api.get<ProductPriceRange>(CATALOG_API.productPriceRange, { params });
+  getFilterPanel(query: StorefrontFilterQuery): Observable<StorefrontFilterPanel> {
+    return this.api.get<StorefrontFilterPanel>(CATALOG_API.productFilterPanel, { params: this.storefrontParams(query) });
   }
 
-  getProductFacets(query: ProductFacetQuery): Observable<readonly ProductFacetGroup[]> {
-    const params: Record<string, string> = {};
-
+  private storefrontParams(query: StorefrontFilterQuery): Record<string, string | number | boolean> {
+    const params: Record<string, string | number | boolean> = {};
     const searchTerm = query.searchTerm?.trim();
     if (searchTerm) {
       params['searchTerm'] = searchTerm;
     }
 
-    if (query.categoryId) {
-      params['categoryId'] = query.categoryId;
+    if (query.categoryIds?.length) {
+      params['categoryIds'] = query.categoryIds.join(',');
     }
 
     const attributes = this.serializeAttributes(query.attributes);
@@ -140,7 +111,23 @@ export class ProductApiService {
       params['attributes'] = attributes;
     }
 
-    return this.api.get<readonly ProductFacetGroup[]>(CATALOG_API.productFacets, { params });
+    if (query.minPrice !== undefined) {
+      params['minPrice'] = query.minPrice;
+    }
+
+    if (query.maxPrice !== undefined) {
+      params['maxPrice'] = query.maxPrice;
+    }
+
+    if (query.inStockOnly) {
+      params['inStockOnly'] = true;
+    }
+
+    if (query.section) {
+      params['section'] = query.section;
+    }
+
+    return params;
   }
 
   private serializeAttributes(attributes: Readonly<Record<string, readonly string[]>> | undefined): string | null {

@@ -254,6 +254,7 @@ export class StorefrontFiltersPageComponent implements OnInit {
             isVisible: i.isVisible,
             dependsOnGroupKey: i.dependsOnGroupKey && i.dependsOnValues.length > 0 ? i.dependsOnGroupKey : null,
             dependsOnValues: i.dependsOnGroupKey ? i.dependsOnValues : [],
+            isSearchable: i.isSearchable ?? false,
           })),
         ),
       );
@@ -279,7 +280,7 @@ export class StorefrontFiltersPageComponent implements OnInit {
     }
   }
 
-  private patchItem(index: number, patch: Partial<CategoryFilterItem>): void {
+  protected patchItem(index: number, patch: Partial<CategoryFilterItem>): void {
     this.items.set(this.items().map((item, i) => (i === index ? { ...item, ...patch } : item)));
     this.dirty.set(true);
   }

@@ -27,6 +27,8 @@ export interface CategoryFilterItem {
   /** When set, customers only see this filter after picking one of `dependsOnValues` in that filter group. */
   readonly dependsOnGroupKey: string | null;
   readonly dependsOnValues: readonly string[];
+  /** Customers get a search box inside this filter. */
+  readonly isSearchable?: boolean;
 }
 
 export interface FilterGroupValues {
@@ -69,6 +71,7 @@ export interface CategoryFilterInput {
   readonly isVisible: boolean;
   readonly dependsOnGroupKey?: string | null;
   readonly dependsOnValues?: readonly string[];
+  readonly isSearchable?: boolean;
 }
 
 export interface CategoryTreeItem extends Category {

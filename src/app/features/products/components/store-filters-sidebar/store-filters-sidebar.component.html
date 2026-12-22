@@ -1,55 +1,54 @@
 @if (mobileOpen()) {
-  <button
-    type="button"
-    class="store-filters__backdrop"
-    [attr.aria-label]="'PRODUCTS.FILTERS.CLOSE' | translate"
-    (click)="onCloseMobile()"
-  ></button>
+  <div class="store-filters__backdrop" aria-hidden="true" (click)="closeMobile.emit()"></div>
 }
 
 <aside
   class="store-filters"
-  [class.store-filters--collapsed]="collapsed()"
+  [class.store-filters--collapsed]="collapsed() && !mobileOpen()"
   [class.store-filters--mobile-open]="mobileOpen()"
+  [attr.role]="mobileOpen() ? 'dialog' : null"
+  [attr.aria-modal]="mobileOpen() ? 'true' : null"
   [attr.aria-label]="'PRODUCTS.FILTERS.TITLE' | translate"
+  [attr.aria-busy]="loading()"
+  [cdkTrapFocus]="mobileOpen()"
+  (keydown.escape)="onEscape()"
 >
   @if (collapsed() && !mobileOpen()) {
     <button
       type="button"
       class="store-filters__collapsed-toggle"
       [attr.aria-label]="'PRODUCTS.FILTERS.EXPAND' | translate"
-      (click)="onToggleCollapse()"
+      (click)="toggleCollapse.emit()"
     >
       <i class="pi pi-filter" aria-hidden="true"></i>
-      @if (activeFilterCount() > 0) {
-        <span class="store-filters__badge">{{ activeFilterCount() }}</span>
+      @if (selectedCount() > 0) {
+        <span class="store-filters__badge">{{ selectedCount() }}</span>
       }
     </button>
   } @else {
     <div class="store-filters__header">
       <div class="store-filters__title-row">
         <h2 class="store-filters__title">{{ 'PRODUCTS.FILTERS.TITLE' | translate }}</h2>
-        @if (activeFilterCount() > 0) {
-          <span class="store-filters__count">{{ activeFilterCount() }}</span>
-        }
+        <ng-container *ngTemplateOutlet="badge; context: { $implicit: selectedCount() }" />
       </div>
       <div class="store-filters__header-actions">
-        <button type="button" class="store-filters__reset" (click)="onReset()">
-          {{ 'PRODUCTS.FILTERS.CLEAR_ALL' | translate }}
-        </button>
+        @if (selectedCount() > 0) {
+          <button type="button" class="store-filters__reset" (click)="onClear()">{{ 'PRODUCTS.FILTERS.CLEAR_ALL' | translate }}</button>
+        }
         <button
           type="button"
           class="store-filters__collapse"
           [attr.aria-label]="'PRODUCTS.FILTERS.COLLAPSE' | translate"
-          (click)="onToggleCollapse()"
+          (click)="toggleCollapse.emit()"
         >
           <i class="pi pi-angle-left" aria-hidden="true"></i>
         </button>
         <button
+          #closeButton
           type="button"
           class="store-filters__mobile-close"
           [attr.aria-label]="'PRODUCTS.FILTERS.CLOSE' | translate"
-          (click)="onCloseMobile()"
+          (click)="closeMobile.emit()"
         >
           <i class="pi pi-times" aria-hidden="true"></i>
         </button>
@@ -57,222 +56,211 @@
     </div>
 
     <div class="store-filters__body">
-      @if (platforms().length) {
-        <section class="store-filters__scope" aria-label="Where you are">
-          <label class="store-filters__scope-field">
-            <span class="store-filters__scope-label">{{ 'PRODUCTS.FILTERS.PLATFORM' | translate }}</span>
-            <select class="store-filters__select" [value]="platformId()" (change)="onScopeChange($event)">
-              <option value="all">{{ 'PRODUCTS.FILTERS.ALL_PLATFORMS' | translate }}</option>
-              @for (platform of platforms(); track platform.id) {
-                <option [value]="platform.id" [selected]="platform.id === platformId()">{{ platform.label }}</option>
-              }
-            </select>
-          </label>
-          @if (platformCategories().length) {
-            <label class="store-filters__scope-field">
-              <span class="store-filters__scope-label">{{ 'PRODUCTS.FILTERS.CATEGORY' | translate }}</span>
-              <select class="store-filters__select" [value]="selectedCategoryId()" (change)="onScopeChange($event)">
-                <option [value]="platformId()" [selected]="selectedCategoryId() === platformId()">{{ 'PRODUCTS.FILTERS.ALL_CATEGORIES' | translate }}</option>
-                @for (category of platformCategories(); track category.id) {
-                  <option [value]="category.id" [selected]="category.id === selectedCategoryId()">{{ category.label }}</option>
-                }
-              </select>
-            </label>
-          }
-        </section>
-      }
-
-      <ng-container *ngTemplateOutlet="priceSection" />
-
-      @for (group of filterGroups(); track group.id) {
+      @if (categoryRows().length) {
         <section class="store-filters__group">
-          <button
-            type="button"
-            class="store-filters__group-header"
-            [attr.aria-expanded]="isExpanded(group.id)"
-            [attr.aria-controls]="'filter-panel-' + group.id"
-            (click)="toggleGroup(group.id)"
-          >
-            <span class="store-filters__label">{{ group.label }}</span>
-            <i
-              class="pi pi-chevron-down store-filters__chevron"
-              [class.store-filters__chevron--open]="isExpanded(group.id)"
-              aria-hidden="true"
-            ></i>
-          </button>
-
-          @if (isExpanded(group.id) && group.options.length >= 8) {
-            <input
-              type="search"
-              class="store-filters__search"
-              [placeholder]="'PRODUCTS.FILTERS.SEARCH_VALUES' | translate"
-              [attr.aria-label]="'PRODUCTS.FILTERS.SEARCH_VALUES' | translate"
-              [value]="groupSearch()[group.id] ?? ''"
-              (input)="onGroupSearch(group.id, $event)"
-            />
-          }
-
-          <ul
-            [id]="'filter-panel-' + group.id"
-            class="store-filters__list"
-            [class.store-filters__list--collapsed]="!isExpanded(group.id)"
-          >
-            @for (option of visibleOptions(group); track option.id) {
-              <li>
-                <label class="store-filters__option">
+          <ng-container
+            *ngTemplateOutlet="header; context: { id: 'category', label: 'PRODUCTS.FILTERS.CATEGORY' | translate, count: selection().categoryIds.length }"
+          />
+          <ul id="filter-panel-category" class="store-filters__list store-filters__list--tree" [hidden]="!openGroups().has('category')">
+            @for (row of categoryRows(); track row.id) {
+              <li class="store-filters__row" [style.padding-inline-start.rem]="row.depth * 1.1">
+                <label class="store-filters__option" [class.store-filters__option--off]="row.count === 0 && !row.checked && !row.partly">
                   <input
-                    [type]="group.multiSelect === false ? 'radio' : 'checkbox'"
+                    type="checkbox"
                     class="store-filters__checkbox"
-                    [checked]="isAttributeSelected(group.id, option.id)"
-                    (change)="toggleAttribute(group.id, option.id)"
+                    [checked]="row.checked"
+                    [indeterminate]="row.partly"
+                    [disabled]="row.count === 0 && !row.checked && !row.partly"
+                    (change)="onCategory(row.id)"
                   />
-                  <span class="store-filters__option-text">{{ option.label }}</span>
-                  <span class="store-filters__option-count">{{ option.count }}</span>
+                  <span class="store-filters__option-text">{{ row.label }}</span>
+                  <span class="store-filters__option-count">{{ row.count }}</span>
                 </label>
+                @if (row.hasChildren) {
+                  <button
+                    type="button"
+                    class="store-filters__branch"
+                    [attr.aria-expanded]="row.open"
+                    [attr.aria-label]="'PRODUCTS.FILTERS.SUBCATEGORIES' | translate: { name: row.label }"
+                    (click)="flip(openCategories, row.id)"
+                  >
+                    <i class="pi pi-chevron-down store-filters__chevron" [class.store-filters__chevron--open]="row.open" aria-hidden="true"></i>
+                  </button>
+                }
               </li>
             }
           </ul>
         </section>
       }
 
-      <ng-template #priceSection>
+      @for (group of filterGroups(); track group.id) {
+        <section class="store-filters__group">
+          <ng-container *ngTemplateOutlet="header; context: { id: group.id, label: group.label, count: chosenIn(group.id).length }" />
+          <div [id]="'filter-panel-' + group.id" [hidden]="!openGroups().has(group.id)">
+            @if (group.searchable) {
+              <input
+                type="search"
+                class="store-filters__search"
+                [placeholder]="'PRODUCTS.FILTERS.SEARCH_VALUES' | translate"
+                [attr.aria-label]="'PRODUCTS.FILTERS.SEARCH_IN' | translate: { name: group.label }"
+                [value]="searches()[group.id] ?? ''"
+                (input)="onSearch(group.id, $event)"
+              />
+            }
+            <ul class="store-filters__list" role="group" [attr.aria-label]="group.label">
+              @for (option of visibleOptions(group); track option.id) {
+                <li>
+                  <label class="store-filters__option" [class.store-filters__option--off]="option.count === 0 && !isChosen(group.id, option.id)">
+                    <input
+                      type="checkbox"
+                      class="store-filters__checkbox"
+                      [class.store-filters__checkbox--single]="!group.multiSelect"
+                      [checked]="isChosen(group.id, option.id)"
+                      [disabled]="option.count === 0 && !isChosen(group.id, option.id)"
+                      (change)="onOption(group, option.id)"
+                    />
+                    <span class="store-filters__option-text">{{ option.label }}</span>
+                    <span class="store-filters__option-count">{{ option.count }}</span>
+                  </label>
+                </li>
+              } @empty {
+                <li class="store-filters__none">{{ 'PRODUCTS.FILTERS.NO_MATCH' | translate }}</li>
+              }
+            </ul>
+            @if (canShowMore(group)) {
+              <button type="button" class="store-filters__more" [attr.aria-expanded]="fullGroups().has(group.id)" (click)="flip(fullGroups, group.id)">
+                {{ (fullGroups().has(group.id) ? 'PRODUCTS.FILTERS.SHOW_LESS' : 'PRODUCTS.FILTERS.SHOW_MORE') | translate }}
+              </button>
+            }
+          </div>
+        </section>
+      }
+
       <section class="store-filters__group">
-        <button
-          type="button"
-          class="store-filters__group-header"
-          [attr.aria-expanded]="isExpanded('price')"
-          aria-controls="filter-panel-price"
-          (click)="toggleGroup('price')"
-        >
-          <span class="store-filters__label">{{ 'PRODUCTS.FILTERS.PRICE_RANGE' | translate }}</span>
-          <i
-            class="pi pi-chevron-down store-filters__chevron"
-            [class.store-filters__chevron--open]="isExpanded('price')"
-            aria-hidden="true"
-          ></i>
-        </button>
-
-        <div
-          id="filter-panel-price"
-          class="store-filters__price-inputs"
-          [class.store-filters__price-inputs--collapsed]="!isExpanded('price')"
-        >
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            class="store-filters__input"
-            [placeholder]="'PRODUCTS.FILTERS.MIN' | translate"
-            [attr.aria-label]="'PRODUCTS.FILTERS.MIN_PRICE' | translate"
-            [value]="minPrice()"
-            (input)="onMinPriceInput($event)"
-          />
-          <span class="store-filters__dash" aria-hidden="true">-</span>
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            class="store-filters__input"
-            [placeholder]="'PRODUCTS.FILTERS.MAX' | translate"
-            [attr.aria-label]="'PRODUCTS.FILTERS.MAX_PRICE' | translate"
-            [value]="maxPrice()"
-            (input)="onMaxPriceInput($event)"
-          />
-        </div>
-
-        @if (hasPriceRange() && isExpanded('price')) {
-          <div class="store-filters__slider">
-            <div class="store-filters__slider-track" aria-hidden="true">
-              <span
-                class="store-filters__slider-fill"
-                [style.left.%]="((sliderMin() - boundMin()) / (boundMax() - boundMin())) * 100"
-                [style.right.%]="100 - ((sliderMax() - boundMin()) / (boundMax() - boundMin())) * 100"
-              ></span>
-            </div>
+        <ng-container *ngTemplateOutlet="header; context: { id: 'price', label: 'PRODUCTS.FILTERS.PRICE_RANGE' | translate, count: priceCount() }" />
+        <div id="filter-panel-price" [hidden]="!openGroups().has('price')">
+          <div class="store-filters__price-inputs">
             <input
-              type="range"
-              class="store-filters__range"
-              [min]="boundMin()"
-              [max]="boundMax()"
-              step="1"
-              [value]="sliderMin()"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              step="0.01"
+              class="store-filters__input"
+              [placeholder]="'PRODUCTS.FILTERS.MIN' | translate"
               [attr.aria-label]="'PRODUCTS.FILTERS.MIN_PRICE' | translate"
-              (input)="onMinSlider($event)"
+              [attr.aria-invalid]="priceCrossed()"
+              [value]="minText()"
+              (input)="onPriceTyped(minText, $event)"
+              (change)="applyPrice()"
             />
+            <span class="store-filters__dash" aria-hidden="true">-</span>
             <input
-              type="range"
-              class="store-filters__range"
-              [min]="boundMin()"
-              [max]="boundMax()"
-              step="1"
-              [value]="sliderMax()"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              step="0.01"
+              class="store-filters__input"
+              [placeholder]="'PRODUCTS.FILTERS.MAX' | translate"
               [attr.aria-label]="'PRODUCTS.FILTERS.MAX_PRICE' | translate"
-              (input)="onMaxSlider($event)"
+              [attr.aria-invalid]="priceCrossed()"
+              [value]="maxText()"
+              (input)="onPriceTyped(maxText, $event)"
+              (change)="applyPrice()"
             />
           </div>
-          <div class="store-filters__slider-legend">
-            <span>{{ boundMin() }} {{ currencyCode() }}</span>
-            <button
-              type="button"
-              class="store-filters__price-reset"
-              [disabled]="minPrice() === '' && maxPrice() === ''"
-              (click)="resetPrice()"
-            >
-              {{ 'PRODUCTS.FILTERS.RESET_PRICE' | translate }}
-            </button>
-            <span>{{ boundMax() }} {{ currencyCode() }}</span>
-          </div>
-        }
+          @if (priceCrossed()) {
+            <p class="store-filters__none" role="alert">{{ 'PRODUCTS.FILTERS.PRICE_CROSSED' | translate }}</p>
+          }
+
+          @if (hasPriceRange()) {
+            <div class="store-filters__slider">
+              <div class="store-filters__slider-track" aria-hidden="true">
+                <span
+                  class="store-filters__slider-fill"
+                  [style.inset-inline-start.%]="((sliderMin() - boundMin()) / (boundMax() - boundMin())) * 100"
+                  [style.inset-inline-end.%]="100 - ((sliderMax() - boundMin()) / (boundMax() - boundMin())) * 100"
+                ></span>
+              </div>
+              <input
+                type="range"
+                class="store-filters__range"
+                [min]="boundMin()"
+                [max]="boundMax()"
+                step="1"
+                [value]="sliderMin()"
+                [attr.aria-label]="'PRODUCTS.FILTERS.MIN_PRICE' | translate"
+                (input)="onSlide('min', $event)"
+                (change)="applyPrice()"
+              />
+              <input
+                type="range"
+                class="store-filters__range"
+                [min]="boundMin()"
+                [max]="boundMax()"
+                step="1"
+                [value]="sliderMax()"
+                [attr.aria-label]="'PRODUCTS.FILTERS.MAX_PRICE' | translate"
+                (input)="onSlide('max', $event)"
+                (change)="applyPrice()"
+              />
+            </div>
+            <div class="store-filters__slider-legend">
+              <span>{{ boundMin() }} {{ currencyCode() }}</span>
+              <button type="button" class="store-filters__price-reset" [disabled]="minText() === '' && maxText() === ''" (click)="resetPrice()">
+                {{ 'PRODUCTS.FILTERS.RESET_PRICE' | translate }}
+              </button>
+              <span>{{ boundMax() }} {{ currencyCode() }}</span>
+            </div>
+          }
+        </div>
       </section>
-      </ng-template>
 
       <section class="store-filters__group">
-        <button
-          type="button"
-          class="store-filters__group-header"
-          [attr.aria-expanded]="isExpanded('availability')"
-          aria-controls="filter-panel-availability"
-          (click)="toggleGroup('availability')"
-        >
-          <span class="store-filters__label">{{ 'PRODUCTS.FILTERS.AVAILABILITY' | translate }}</span>
-          <i
-            class="pi pi-chevron-down store-filters__chevron"
-            [class.store-filters__chevron--open]="isExpanded('availability')"
-            aria-hidden="true"
-          ></i>
-        </button>
-
-        <div
-          id="filter-panel-availability"
-          class="store-filters__list"
-          [class.store-filters__list--collapsed]="!isExpanded('availability')"
-        >
+        <ng-container
+          *ngTemplateOutlet="header; context: { id: 'availability', label: 'PRODUCTS.FILTERS.AVAILABILITY' | translate, count: selection().inStockOnly ? 1 : 0 }"
+        />
+        <div id="filter-panel-availability" class="store-filters__list" [hidden]="!openGroups().has('availability')">
           <label class="store-filters__option">
-            <input
-              type="checkbox"
-              class="store-filters__checkbox"
-              [checked]="stockOnly()"
-              (change)="onStockOnlyChange($event)"
-            />
+            <input type="checkbox" class="store-filters__checkbox" [checked]="selection().inStockOnly" (change)="onStock($event)" />
             <span class="store-filters__option-text">{{ 'PRODUCTS.FILTERS.IN_STOCK_ONLY' | translate }}</span>
           </label>
         </div>
       </section>
     </div>
 
-    @if (!collapsed() || mobileOpen()) {
-      <footer class="store-filters__mobile-footer">
-        <button type="button" class="store-filters__footer-btn store-filters__footer-btn--ghost" (click)="onReset()">
-          {{ 'PRODUCTS.FILTERS.RESET' | translate }}
-        </button>
-        <button type="button" class="store-filters__footer-btn store-filters__footer-btn--primary" (click)="onApplyMobile()">
-          @if (resultCount() !== null) {
-            {{ 'PRODUCTS.FILTERS.SHOW_RESULTS' | translate: { count: resultCount() } }}
-          } @else {
-            {{ 'PRODUCTS.FILTERS.APPLY' | translate }}
-          }
-        </button>
-      </footer>
-    }
+    <footer class="store-filters__mobile-footer">
+      <button type="button" class="store-filters__footer-btn store-filters__footer-btn--ghost" [disabled]="selectedCount() === 0" (click)="onClear()">
+        {{ 'PRODUCTS.FILTERS.CLEAR_ALL' | translate }}
+      </button>
+      <button type="button" class="store-filters__footer-btn store-filters__footer-btn--primary" aria-live="polite" (click)="onShowResults()">
+        @if (resultCount() !== null) {
+          {{ 'PRODUCTS.FILTERS.SHOW_RESULTS' | translate: { count: resultCount() } }}
+        } @else {
+          {{ 'PRODUCTS.FILTERS.APPLY' | translate }}
+        }
+      </button>
+    </footer>
   }
 </aside>
+
+<ng-template #header let-id="id" let-label="label" let-count="count">
+  <h3 class="store-filters__heading">
+    <button
+      type="button"
+      class="store-filters__group-header"
+      [attr.aria-expanded]="openGroups().has(id)"
+      [attr.aria-controls]="'filter-panel-' + id"
+      (click)="flip(openGroups, id)"
+    >
+      <span class="store-filters__label">{{ label }}</span>
+      <ng-container *ngTemplateOutlet="badge; context: { $implicit: count }" />
+      <i class="pi pi-chevron-down store-filters__chevron" [class.store-filters__chevron--open]="openGroups().has(id)" aria-hidden="true"></i>
+    </button>
+  </h3>
+</ng-template>
+
+<ng-template #badge let-count>
+  @if (count > 0) {
+    <span class="store-filters__count" [attr.aria-label]="'PRODUCTS.FILTERS.SELECTED' | translate: { count: count }">{{ count }}</span>
+  }
+</ng-template>

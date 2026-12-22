@@ -3,36 +3,18 @@ import { firstValueFrom } from 'rxjs';
 
 import { CategoryApiService } from '../../catalog/services/category-api.service';
 import { ProductApiService } from '../../catalog/services/product-api.service';
-import { Category } from '../../catalog/models/category.model';
-import {
-  Product,
-  ProductFacetGroup,
-  ProductListQuery,
-  ProductPriceRange,
-  ProductSortBy,
-} from '../../catalog/models/product.model';
-import { PagedResult } from '../../catalog/models/category.model';
+import { Category, PagedResult } from '../../catalog/models/category.model';
+import { Product, ProductSortBy, StorefrontFilterPanel, StorefrontFilterQuery } from '../../catalog/models/product.model';
 import { StoreCategoryNode, StoreCategoryPill } from '../models/product';
 import { TranslationService } from '../../../core/i18n/translation.service';
 import { resolveLocalizedText } from '../../../core/i18n/localized-text.util';
 
 const CATEGORY_PAGE_SIZE = 100;
 
-export interface StorefrontProductQuery {
+export interface StorefrontProductQuery extends StorefrontFilterQuery {
   readonly pageNumber: number;
   readonly pageSize: number;
-  readonly searchTerm?: string;
-  readonly categoryId?: string;
   readonly sortBy?: ProductSortBy;
-  readonly attributes?: Readonly<Record<string, readonly string[]>>;
-  readonly minPrice?: number;
-  readonly maxPrice?: number;
-}
-
-export interface StorefrontFacetQuery {
-  readonly searchTerm?: string;
-  readonly categoryId?: string;
-  readonly attributes?: Readonly<Record<string, readonly string[]>>;
 }
 
 @Injectable({
@@ -44,66 +26,46 @@ export class Products {
   private readonly translation = inject(TranslationService);
 
   getActiveProducts(query: StorefrontProductQuery): Promise<PagedResult<Product>> {
-    const request: ProductListQuery = {
-      pageNumber: query.pageNumber,
-      pageSize: query.pageSize,
-      searchTerm: query.searchTerm,
-      status: 'Active',
-      categoryId: query.categoryId,
-      sortBy: query.sortBy,
-      attributes: query.attributes,
-      minPrice: query.minPrice,
-      maxPrice: query.maxPrice,
-    };
-
-    return firstValueFrom(this.productApi.getProducts(request));
+    return firstValueFrom(this.productApi.getProducts({ ...query, status: 'Active', storefront: true }));
   }
 
-  getFacets(query: StorefrontFacetQuery): Promise<readonly ProductFacetGroup[]> {
-    return firstValueFrom(this.productApi.getProductFacets(query));
-  }
-
-  getPriceRange(query: StorefrontFacetQuery): Promise<ProductPriceRange> {
-    return firstValueFrom(this.productApi.getPriceRange(query));
-  }
-
-  /** Every active category with its parent, so the storefront can show Platform (parent) and Category (child). */
-  getCategoryNodes(): Promise<readonly StoreCategoryNode[]> {
-    const lang = this.translation.language();
-    return firstValueFrom(
-      this.categoryApi.getCategories({ pageNumber: 1, pageSize: CATEGORY_PAGE_SIZE, activeOnly: true }),
-    ).then((result) =>
-      (result.items ?? []).map((category) => ({
-        id: category.id,
-        parentId: category.parentId,
-        label: resolveLocalizedText(category.nameEn, category.nameAr, lang),
-      })),
-    );
+  getFilterPanel(query: StorefrontFilterQuery): Promise<StorefrontFilterPanel> {
+    return firstValueFrom(this.productApi.getFilterPanel(query));
   }
 
   getProductById(id: string): Promise<Product> {
     return firstValueFrom(this.productApi.getProductById(id));
   }
 
-  getCategoryPills(): Promise<readonly StoreCategoryPill[]> {
-    return firstValueFrom(
-      this.categoryApi.getCategories({
-        pageNumber: 1,
-        pageSize: CATEGORY_PAGE_SIZE,
-        activeOnly: true,
-      }),
-    ).then((result) => this.mapCategoryPills(result.items ?? []));
+  /** Every public category with its parent. */
+  async getCategoryNodes(): Promise<readonly StoreCategoryNode[]> {
+    return (await this.loadCategories()).map((category) => ({
+      id: category.id,
+      parentId: category.parentId,
+      nameEn: category.nameEn,
+      nameAr: category.nameAr,
+      imageUrl: category.imageUrl ?? null,
+    }));
   }
 
-  private mapCategoryPills(categories: readonly Category[]): readonly StoreCategoryPill[] {
+  async getCategoryPills(): Promise<readonly StoreCategoryPill[]> {
     const lang = this.translation.language();
     return [
       { id: 'all', label: 'All Items' },
-      ...categories.map((category) => ({
+      ...(await this.loadCategories()).map((category) => ({
         id: category.id,
         label: resolveLocalizedText(category.nameEn, category.nameAr, lang),
         imageUrl: category.imageUrl ?? null,
       })),
     ];
+  }
+
+  private async loadCategories(): Promise<readonly Category[]> {
+    const page = (pageNumber: number) =>
+      firstValueFrom(this.categoryApi.getCategories({ pageNumber, pageSize: CATEGORY_PAGE_SIZE, activeOnly: true }));
+    const first = await page(1);
+    const more = Math.ceil((first.totalCount ?? 0) / CATEGORY_PAGE_SIZE) - 1;
+    const rest = await Promise.all(Array.from({ length: Math.max(0, more) }, (_, i) => page(i + 2)));
+    return [first, ...rest].flatMap((result) => result.items ?? []);
   }
 }

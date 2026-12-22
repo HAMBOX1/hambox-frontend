@@ -771,7 +771,7 @@ export class ProductDetailsPageComponent {
       const result = await this.products.getActiveProducts({
         pageNumber: 1,
         pageSize: 9,
-        categoryId: current.categoryId,
+        categoryIds: [current.categoryId],
       });
 
       const lang = this.translation.language();
@@ -788,7 +788,7 @@ export class ProductDetailsPageComponent {
 
       // The raw mapper above only guesses cta/stock from the product's publish status, not real
       // per-variant inventory — apply the same enrichment the main storefront grid uses before
-      // showing it as a card (see ProductsFacade.enrichedItems for the equivalent).
+      // showing it as a card (see ProductsFacade.items for the equivalent).
       this.relatedProducts.set(
         related.map((product) => ({
           ...applyStorefrontEnrichment(product, this.enrichment.getConfiguration(product.id)),

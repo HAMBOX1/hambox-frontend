@@ -9,7 +9,7 @@ import { computeProductStockStatus, hasPurchasableInventory } from './storefront
 
 /**
  * Applies real per-variant inventory to a raw {@link StoreProduct} guess (which only knows the
- * product's publish status, not its stock) — the same enrichment `ProductsFacade.enrichedItems`
+ * product's publish status, not its stock) — the same enrichment `ProductsFacade.items`
  * applies to the main storefront grid. Any card-rendering surface that skips this call falls back to
  * the raw guess, which can show "Add to Cart" on an out-of-stock product or vice versa.
  */
