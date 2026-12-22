@@ -17,7 +17,7 @@
     <section class="storefront-store__category-nav-section">
       <app-store-category-nav
         [categories]="categories()"
-        [activeCategoryId]="selectedCategoryId()"
+        [activeCategoryIds]="selection().categoryIds"
         (categoryChange)="onCategoryChange($event)"
       />
     </section>
@@ -25,8 +25,8 @@
     <section #toolbarSection class="storefront-store__toolbar-section">
       <app-store-toolbar
         [sortOptions]="sortOptions()"
-        [selectedSort]="selectedSort()"
-        [activeFilterCount]="activeFilterCount()"
+        [selectedSort]="selection().sort"
+        [activeFilterCount]="selectedCount()"
         [resultCount]="totalCount()"
         (sortChange)="onSortChange($event)"
         (openFilters)="onOpenMobileFilters()"
@@ -47,7 +47,7 @@
               </button>
             </header>
 
-            <app-store-view-mode-switcher [filterCount]="activeFilterCount()" (openFilters)="onOpenMobileFilters()" />
+            <app-store-view-mode-switcher [filterCount]="selectedCount()" (openFilters)="onOpenMobileFilters()" />
 
             <h3 class="storefront-store__quick-title">{{ 'MOBILE_NAV.SORT' | translate }}</h3>
             <ul class="storefront-store__quick-sort">
@@ -56,11 +56,11 @@
                   <button
                     type="button"
                     class="storefront-store__quick-sort-option"
-                    [class.storefront-store__quick-sort-option--active]="selectedSort() === option.value"
+                    [class.storefront-store__quick-sort-option--active]="selection().sort === option.value"
                     (click)="onSortChange(option.value)"
                   >
-                    {{ option.label }}
-                    @if (selectedSort() === option.value) {
+                    {{ option.labelKey | translate }}
+                    @if (selection().sort === option.value) {
                       <i class="pi pi-check" aria-hidden="true"></i>
                     }
                   </button>
@@ -78,8 +78,8 @@
           (click)="toggleQuickPanel()"
         >
           <i class="pi" [class.pi-sliders-h]="!quickPanelOpen()" [class.pi-chevron-left]="quickPanelOpen()" aria-hidden="true"></i>
-          @if (activeFilterCount() > 0 && !quickPanelOpen()) {
-            <span class="storefront-store__quick-badge">{{ activeFilterCount() }}</span>
+          @if (selectedCount() > 0 && !quickPanelOpen()) {
+            <span class="storefront-store__quick-badge">{{ selectedCount() }}</span>
           }
         </button>
       </div>
@@ -90,39 +90,41 @@
       [class.storefront-store__content--filters-collapsed]="filtersCollapsed()"
     >
       <app-store-filters-sidebar
-        [filterGroups]="dynamicFilterGroups()"
-        [activeFilters]="clientFilters()"
+        [selection]="panelSelection()"
+        [filterGroups]="filterGroups()"
+        [categoryNodes]="categoryNodes()"
+        [categoryCounts]="panel()?.categories ?? []"
+        [language]="language()"
+        [priceBounds]="{ min: panel()?.minPrice ?? null, max: panel()?.maxPrice ?? null }"
+        [resultCount]="panelResultCount()"
+        [loading]="panelLoading()"
         [collapsed]="filtersCollapsed()"
         [mobileOpen]="filtersMobileOpen()"
-        [activeFilterCount]="activeFilterCount()"
-        [resultCount]="totalCount()"
-        [priceBounds]="priceBounds()"
-        [categoryNodes]="categoryNodes()"
-        [selectedCategoryId]="selectedCategoryId()"
-        (categoryChange)="onCategoryChange($event)"
-        (filtersChange)="onFiltersChange($event)"
-        (resetFilters)="onFiltersReset()"
+        (selectionChange)="onPanelChange($event)"
+        (showResults)="onShowResults()"
         (toggleCollapse)="onToggleFiltersCollapse()"
         (closeMobile)="onCloseMobileFilters()"
       />
 
-      <main class="storefront-store__main">
-        @if (appliedFilterChips().length > 0) {
-          <section class="storefront-store__applied-filters" aria-label="Applied filters">
-            <app-store-applied-filters
-              [chips]="appliedFilterChips()"
-              (removeChip)="onRemoveFilter($event)"
-              (clearAll)="onFiltersReset()"
-            />
+      <main class="storefront-store__main" [class.storefront-store__main--loading]="loading()" [attr.aria-busy]="loading()">
+        <p class="storefront-store__status" role="status">
+          @if (!loading() && error() === null) {
+            {{ 'PRODUCT.RESULT_COUNT' | translate: { count: totalCount() } }}
+          }
+        </p>
+
+        @if (chips().length > 0) {
+          <section class="storefront-store__applied-filters">
+            <app-store-applied-filters [chips]="chips()" (removeChip)="change($event.without)" (clearAll)="onClearAll()" />
           </section>
         }
 
-        @if (error()) {
+        @if (error() !== null) {
           <app-empty-state
             icon="pi pi-exclamation-triangle"
-            title="Unable to load products"
-            [description]="error() ?? 'Something went wrong while loading the catalog.'"
-            actionLabel="Try again"
+            [title]="'PRODUCTS.STATE.ERROR_TITLE' | translate"
+            [description]="error() || ('PRODUCTS.STATE.ERROR' | translate)"
+            [actionLabel]="'PRODUCTS.STATE.RETRY' | translate"
             actionIcon="pi pi-refresh"
             (action)="retryLoad()"
           />
@@ -131,12 +133,10 @@
         } @else if (isEmpty()) {
           <app-empty-state
             icon="pi pi-search"
-            title="No products found"
-            [description]="
-              searchTerm() || hasActiveClientFilters()
-                ? 'Try a different search term or adjust your filters.'
-                : 'Active products will appear here once they are published in the catalog.'
-            "
+            [title]="'PRODUCTS.STATE.EMPTY_TITLE' | translate"
+            [description]="(selection().searchTerm || selectedCount() ? 'PRODUCTS.STATE.NO_MATCH' : 'PRODUCTS.STATE.EMPTY') | translate"
+            [actionLabel]="selectedCount() ? ('PRODUCTS.FILTERS.CLEAR_ALL' | translate) : ''"
+            (action)="onClearAll()"
           />
         } @else {
           @switch (viewMode()) {
@@ -165,7 +165,7 @@
           }
 
           @if (totalCount() > pageSize()) {
-            <nav class="storefront-store__pagination" aria-label="Products pagination">
+            <nav class="storefront-store__pagination" [attr.aria-label]="'PRODUCTS.STATE.PAGES' | translate">
               <p-paginator
                 [rows]="pageSize()"
                 [totalRecords]="totalCount()"

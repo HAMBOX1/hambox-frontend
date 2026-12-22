@@ -131,6 +131,10 @@
                   <input type="checkbox" [checked]="item.isVisible" (change)="toggleVisible(i, $any($event.target).checked)" />
                   {{ 'ADMIN.CATALOG_UI.SHOWN_TO_CUSTOMERS' | translate }}
                 </label>
+                <label class="store-filters__visible" [title]="'ADMIN.FILTER_SHEETS.SEARCH_BOX_HINT' | translate">
+                  <input type="checkbox" [checked]="item.isSearchable" (change)="patchItem(i, { isSearchable: $any($event.target).checked })" />
+                  {{ 'ADMIN.FILTER_SHEETS.SEARCH_BOX' | translate }}
+                </label>
                 <span class="store-filters__spacer"></span>
                 <button type="button" class="store-filters__icon" [attr.aria-label]="'ADMIN.CATALOG_UI.MOVE_UP' | translate" [disabled]="first" (click)="move(i, -1)">
                   <i class="pi pi-arrow-up" aria-hidden="true"></i>

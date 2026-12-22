@@ -1,27 +1,30 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SelectModule } from 'primeng/select';
 import { firstValueFrom } from 'rxjs';
 
-import { ProductFacetGroup } from '../../models/product.model';
+import { ProductFacetGroup, StorefrontFilterPanel } from '../../models/product.model';
 import { CategoryFilterItem } from '../../models/category.model';
-import { CategoryApiService } from '../../services/category-api.service';
 import { ProductApiService } from '../../services/product-api.service';
+import { PreviewLanguageDirective } from './preview-language.directive';
 import { StoreFiltersSidebarComponent } from '../../../products/components/store-filters-sidebar/store-filters-sidebar.component';
 import { StoreCategoryNode } from '../../../products/models/product';
-import { mapFacetGroups } from '../../../products/services/products.facade';
-import { DynamicFilterGroup } from '../../../products/utils/storefront-filter.util';
+import { Products } from '../../../products/services/products';
+import { toFilterQuery } from '../../../products/services/products.facade';
+import { DynamicFilterGroup, mapFacetGroups } from '../../../products/utils/storefront-filter.util';
+import { EMPTY_SELECTION, sameSelection, StorefrontSelection } from '../../../products/utils/storefront-selection.util';
 
 /**
  * Live preview of the storefront filter panel, on a desktop or a phone, in English or Arabic. It is the real panel the
  * store uses, fed with the real products and filters of the chosen platform / category. While you edit a list, the
- * unsaved order, names and visibility are applied on top, so you can see the result before saving.
+ * unsaved order, names, search boxes and visibility are applied on top, so you can see the result before saving. Ticking
+ * works as it does on the store, and nothing ticked here is saved anywhere.
  */
 @Component({
   selector: 'app-filter-preview',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, SelectModule, StoreFiltersSidebarComponent],
+  imports: [FormsModule, TranslatePipe, SelectModule, StoreFiltersSidebarComponent, PreviewLanguageDirective],
   template: `
     <div class="pv">
       <div class="pv__controls">
@@ -34,7 +37,7 @@ import { DynamicFilterGroup } from '../../../products/utils/storefront-filter.ut
             [filter]="true"
             appendTo="body"
             [ngModel]="categoryId()"
-            (ngModelChange)="categoryId.set($event)"
+            (ngModelChange)="open($event)"
           />
         </label>
         <div class="pv__toggle" role="group" [attr.aria-label]="'ADMIN.FILTER_SHEETS.PV_DEVICE' | translate">
@@ -60,17 +63,17 @@ import { DynamicFilterGroup } from '../../../products/utils/storefront-filter.ut
       <div class="pv__stage" [class.pv__stage--mobile]="device() === 'mobile'">
         <div class="pv__frame" [class.pv__frame--mobile]="device() === 'mobile'" [attr.dir]="lang() === 'ar' ? 'rtl' : 'ltr'">
           <app-store-filters-sidebar
+            [appPreviewLanguage]="lang()"
+            [selection]="selection()"
             [filterGroups]="groups()"
-            [activeFilters]="null"
-            [collapsed]="false"
-            [mobileOpen]="false"
-            [activeFilterCount]="0"
-            [resultCount]="null"
-            [priceBounds]="priceBounds()"
             [categoryNodes]="nodes()"
-            [selectedCategoryId]="categoryId()"
+            [categoryCounts]="panel()?.categories ?? []"
+            [language]="lang()"
+            [priceBounds]="{ min: panel()?.minPrice ?? null, max: panel()?.maxPrice ?? null }"
+            [resultCount]="panel()?.resultCount ?? null"
+            [loading]="loading()"
             [previewDevice]="device()"
-            (categoryChange)="categoryId.set($event)"
+            (selectionChange)="selection.set($event)"
           />
         </div>
       </div>
@@ -156,7 +159,7 @@ import { DynamicFilterGroup } from '../../../products/utils/storefront-filter.ut
 })
 export class FilterPreviewComponent {
   private readonly productApi = inject(ProductApiService);
-  private readonly categoryApi = inject(CategoryApiService);
+  private readonly products = inject(Products);
 
   /** The list being edited on the Filter lists tab (unsaved); applied on top when it is the previewed category. */
   readonly draftItems = input<readonly CategoryFilterItem[]>([]);
@@ -164,12 +167,17 @@ export class FilterPreviewComponent {
   readonly editedCategoryId = input('all');
   readonly scopeOptions = input<readonly { id: string; label: string }[]>([]);
 
-  protected readonly categoryId = signal('all');
+  protected readonly selection = signal<StorefrontSelection>(EMPTY_SELECTION);
+  /** The one category being looked at, 'all' for none; null when several are ticked. */
+  protected readonly categoryId = computed(() => {
+    const chosen = this.selection().categoryIds;
+    return chosen.length === 0 ? 'all' : chosen.length === 1 ? chosen[0] : null;
+  });
   protected readonly device = signal<'desktop' | 'mobile'>('desktop');
   protected readonly lang = signal<'en' | 'ar'>('en');
   protected readonly loading = signal(false);
-  private readonly facets = signal<readonly ProductFacetGroup[]>([]);
-  protected readonly priceBounds = signal<{ min: number | null; max: number | null }>({ min: null, max: null });
+  protected readonly panel = signal<StorefrontFilterPanel | null>(null);
+  private latest = 0;
   protected readonly nodes = signal<readonly StoreCategoryNode[]>([]);
 
   protected readonly usesDraft = computed(
@@ -178,7 +186,7 @@ export class FilterPreviewComponent {
 
   protected readonly groups = computed<readonly DynamicFilterGroup[]>(() => {
     const language = this.lang();
-    const facets = this.facets();
+    const facets = this.panel()?.groups ?? [];
     if (!this.usesDraft()) {
       return mapFacetGroups(facets, language);
     }
@@ -193,6 +201,7 @@ export class FilterPreviewComponent {
           ...facet,
           displayName: item.displayNameEn?.trim() || facet.displayName,
           displayNameAr: item.displayNameAr?.trim() || facet.displayNameAr,
+          isSearchable: item.isSearchable ?? false,
         });
       }
     }
@@ -203,34 +212,41 @@ export class FilterPreviewComponent {
   constructor() {
     effect(() => {
       const edited = this.editedCategoryId();
-      this.categoryId.set(edited === '00000000-0000-0000-0000-000000000000' ? 'all' : edited);
+      untracked(() => this.open(edited === '00000000-0000-0000-0000-000000000000' ? 'all' : edited));
     });
 
     effect(() => {
-      const id = this.categoryId();
-      void this.load(id);
+      const selection = this.selection();
+      untracked(() => void this.load(selection));
     });
 
-    void firstValueFrom(this.categoryApi.getCategories({ pageNumber: 1, pageSize: 200, activeOnly: true })).then((result) =>
-      this.nodes.set((result.items ?? []).map((category) => ({ id: category.id, parentId: category.parentId, label: category.nameEn }))),
-    );
+    void this.products.getCategoryNodes().then((nodes) => this.nodes.set(nodes)).catch(() => this.nodes.set([]));
   }
 
-  private async load(categoryId: string): Promise<void> {
+  protected open(categoryId: string): void {
+    this.selection.set({ ...EMPTY_SELECTION, categoryIds: categoryId === 'all' ? [] : [categoryId] });
+  }
+
+  private async load(selection: StorefrontSelection): Promise<void> {
+    const request = ++this.latest;
     this.loading.set(true);
     try {
-      const query = categoryId === 'all' ? {} : { categoryId };
-      const [facets, range] = await Promise.all([
-        firstValueFrom(this.productApi.getProductFacets(query)),
-        firstValueFrom(this.productApi.getPriceRange(query)),
-      ]);
-      this.facets.set(facets);
-      this.priceBounds.set({ min: range.min, max: range.max });
+      const panel = await firstValueFrom(this.productApi.getFilterPanel(toFilterQuery(selection)));
+      if (request === this.latest) {
+        this.panel.set(panel);
+        const settled = { ...selection, attributes: panel.appliedAttributes };
+        if (!sameSelection(settled, selection)) {
+          this.selection.set(settled);
+        }
+      }
     } catch {
-      this.facets.set([]);
-      this.priceBounds.set({ min: null, max: null });
+      if (request === this.latest) {
+        this.panel.set(null);
+      }
     } finally {
-      this.loading.set(false);
+      if (request === this.latest) {
+        this.loading.set(false);
+      }
     }
   }
 }

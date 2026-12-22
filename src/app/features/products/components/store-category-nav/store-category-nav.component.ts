@@ -25,7 +25,8 @@ import { StoreCategoryPill } from '../../models/product';
 })
 export class StoreCategoryNavComponent implements AfterViewInit, OnDestroy {
   categories = input.required<readonly StoreCategoryPill[]>();
-  activeCategoryId = input('all');
+  /** The chosen categories; none means "all items". */
+  activeCategoryIds = input<readonly string[]>([]);
 
   categoryChange = output<string>();
 
@@ -66,10 +67,6 @@ export class StoreCategoryNavComponent implements AfterViewInit, OnDestroy {
   }
 
   protected select(categoryId: string): void {
-    if (categoryId === this.activeCategoryId()) {
-      return;
-    }
-
     this.categoryChange.emit(categoryId);
   }
 
@@ -83,7 +80,9 @@ export class StoreCategoryNavComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
-    element.scrollBy({ left: direction * element.clientWidth * 0.8, behavior: 'smooth' });
+    // Right to left, the end of the row is on the left.
+    const towards = getComputedStyle(element).direction === 'rtl' ? -direction : direction;
+    element.scrollBy({ left: towards * element.clientWidth * 0.8, behavior: 'smooth' });
   }
 
   private updateScrollState(): void {
@@ -94,11 +93,12 @@ export class StoreCategoryNavComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
-    const maxScrollLeft = element.scrollWidth - element.clientWidth;
+    const maxScroll = element.scrollWidth - element.clientWidth;
+    const scrolled = Math.abs(element.scrollLeft); // negative right to left
     // scrollLeft can land 1-2px shy of the true edge due to subpixel rounding, so a bare
     // `> 0` / `< max` check flickers the arrows/fade on and off near the ends — 1px of
     // slack absorbs that without meaningfully delaying when they actually disappear.
-    this.canScrollStart.set(element.scrollLeft > 1);
-    this.canScrollEnd.set(element.scrollLeft < maxScrollLeft - 1);
+    this.canScrollStart.set(scrolled > 1);
+    this.canScrollEnd.set(scrolled < maxScroll - 1);
   }
 }

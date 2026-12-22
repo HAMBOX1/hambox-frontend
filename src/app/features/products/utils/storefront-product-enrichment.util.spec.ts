@@ -41,6 +41,18 @@ function rawProduct(overrides: Partial<StoreProduct> = {}): StoreProduct {
 }
 
 describe('applyStorefrontEnrichment', () => {
+  it('quotes the price, and the old price, of the variants the filters asked for', () => {
+    const config = configuration([
+      variant({ id: 'month', price: 15 }),
+      variant({ id: 'year', price: 120, comparePrice: 150 }),
+      variant({ id: 'year-eu', price: 130, isOutOfStock: true, availableStock: 0 }),
+    ]);
+
+    expect(applyStorefrontEnrichment(rawProduct(), config, ['year', 'year-eu'])).toMatchObject({ priceUsd: 120, originalPriceUsd: 150, cta: 'cart' });
+    expect(applyStorefrontEnrichment(rawProduct({ isParent: true }), config, ['year-eu']).priceUsd).toBe(130);
+    expect(applyStorefrontEnrichment(rawProduct(), config, null).priceUsd).toBe(15);
+  });
+
   it('keeps "cart" and reports in-stock when a purchasable variant exists', () => {
     const config = configuration([variant({ availableStock: 5, price: 9.5 })]);
 

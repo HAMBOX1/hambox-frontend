@@ -18,17 +18,25 @@
     <div
       #scroller
       class="category-nav__scroller"
-      role="tablist"
+      role="group"
       [attr.aria-label]="'PRODUCTS.CATEGORY_NAV.LABEL' | translate"
       (scroll)="onScroll()"
     >
+      <button
+        type="button"
+        class="category-nav__pill"
+        [class.category-nav__pill--active]="activeCategoryIds().length === 0"
+        [attr.aria-pressed]="activeCategoryIds().length === 0"
+        (click)="select('all')"
+      >
+        <span>{{ 'PRODUCTS.CATEGORY_NAV.ALL' | translate }}</span>
+      </button>
       @for (category of categories(); track category.id) {
         <button
           type="button"
           class="category-nav__pill"
-          [class.category-nav__pill--active]="activeCategoryId() === category.id"
-          role="tab"
-          [attr.aria-selected]="activeCategoryId() === category.id"
+          [class.category-nav__pill--active]="activeCategoryIds().includes(category.id)"
+          [attr.aria-pressed]="activeCategoryIds().includes(category.id)"
           (click)="select(category.id)"
         >
           @if (category.imageUrl) {

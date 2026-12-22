@@ -268,6 +268,26 @@
     "PRICE_LABEL": "Price"
   },
   "PRODUCTS": {
+    "SORT": {
+      "FEATURED": "Featured",
+      "NEWEST": "Newest",
+      "OLDEST": "Oldest",
+      "POPULAR": "Most popular",
+      "PRICE_ASC": "Price: low to high",
+      "PRICE_DESC": "Price: high to low",
+      "BEST_SELLING": "Best selling",
+      "RATING": "Highest rated",
+      "ALPHABETICAL": "Alphabetical"
+    },
+    "STATE": {
+      "ERROR_TITLE": "Unable to load products",
+      "ERROR": "Something went wrong while loading the products.",
+      "RETRY": "Try again",
+      "EMPTY_TITLE": "No products found",
+      "NO_MATCH": "Try another search term, or remove some of the filters.",
+      "EMPTY": "Products will appear here once they are available.",
+      "PAGES": "Product pages"
+    },
     "HERO": {
       "DEAL_COUNT": "{{count}} items on sale",
       "CTA": "Shop Flash Deals",
@@ -277,6 +297,7 @@
       "SECS": "Secs"
     },
     "CATEGORY_NAV": {
+      "ALL": "All items",
       "LABEL": "Browse categories",
       "SCROLL_LEFT": "Scroll categories left",
       "SCROLL_RIGHT": "Scroll categories right"
@@ -294,16 +315,24 @@
       "DENSE": "Small cards (3 per row)"
     },
     "FILTERS": {
+      "SUBCATEGORIES": "Sub-categories of {{name}}",
+      "SEARCH_IN": "Search in {{name}}",
+      "NO_MATCH": "No value matches",
+      "SHOW_MORE": "Show more",
+      "SHOW_LESS": "Show less",
+      "SELECTED": "{{count}} selected",
+      "PRICE_CROSSED": "The minimum is above the maximum.",
+      "APPLIED": "Chosen filters",
+      "REMOVE": "Remove {{name}}",
+      "CHIP_MIN": "From {{value}}",
+      "CHIP_MAX": "Up to {{value}}",
       "OPEN": "Filters",
       "TITLE": "Filters",
       "EXPAND": "Expand filters",
       "COLLAPSE": "Collapse filters",
       "CLOSE": "Close filters",
       "CLEAR_ALL": "Clear all",
-      "PLATFORM": "Platform",
-      "ALL_PLATFORMS": "All platforms",
       "CATEGORY": "Category",
-      "ALL_CATEGORIES": "All categories",
       "RESET_PRICE": "Reset price",
       "SEARCH_VALUES": "Search values",
       "PRICE_RANGE": "Price range",
@@ -313,9 +342,8 @@
       "MAX_PRICE": "Maximum price",
       "AVAILABILITY": "Availability",
       "IN_STOCK_ONLY": "In stock only",
-      "RESET": "Reset",
       "APPLY": "Apply",
-      "SHOW_RESULTS": "Show {{count}} results"
+      "SHOW_RESULTS": "Show results ({{count}})"
     }
   },
   "CART": {
@@ -1255,7 +1283,9 @@
       "PV_DESKTOP": "Desktop",
       "PV_MOBILE": "Mobile",
       "PV_LANG": "Language",
-      "PV_DRAFT": "Showing your unsaved changes to this list (order, names, visibility). Save them in “Filter lists & order” to publish.",
+      "SEARCH_BOX": "Search box",
+      "SEARCH_BOX_HINT": "Customers get a search box inside this filter. Useful when it has many values.",
+      "PV_DRAFT": "Showing your unsaved changes to this list (order, names, visibility, search box). Save them in “Filter lists & order” to publish.",
       "PV_LIVE": "Showing what customers see now for this category.",
       "LOADING": "Loading…",
       "LB_INTRO": "Create your own filters (Game Mode, Offers, Region...) and give them values. Then tag products with those values from the product page, in bulk from the products list, or from Excel in “Import / export”.",
@@ -1274,7 +1304,7 @@
       "LB_NAME_AR": "Name (Arabic)",
       "LB_PICK": "Customers can pick several values",
       "LB_ACTIVE": "Active (shown on the store)",
-      "LB_EXPANDED": "Opens expanded",
+      "LB_EXPANDED": "Opens expanded (saved, but the store now starts with every filter closed)",
       "LB_SHOW_EMPTY": "Show even when no product in view has it",
       "LB_SCOPE": "Show only in these categories (empty = everywhere)",
       "LB_EVERYWHERE": "Everywhere",

@@ -1,68 +1,22 @@
+import { ProductFacetGroup } from '../../catalog/models/product.model';
 import { StorefrontProductConfigurationDto } from '../../catalog/models/inventory-api.model';
-import { StoreProduct } from '../models/product';
-import { hasPurchasableInventory, isPurchasableVariant } from './storefront-product-stock.util';
+import { isPurchasableVariant } from './storefront-product-stock.util';
 
 export interface DynamicFilterGroup {
   readonly id: string;
   readonly label: string;
   readonly options: readonly DynamicFilterOption[];
   /** False for a filter that allows one value at a time (ticking another replaces the first). */
-  readonly multiSelect?: boolean;
-  readonly defaultExpanded?: boolean;
+  readonly multiSelect: boolean;
+  /** The admin asked for a search box inside this filter. */
+  readonly searchable: boolean;
 }
 
 export interface DynamicFilterOption {
+  /** Lower case, like the choices it is compared with. */
   readonly id: string;
   readonly label: string;
   readonly count: number;
-}
-
-export function buildProductSearchHaystack(
-  product: StoreProduct,
-  configuration: StorefrontProductConfigurationDto | null | undefined,
-): string {
-  const parts = [
-    product.title,
-    product.platformLabel,
-    product.categoryName ?? '',
-    ...(configuration?.variants.map((variant) => variant.sku) ?? []),
-    ...(configuration?.optionGroups.flatMap((group) =>
-      group.options.map((option) => `${group.displayName} ${option.label} ${option.value}`),
-    ) ?? []),
-  ];
-
-  return parts.join(' ').toLowerCase();
-}
-
-export function matchesEnhancedSearch(
-  product: StoreProduct,
-  configuration: StorefrontProductConfigurationDto | null | undefined,
-  term: string,
-): boolean {
-  const normalized = term.trim().toLowerCase();
-  if (!normalized) {
-    return true;
-  }
-
-  return buildProductSearchHaystack(product, configuration).includes(normalized);
-}
-
-export function countActiveAttributeFilters(
-  attributeFilters: Readonly<Record<string, readonly string[]>>,
-): number {
-  return Object.values(attributeFilters).reduce((total, values) => total + values.length, 0);
-}
-
-export function productPassesStockFilter(
-  configuration: StorefrontProductConfigurationDto | null | undefined,
-  productActive: boolean,
-  inStockOnly: boolean,
-): boolean {
-  if (!inStockOnly) {
-    return true;
-  }
-
-  return hasPurchasableInventory(configuration, productActive);
 }
 
 /** The cheapest variant a customer can buy right now (the one the card's "from" price comes from), if there is one. */
@@ -93,4 +47,16 @@ export function lowestPurchasablePrice(
   // rather than the parent product's own 0, so a card never shows "$0.00" for a product that has priced variants.
   const listed = configuration.variants.map((variant) => variant.price).filter((price) => price > 0);
   return listed.length ? Math.min(...listed) : basePrice;
+}
+
+/** The panel's filters in the language of the store. */
+export function mapFacetGroups(groups: readonly ProductFacetGroup[], language: string): readonly DynamicFilterGroup[] {
+  const name = (en: string, ar: string | null | undefined) => (language === 'ar' && ar?.trim() ? ar : en);
+  return groups.map((group) => ({
+    id: group.key,
+    label: name(group.displayName, group.displayNameAr),
+    multiSelect: group.isMultiSelect !== false,
+    searchable: group.isSearchable === true,
+    options: group.options.map((option) => ({ id: option.value.toLowerCase(), label: name(option.label, option.labelAr), count: option.count })),
+  }));
 }

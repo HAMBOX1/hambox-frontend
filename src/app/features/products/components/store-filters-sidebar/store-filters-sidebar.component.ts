@@ -1,29 +1,48 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { A11yModule } from '@angular/cdk/a11y';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { CurrencyService } from '../../../../core/currency/currency.service';
 import { StoreCategoryNode } from '../../models/product';
-import { DynamicFilterGroup } from '../../utils/storefront-filter.util';
-import { StorefrontClientFilters } from '../../services/products.facade';
+import { DynamicFilterGroup, DynamicFilterOption } from '../../utils/storefront-filter.util';
+import {
+  categoryChain,
+  clearSelection,
+  countSelected,
+  EMPTY_SELECTION,
+  StorefrontSelection,
+  toggleCategory,
+  toggleValue,
+} from '../../utils/storefront-selection.util';
 
-const STATIC_GROUP_IDS = ['price', 'availability'] as const;
+/** A long filter shows this many values until the customer asks for the rest. */
+const SHORT_LIST = 8;
+/** Typing a price waits this long before the products follow. */
+const TYPING_PAUSE_MS = 500;
 
+interface CategoryRow {
+  readonly id: string;
+  readonly label: string;
+  readonly depth: number;
+  readonly count: number;
+  readonly checked: boolean;
+  /** Something under it is chosen. */
+  readonly partly: boolean;
+  readonly hasChildren: boolean;
+  readonly open: boolean;
+}
+
+/**
+ * The store's filter panel. It holds no choices of its own: it shows `selection` and says what it should become.
+ * Every filter starts closed; a closed one tells how many of its values are chosen.
+ */
 @Component({
   selector: 'app-store-filters-sidebar',
   standalone: true,
-  imports: [TranslatePipe, NgTemplateOutlet],
+  imports: [A11yModule, NgTemplateOutlet, TranslatePipe],
   host: {
-    '[class.store-filters-host--collapsed]': 'collapsed()',
+    '[class.store-filters-host--collapsed]': 'collapsed() && !mobileOpen()',
     '[class.store-filters-host--preview-mobile]': "previewDevice() === 'mobile'",
   },
   templateUrl: './store-filters-sidebar.component.html',
@@ -31,265 +50,243 @@ const STATIC_GROUP_IDS = ['price', 'availability'] as const;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StoreFiltersSidebarComponent {
+  readonly selection = input<StorefrontSelection>(EMPTY_SELECTION);
   readonly filterGroups = input<readonly DynamicFilterGroup[]>([]);
-  readonly activeFilters = input<StorefrontClientFilters | null>(null);
+  /** Every public category; only those with something on sale (`categoryCounts`) and the chosen ones are listed. */
+  readonly categoryNodes = input<readonly StoreCategoryNode[]>([]);
+  readonly categoryCounts = input<readonly { readonly id: string; readonly count: number }[]>([]);
+  readonly language = input<string>('en');
+  /** Lowest and highest selling price among the products in view, in USD (null until known). */
+  readonly priceBounds = input<{ readonly min: number | null; readonly max: number | null }>({ min: null, max: null });
+  /** What the choices give; shown on the button of the phone panel. */
+  readonly resultCount = input<number | null>(null);
+  readonly loading = input(false);
   readonly collapsed = input(false);
   readonly mobileOpen = input(false);
-  readonly activeFilterCount = input(0);
-  /** Live number of matching products; shown on the apply button of the phone drawer. */
-  readonly resultCount = input<number | null>(null);
-  /** Lowest / highest selling price among the products in view, in USD (null until known). */
-  readonly priceBounds = input<{ min: number | null; max: number | null }>({ min: null, max: null });
-  /** Every active category with its parent, for the Platform / Category summary. */
-  readonly categoryNodes = input<readonly StoreCategoryNode[]>([]);
-  readonly selectedCategoryId = input('all');
   /** Admin preview only: forces the phone layout (the panel as a stand-alone card) whatever the screen width. */
   readonly previewDevice = input<'desktop' | 'mobile' | null>(null);
 
-  readonly filtersChange = output<StorefrontClientFilters>();
-  readonly resetFilters = output<void>();
+  readonly selectionChange = output<StorefrontSelection>();
+  readonly showResults = output<void>();
   readonly toggleCollapse = output<void>();
   readonly closeMobile = output<void>();
-  readonly categoryChange = output<string>();
 
   private readonly currency = inject(CurrencyService);
+  private readonly document = inject(DOCUMENT);
+  private readonly closeButton = viewChild<ElementRef<HTMLElement>>('closeButton');
 
-  protected readonly minPrice = signal('');
-  protected readonly maxPrice = signal('');
-  protected readonly stockOnly = signal(false);
-  protected readonly attributeState = signal<Record<string, string[]>>({});
-  protected readonly expandedGroups = signal<ReadonlySet<string>>(new Set(STATIC_GROUP_IDS));
+  protected readonly openGroups = signal<ReadonlySet<string>>(new Set());
+  protected readonly fullGroups = signal<ReadonlySet<string>>(new Set());
+  protected readonly openCategories = signal<ReadonlySet<string>>(new Set());
+  protected readonly searches = signal<Readonly<Record<string, string | undefined>>>({});
+  protected readonly selectedCount = computed(() => countSelected(this.selection()));
+  protected readonly priceCount = computed(() => (this.selection().minPrice !== null ? 1 : 0) + (this.selection().maxPrice !== null ? 1 : 0));
 
-  protected readonly totalActiveCount = computed(() => {
-    let count = this.activeFilterCount();
-    return count;
-  });
+  // ---- categories ----
 
-  // ---- Platform / Category summary: where the customer is, with a way to switch.
   private readonly nodeById = computed(() => new Map(this.categoryNodes().map((node) => [node.id, node])));
 
-  /** The platform: the top-level category the current one sits under (itself when it is top-level). */
-  protected readonly platformId = computed(() => {
+  protected readonly categoryRows = computed<readonly CategoryRow[]>(() => {
     const byId = this.nodeById();
-    let current = byId.get(this.selectedCategoryId());
-    while (current?.parentId && byId.has(current.parentId)) {
-      current = byId.get(current.parentId);
-    }
-    return current?.id ?? 'all';
-  });
+    const counts = new Map(this.categoryCounts().map((c) => [c.id, c.count]));
+    const chosen = this.selection().categoryIds;
+    const above = new Set(chosen.flatMap((id) => categoryChain(id, byId).slice(1).map((node) => node.id)));
+    const shown = this.categoryNodes().filter((node) => counts.has(node.id) || chosen.includes(node.id) || above.has(node.id));
+    const parentOf = (node: StoreCategoryNode) => (node.parentId && byId.has(node.parentId) ? node.parentId : null);
 
-  protected readonly platforms = computed(() =>
-    this.categoryNodes().filter((node) => !node.parentId || !this.nodeById().has(node.parentId)),
-  );
-
-  protected readonly platformCategories = computed(() => {
-    const platform = this.platformId();
-    return platform === 'all' ? [] : this.categoryNodes().filter((node) => node.parentId === platform);
-  });
-
-  // ---- Price range: shown in the active currency, with linked inputs and slider.
-  protected readonly boundMin = computed(() => {
-    const min = this.priceBounds().min;
-    return min === null ? 0 : Math.floor(this.currency.convertFromBase(min));
-  });
-
-  protected readonly boundMax = computed(() => {
-    const max = this.priceBounds().max;
-    return max === null ? 0 : Math.ceil(this.currency.convertFromBase(max));
-  });
-
-  protected readonly hasPriceRange = computed(() => this.priceBounds().max !== null && this.boundMax() > this.boundMin());
-  protected readonly sliderMin = computed(() => this.parsePrice(this.minPrice()) ?? this.boundMin());
-  protected readonly sliderMax = computed(() => this.parsePrice(this.maxPrice()) ?? this.boundMax());
-  protected readonly currencyCode = computed(() => this.currency.currency());
-  private readonly knownGroups = new Set<string>();
-
-  /** A long list of values gets a search box; this is what is typed in each one. */
-  protected readonly groupSearch = signal<Readonly<Record<string, string>>>({});
-  protected static readonly SEARCH_FROM = 8;
-
-  protected onGroupSearch(groupId: string, event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    this.groupSearch.update((current) => ({ ...current, [groupId]: value }));
-  }
-
-  /** The values of a group that match what was typed (values already chosen always stay visible). */
-  protected visibleOptions(group: DynamicFilterGroup): readonly { id: string; label: string; count: number }[] {
-    const term = (this.groupSearch()[group.id] ?? '').trim().toLowerCase();
-    if (!term) {
-      return group.options;
-    }
-
-    const chosen = this.attributeState()[group.id] ?? [];
-    return group.options.filter((option) => option.label.toLowerCase().includes(term) || chosen.includes(option.id));
-  }
-
-  constructor() {
-    effect(() => {
-      const filters = this.activeFilters();
-      if (filters) {
-        this.minPrice.set(filters.minPrice !== null ? String(this.toDisplay(filters.minPrice)) : '');
-        this.maxPrice.set(filters.maxPrice !== null ? String(this.toDisplay(filters.maxPrice)) : '');
-        this.stockOnly.set(filters.inStockOnly);
-        this.attributeState.set(
-          Object.fromEntries(
-            Object.entries(filters.attributes).map(([groupId, values]) => [groupId, [...values]]),
-          ),
-        );
-      }
-    });
-
-    effect(() => {
-      if (!this.filterGroups().length) {
-        return;
-      }
-
-      this.attributeState.update((current) => {
-        const next = { ...current };
-        for (const group of this.filterGroups()) {
-          if (!next[group.id]) {
-            next[group.id] = [];
-          }
+    const rows: CategoryRow[] = [];
+    const list = (parent: string | null, depth: number) => {
+      for (const node of shown.filter((n) => parentOf(n) === parent)) {
+        const open = this.openCategories().has(node.id);
+        rows.push({
+          id: node.id,
+          label: this.language() === 'ar' && node.nameAr?.trim() ? node.nameAr : node.nameEn,
+          depth,
+          count: counts.get(node.id) ?? 0,
+          checked: chosen.includes(node.id),
+          partly: above.has(node.id),
+          hasChildren: shown.some((n) => n.parentId === node.id),
+          open,
+        });
+        if (open) {
+          list(node.id, depth + 1);
         }
-        return next;
-      });
+      }
+    };
+    list(null, 0);
+    return rows;
+  });
 
-      // A filter opens expanded unless the admin set it to start collapsed; groups the customer already toggled keep that.
-      this.expandedGroups.update((current) => {
-        const next = new Set(current);
-        for (const group of this.filterGroups()) {
-          if (!this.knownGroups.has(group.id)) {
-            this.knownGroups.add(group.id);
-            if (group.defaultExpanded !== false) {
-              next.add(group.id);
-            }
-          }
-        }
-        return next;
-      });
-    });
+  protected onCategory(id: string): void {
+    this.selectionChange.emit({ ...this.selection(), categoryIds: toggleCategory(this.selection().categoryIds, id, this.nodeById()) });
   }
 
-  protected isExpanded(groupId: string): boolean {
-    return this.expandedGroups().has(groupId);
+  // ---- filters ----
+
+  protected chosenIn(groupId: string): readonly string[] {
+    return this.selection().attributes[groupId] ?? [];
   }
 
-  protected toggleGroup(groupId: string): void {
-    this.expandedGroups.update((current) => {
+  protected isChosen(groupId: string, optionId: string): boolean {
+    return this.chosenIn(groupId).includes(optionId);
+  }
+
+  /** What is typed narrows the list; otherwise a long one is cut short. A chosen value is always there. */
+  protected visibleOptions(group: DynamicFilterGroup): readonly DynamicFilterOption[] {
+    const term = group.searchable ? (this.searches()[group.id] ?? '').trim().toLowerCase() : '';
+    return group.options.filter(
+      (option, index) =>
+        this.isChosen(group.id, option.id) || (term ? option.label.toLowerCase().includes(term) : index < SHORT_LIST || this.fullGroups().has(group.id)),
+    );
+  }
+
+  protected canShowMore(group: DynamicFilterGroup): boolean {
+    return group.options.length > SHORT_LIST && !(group.searchable && this.searches()[group.id]?.trim());
+  }
+
+  protected onOption(group: DynamicFilterGroup, optionId: string): void {
+    this.selectionChange.emit(toggleValue(this.selection(), group.id, optionId, group.multiSelect));
+  }
+
+  protected onSearch(groupId: string, event: Event): void {
+    this.searches.update((all) => ({ ...all, [groupId]: (event.target as HTMLInputElement).value }));
+  }
+
+  protected flip(set: typeof this.openGroups, id: string): void {
+    set.update((current) => {
       const next = new Set(current);
-      if (next.has(groupId)) {
-        next.delete(groupId);
-      } else {
-        next.add(groupId);
+      if (!next.delete(id)) {
+        next.add(id);
       }
+
       return next;
     });
   }
 
-  protected onMinPriceInput(event: Event): void {
-    this.minPrice.set((event.target as HTMLInputElement).value);
-    this.emitFilters();
+  protected onStock(event: Event): void {
+    this.selectionChange.emit({ ...this.selection(), inStockOnly: (event.target as HTMLInputElement).checked });
   }
 
-  protected onMaxPriceInput(event: Event): void {
-    this.maxPrice.set((event.target as HTMLInputElement).value);
-    this.emitFilters();
+  // ---- price: typed and dragged in the shown currency, kept in USD ----
+
+  protected readonly minText = signal('');
+  protected readonly maxText = signal('');
+  protected readonly currencyCode = computed(() => this.currency.currency());
+  protected readonly boundMin = computed(() => Math.floor(this.currency.convertFromBase(this.priceBounds().min ?? 0)));
+  protected readonly boundMax = computed(() => Math.ceil(this.currency.convertFromBase(this.priceBounds().max ?? 0)));
+  protected readonly hasPriceRange = computed(() => this.priceBounds().max !== null && this.boundMax() > this.boundMin());
+  protected readonly sliderMin = computed(() => this.within(parsePrice(this.minText()) ?? this.boundMin()));
+  protected readonly sliderMax = computed(() => this.within(parsePrice(this.maxText()) ?? this.boundMax()));
+  /** The lowest is above the highest: nothing to look for until it is put right. */
+  protected readonly priceCrossed = computed(() => {
+    const [min, max] = [parsePrice(this.minText()), parsePrice(this.maxText())];
+    return min !== null && max !== null && min > max;
+  });
+  private typing: ReturnType<typeof setTimeout> | undefined;
+
+  constructor() {
+    // A price chosen elsewhere (a link, a chip, "clear all") shows up here; what is being typed is not rewritten.
+    effect(() => {
+      const { minPrice, maxPrice } = this.selection();
+      const show = (usd: number | null, text: typeof this.minText) => {
+        const value = usd === null ? null : this.toDisplay(usd);
+        if (untracked(() => parsePrice(text())) !== value) {
+          text.set(value === null ? '' : String(value));
+        }
+      };
+      this.currency.currency();
+      show(minPrice, this.minText);
+      show(maxPrice, this.maxText);
+    });
+
+    // The phone panel is a dialog: focus goes into it, and back to where it was.
+    let opener: HTMLElement | null = null;
+    afterRenderEffect(() => {
+      if (this.mobileOpen()) {
+        opener = this.document.activeElement as HTMLElement | null;
+        untracked(() => this.closeButton()?.nativeElement.focus());
+      } else {
+        opener?.focus?.();
+        opener = null;
+      }
+    });
+
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.typing));
   }
 
-  /** Dragging the lower handle: it can never pass the upper one; sitting on the lowest bound means "no minimum". */
-  protected onMinSlider(event: Event): void {
-    const value = Math.min(Number((event.target as HTMLInputElement).value), this.sliderMax());
-    this.minPrice.set(value <= this.boundMin() ? '' : String(value));
-    this.emitFilters();
+  protected onPriceTyped(text: typeof this.minText, event: Event): void {
+    text.set((event.target as HTMLInputElement).value);
+    clearTimeout(this.typing);
+    this.typing = setTimeout(() => this.applyPrice(), TYPING_PAUSE_MS);
   }
 
-  protected onMaxSlider(event: Event): void {
-    const value = Math.max(Number((event.target as HTMLInputElement).value), this.sliderMin());
-    this.maxPrice.set(value >= this.boundMax() ? '' : String(value));
-    this.emitFilters();
+  /** Dragging only moves the handle; the products follow when it is let go. A handle at the end of the line means "no limit". */
+  protected onSlide(side: 'min' | 'max', event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (side === 'min') {
+      const value = Math.min(Number(input.value), this.sliderMax());
+      this.minText.set(value <= this.boundMin() ? '' : String(value));
+      input.value = String(value);
+    } else {
+      const value = Math.max(Number(input.value), this.sliderMin());
+      this.maxText.set(value >= this.boundMax() ? '' : String(value));
+      input.value = String(value);
+    }
+  }
+
+  protected applyPrice(): void {
+    clearTimeout(this.typing);
+    if (this.priceCrossed()) {
+      return;
+    }
+
+    const usd = (text: string, current: number | null) => {
+      const value = parsePrice(text);
+      return value === null ? null : current !== null && this.toDisplay(current) === value ? current : this.currency.convertToBase(value);
+    };
+    const current = this.selection();
+    const next = { ...current, minPrice: usd(this.minText(), current.minPrice), maxPrice: usd(this.maxText(), current.maxPrice) };
+    if (next.minPrice !== current.minPrice || next.maxPrice !== current.maxPrice) {
+      this.selectionChange.emit(next);
+    }
   }
 
   protected resetPrice(): void {
-    this.minPrice.set('');
-    this.maxPrice.set('');
-    this.emitFilters();
+    this.minText.set('');
+    this.maxText.set('');
+    this.applyPrice();
   }
 
-  protected onScopeChange(event: Event): void {
-    this.categoryChange.emit((event.target as HTMLSelectElement).value);
+  private within(value: number): number {
+    return Math.min(this.boundMax(), Math.max(this.boundMin(), value));
   }
 
-  protected onStockOnlyChange(event: Event): void {
-    this.stockOnly.set((event.target as HTMLInputElement).checked);
-    this.emitFilters();
-  }
-
-  protected toggleAttribute(groupId: string, optionId: string): void {
-    // A single-choice filter: ticking another value replaces the first one.
-    const single = this.filterGroups().find((group) => group.id === groupId)?.multiSelect === false;
-    this.attributeState.update((current) => {
-      const wasSelected = (current[groupId] ?? []).includes(optionId);
-      const selected = new Set(single ? [] : (current[groupId] ?? []));
-      if (wasSelected) {
-        selected.delete(optionId);
-      } else {
-        selected.add(optionId);
-      }
-
-      return { ...current, [groupId]: [...selected] };
-    });
-    this.emitFilters();
-  }
-
-  protected isAttributeSelected(groupId: string, optionId: string): boolean {
-    return (this.attributeState()[groupId] ?? []).includes(optionId);
-  }
-
-  protected onReset(): void {
-    this.minPrice.set('');
-    this.maxPrice.set('');
-    this.stockOnly.set(false);
-    this.attributeState.set({});
-    this.resetFilters.emit();
-    this.emitFilters();
-  }
-
-  protected onToggleCollapse(): void {
-    this.toggleCollapse.emit();
-  }
-
-  protected onCloseMobile(): void {
-    this.closeMobile.emit();
-  }
-
-  protected onApplyMobile(): void {
-    this.emitFilters();
-    this.closeMobile.emit();
-  }
-
-  /** A stored USD amount as shown in the active currency, rounded to cents. */
   private toDisplay(usd: number): number {
     return Math.round(this.currency.convertFromBase(usd) * 100) / 100;
   }
 
-  private emitFilters(): void {
-    const min = this.parsePrice(this.minPrice());
-    const max = this.parsePrice(this.maxPrice());
-    this.filtersChange.emit({
-      minPrice: min === null ? null : this.currency.convertToBase(min),
-      maxPrice: max === null ? null : this.currency.convertToBase(max),
-      inStockOnly: this.stockOnly(),
-      attributes: this.attributeState(),
-    });
+  // ---- the panel itself ----
+
+  protected onClear(): void {
+    clearTimeout(this.typing);
+    this.minText.set('');
+    this.maxText.set('');
+    this.selectionChange.emit(clearSelection(this.selection()));
   }
 
-  private parsePrice(value: string): number | null {
-    const trimmed = value.trim();
-    if (!trimmed) {
-      return null;
+  protected onShowResults(): void {
+    this.applyPrice();
+    this.showResults.emit();
+  }
+
+  protected onEscape(): void {
+    if (this.mobileOpen()) {
+      this.closeMobile.emit();
     }
-
-    const parsed = Number(trimmed);
-    return Number.isFinite(parsed) ? parsed : null;
   }
+}
+
+function parsePrice(text: string): number | null {
+  const value = Number(text.trim() || NaN);
+  return Number.isFinite(value) && value >= 0 ? value : null;
 }

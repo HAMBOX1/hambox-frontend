@@ -1,4 +1,5 @@
 import { AnalyticsService } from '../../../../core/analytics/analytics.service';
+import { TranslationService } from '../../../../core/i18n/translation.service';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -29,13 +30,10 @@ import { StoreProductCardComponent } from '../../components/store-product-card/s
 import { StoreProductListItemComponent } from '../../components/store-product-list-item/store-product-list-item.component';
 import { StoreAppliedFiltersComponent } from '../../components/store-applied-filters/store-applied-filters.component';
 import { StorefrontNavLinksService } from '../../../home/services/storefront-nav-links.service';
-import { ProductsFacade, StorefrontClientFilters } from '../../services/products.facade';
+import { ProductsFacade } from '../../services/products.facade';
 import { StorefrontFilterPanelService } from '../../services/storefront-filter-panel.service';
-import { decodeFiltersParam, encodeFiltersParam } from '../../utils/storefront-filter-url.util';
+import { clearSelection, EMPTY_SELECTION, readSelection, sameSelection, StorefrontSelection, writeSelection } from '../../utils/storefront-selection.util';
 import { StorefrontViewModeService } from '../../services/storefront-view-mode.service';
-import { resolveNavSection } from '../../../../shared/utils/storefront-nav.utils';
-
-const EMPTY_FILTERS: StorefrontClientFilters = { minPrice: null, maxPrice: null, inStockOnly: false, attributes: {} };
 
 @Component({
   selector: 'app-products-page',
@@ -70,7 +68,6 @@ export class ProductsPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  private initialized = false;
 
   private readonly toolbarSection = viewChild<ElementRef<HTMLElement>>('toolbarSection');
 
@@ -87,58 +84,48 @@ export class ProductsPageComponent implements OnInit {
   protected readonly flashSectionSubtitle = signal('');
   protected readonly flashCountdownEnabled = signal(true);
 
-  protected readonly products = this.facade.displayItems;
-  protected readonly categories = this.facade.categories;
+  protected readonly language = inject(TranslationService).language;
+  protected readonly selection = this.facade.selection;
+  protected readonly selectedCount = this.facade.selectedCount;
+  protected readonly chips = this.facade.chips;
+  protected readonly products = this.facade.items;
+  protected readonly categories = this.facade.categoryPills;
   protected readonly sortOptions = this.facade.sortOptions;
-  protected readonly dynamicFilterGroups = this.facade.dynamicFilterGroups;
-  protected readonly priceBounds = this.facade.priceBounds;
-  protected readonly categoryNodes = this.facade.categoryNodes;
-  protected readonly appliedFilterChips = this.facade.appliedFilterChips;
-  protected readonly activeFilterCount = this.facade.activeFilterCount;
   protected readonly loading = this.facade.loading;
   protected readonly error = this.facade.error;
   protected readonly isEmpty = this.facade.isEmpty;
   protected readonly totalCount = this.facade.totalCount;
   protected readonly pageNumber = this.facade.pageNumber;
   protected readonly pageSize = this.facade.pageSize;
-  protected readonly selectedCategoryId = this.facade.selectedCategoryId;
-  protected readonly selectedSort = this.facade.selectedSort;
-  protected readonly searchTerm = this.facade.searchTerm;
-  protected readonly hasActiveClientFilters = this.facade.hasActiveClientFilters;
-  protected readonly clientFilters = this.facade.clientFilters;
 
+  protected readonly panel = this.facade.panel;
+  protected readonly panelSelection = this.facade.panelSelection;
+  protected readonly panelLoading = this.facade.panelLoading;
+  protected readonly panelResultCount = this.facade.panelResultCount;
+  protected readonly filterGroups = this.facade.filterGroups;
+  protected readonly categoryNodes = this.facade.categoryNodes;
   protected readonly filtersCollapsed = this.filterPanel.collapsed;
   protected readonly filtersMobileOpen = this.filterPanel.mobileDrawerOpen;
   protected readonly viewMode = this.viewModeService.mode;
 
   constructor() {
     this.viewModeService.ensureLoaded();
+    void this.facade.loadCategories().then(() => this.settleAddress());
+
+    // The address is what the page shows: a link, a reload, back and forward all come through here.
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-      const searchTerm = params.get('q') ?? '';
-      const categoryId = params.get('category') ?? 'all';
-      const section = resolveNavSection(params);
-
-      const previousSearch = this.facade.searchTerm();
-      const previousCategory = this.facade.selectedCategoryId();
-      const previousSection = this.facade.selectedSection();
-
-      const wasInitialized = this.initialized;
-      if (!this.initialized || searchTerm !== previousSearch || categoryId !== previousCategory) {
-        this.initialized = true;
-        if (searchTerm.trim() && searchTerm !== previousSearch) {
-          this.analytics.search(searchTerm.trim());
-        }
-
-        // A shared link carries its filters; moving to another platform / category starts without the old ones (they may not exist there).
-        this.facade.presetClientFilters(wasInitialized ? EMPTY_FILTERS : decodeFiltersParam(params.get('f')));
-        void this.facade.initialize(searchTerm, categoryId, section);
-        return;
+      const selection = readSelection((name) => params.get(name));
+      if (selection.searchTerm && selection.searchTerm !== this.facade.selection().searchTerm) {
+        this.analytics.search(selection.searchTerm);
       }
 
-      if (section !== previousSection) {
-        this.facade.setSection(section);
+      if (this.facade.isDrafting() && !sameSelection(selection, this.facade.selection())) {
+        this.filterPanel.closeMobileDrawer();
       }
+
+      void this.facade.apply(selection).then(() => this.settleAddress());
     });
+    this.destroyRef.onDestroy(() => this.filterPanel.closeMobileDrawer());
 
     afterNextRender(() => {
       const section = this.toolbarSection()?.nativeElement;
@@ -165,20 +152,46 @@ export class ProductsPageComponent implements OnInit {
     void this.loadFlashDeals();
   }
 
+  /** The bar at the top goes to one category and starts afresh there. */
   protected onCategoryChange(categoryId: string): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: {
-        q: this.searchTerm().trim() || null,
-        category: categoryId === 'all' ? null : categoryId,
-        section: this.route.snapshot.queryParamMap.get('section'),
-      },
-      queryParamsHandling: 'merge',
+    const current = this.selection();
+    void this.change({
+      ...EMPTY_SELECTION,
+      searchTerm: current.searchTerm,
+      section: current.section,
+      sort: current.sort,
+      categoryIds: categoryId === 'all' ? [] : [categoryId],
     });
   }
 
+  /** Shows a new selection and puts it in the address, so that "back" returns to the one before. */
+  protected async change(selection: StorefrontSelection): Promise<void> {
+    if (sameSelection(selection, this.selection())) {
+      return;
+    }
+
+    await Promise.all([
+      this.facade.apply(selection),
+      this.router.navigate([], { relativeTo: this.route, queryParams: writeSelection(selection), queryParamsHandling: 'merge' }),
+    ]);
+    this.settleAddress();
+  }
+
+  /** Choices that turned out not to exist here leave the address too. */
+  private settleAddress(): void {
+    if (this.router.currentNavigation()) {
+      return; // on its way to a newer choice, which settles the address itself
+    }
+
+    const selection = this.facade.selection();
+    const params = this.route.snapshot.queryParamMap;
+    if (!sameSelection(selection, readSelection((name) => params.get(name)))) {
+      void this.router.navigate([], { relativeTo: this.route, queryParams: writeSelection(selection), queryParamsHandling: 'merge', replaceUrl: true });
+    }
+  }
+
   protected onSortChange(sort: string): void {
-    this.facade.setSort(sort);
+    void this.change({ ...this.selection(), sort });
     this.quickPanelOpen.set(false);
   }
 
@@ -190,30 +203,20 @@ export class ProductsPageComponent implements OnInit {
     this.quickPanelOpen.set(false);
   }
 
-  protected onFiltersChange(filters: StorefrontClientFilters): void {
-    this.facade.setClientFilters(filters);
-    // Keep the chosen filters in the address, so the page can be shared or reopened as it is.
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { f: encodeFiltersParam(filters) },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
+  /** On a phone the choices wait for "show results"; elsewhere the products follow at once. */
+  protected onPanelChange(selection: StorefrontSelection): void {
+    void (this.facade.isDrafting() ? this.facade.changeDraft(selection) : this.change(selection));
   }
 
-  protected onFiltersReset(): void {
-    this.facade.resetClientFilters();
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { f: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  protected onShowResults(): void {
+    const selection = this.panelSelection();
+    this.onCloseMobileFilters();
+    // Fewer results can leave someone who had scrolled down at the footer: bring the first ones back into view.
+    void this.change(selection).then(() => this.toolbarSection()?.nativeElement.scrollIntoView({ block: 'start' }));
   }
 
-  protected onRemoveFilter(chipId: string): void {
-    this.facade.removeAppliedFilter(chipId);
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { f: encodeFiltersParam(this.facade.clientFilters()) },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
+  protected onClearAll(): void {
+    void this.change(clearSelection(this.selection()));
   }
 
   protected onToggleFiltersCollapse(): void {
@@ -222,16 +225,18 @@ export class ProductsPageComponent implements OnInit {
 
   protected onOpenMobileFilters(): void {
     this.quickPanelOpen.set(false);
+    this.facade.startDraft();
     this.filterPanel.openMobileDrawer();
   }
 
   protected onCloseMobileFilters(): void {
+    this.facade.discardDraft();
     this.filterPanel.closeMobileDrawer();
   }
 
   protected onPageChange(event: PaginatorState): void {
-    const page = Math.floor((event.first ?? 0) / (event.rows ?? this.pageSize())) + 1;
-    void this.facade.goToPage(page);
+    const rows = event.rows ?? this.pageSize();
+    void this.facade.goToPage(Math.floor((event.first ?? 0) / rows) + 1, rows);
   }
 
   protected retryLoad(): void {

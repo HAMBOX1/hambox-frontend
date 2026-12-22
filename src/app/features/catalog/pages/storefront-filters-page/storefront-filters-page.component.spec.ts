@@ -77,6 +77,19 @@ describe('StorefrontFiltersPageComponent', () => {
     expect(labels()).toEqual([]);
   });
 
+  it('gives a filter a search box only when it is ticked, and saves that', async () => {
+    const page = open(StorefrontFiltersPageComponent, 'en');
+    await page.settle(answer(true));
+    const box = [...page.host.querySelectorAll<HTMLLabelElement>('.store-filters__visible')].find((l) => l.textContent!.includes('Search box'))!.querySelector('input')!;
+    expect(box.checked).toBe(false);
+    box.click();
+    page.fixture.detectChanges();
+    page.host.querySelector<HTMLButtonElement>('.store-filters__footer button:last-child')!.click();
+
+    const saved = TestBed.inject(HttpTestingController).expectOne((r) => r.method === 'PUT').request.body as { items: { isSearchable: boolean }[] };
+    expect(saved.items.map((i) => i.isSearchable)).toEqual([true]);
+  });
+
   it('has no English sentence left in Arabic', async () => {
     const page = open(StorefrontFiltersPageComponent, 'ar');
     await page.settle(answer(true));
@@ -100,7 +113,21 @@ describe('StorefrontFiltersPageComponent', () => {
 
     const preview = open(FilterPreviewComponent, 'ar');
     preview.fixture.componentRef.setInput('scopeOptions', []);
-    await preview.settle((url) => (url.includes('range') ? { min: null, max: null } : []));
+    await preview.settle((url) => (url.includes('filter-panel') ? { groups: [], appliedAttributes: {}, categories: [], resultCount: 0, minPrice: null, maxPrice: null } : { items: [], totalCount: 0 }));
     expect(preview.host.querySelector('.pv__controls')!.textContent! + [...preview.host.querySelectorAll('.pv__note')].map((n) => n.textContent)).not.toMatch(english);
+  });
+
+  it('previews the panel in the chosen language, whatever language the admin works in', async () => {
+    const preview = open(FilterPreviewComponent, 'ar');
+    preview.fixture.componentRef.setInput('scopeOptions', []);
+    const empty = { groups: [], appliedAttributes: {}, categories: [], resultCount: 0, minPrice: null, maxPrice: null };
+    const respond = (url: string) => (url.includes('i18n/en') ? en : url.includes('i18n/ar') ? ar : url.includes('filter-panel') ? empty : { items: [], totalCount: 0 });
+    await preview.settle(respond);
+    const title = () => preview.host.querySelector('.store-filters__title')!.textContent;
+    expect(title()).toBe(en.PRODUCTS.FILTERS.TITLE);
+    [...preview.host.querySelectorAll<HTMLButtonElement>('.pv__toggle button')].at(-1)!.click();
+    await preview.settle(respond);
+    expect(title()).toBe(ar.PRODUCTS.FILTERS.TITLE);
+    expect(preview.host.querySelector('.pv__controls')!.textContent).toContain(ar.ADMIN.FILTER_SHEETS.PV_SCOPE);
   });
 });
