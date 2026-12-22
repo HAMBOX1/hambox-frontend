@@ -1,0 +1,235 @@
+<section class="admin-page">
+  <app-admin-page-header
+    [title]="'ADMIN.CATALOG_BULK_EDIT.TITLE' | translate"
+    [subtitle]="'ADMIN.CATALOG_BULK_EDIT.SUBTITLE' | translate"
+    [breadcrumbs]="breadcrumbs"
+  />
+
+  @if (!target || !scopes().length) {
+    <app-admin-empty-state
+      icon="pi pi-pencil"
+      [title]="(target ? 'ADMIN.CATALOG_BULK_EDIT.NOT_ALLOWED' : 'ADMIN.CATALOG_BULK_EDIT.NOTHING_SELECTED') | translate"
+      [description]="target ? '' : ('ADMIN.CATALOG_BULK_EDIT.NOTHING_SELECTED_HINT' | translate)"
+      [primaryLabel]="'ADMIN.CATALOG_BULK_EDIT.TO_PRODUCTS' | translate"
+      (primaryAction)="back()"
+    />
+  } @else if (run(); as done) {
+    <app-admin-section-card>
+      <p class="bulk-done" role="status">
+        <i class="pi pi-check-circle" aria-hidden="true"></i>
+        {{ 'ADMIN.CATALOG_BULK_EDIT.DONE' | translate: { count: done.changedCount } }}
+      </p>
+      <ul class="bulk-counts">
+        @if (done.unchangedCount) { <li>{{ 'ADMIN.CATALOG_BULK_EDIT.COUNT_UNCHANGED' | translate: { count: done.unchangedCount } }}</li> }
+        @if (done.skippedCount) { <li>{{ 'ADMIN.CATALOG_BULK_EDIT.COUNT_LEFT_OUT' | translate: { count: done.skippedCount } }}</li> }
+      </ul>
+      @if (done.operationId && canSeeHistory) {
+        <p>
+          {{ 'ADMIN.CATALOG_BULK_EDIT.UNDO_HINT' | translate }}
+          <a class="bulk-link" [routerLink]="['/admin/catalog-history', done.operationId]">{{ 'ADMIN.CATALOG_BULK_EDIT.OPEN_HISTORY' | translate }}</a>
+        </p>
+      }
+      @if (error()) {
+        <app-admin-error-alert [message]="error()!" [showRetry]="false" />
+      }
+      <div class="bulk-actions">
+        <button pButton type="button" icon="pi pi-download" severity="secondary" [label]="'ADMIN.CATALOG_BULK_EDIT.DOWNLOAD_REPORT' | translate" (click)="download('report')"></button>
+        <button pButton type="button" icon="pi pi-pencil" severity="secondary" [label]="'ADMIN.CATALOG_BULK_EDIT.AGAIN' | translate" (click)="again()"></button>
+        <button pButton type="button" [label]="'ADMIN.CATALOG_BULK_EDIT.BACK' | translate" (click)="back()"></button>
+      </div>
+    </app-admin-section-card>
+  } @else {
+    <app-admin-section-card>
+      <h2 class="bulk-title">
+        {{ (target.scope === 'Variants' ? 'ADMIN.CATALOG_BULK_EDIT.SELECTED_VARIANTS' : 'ADMIN.CATALOG_BULK_EDIT.SELECTED_PRODUCTS') | translate: { count: target.count } }}
+      </h2>
+      <fieldset class="bulk-scope" [disabled]="running()">
+        @if (scopes().length > 1) {
+          <legend>{{ 'ADMIN.CATALOG_BULK_EDIT.SCOPE' | translate }}</legend>
+          @for (s of scopes(); track s) {
+            <label><input type="radio" name="bulk-scope" [checked]="scope() === s" (change)="setScope(s)" /> <span>{{ 'ADMIN.CATALOG_BULK_EDIT.SCOPES.' + s | translate }}</span></label>
+          }
+        }
+        <label class="bulk-archived">
+          <input type="checkbox" [checked]="includeArchived()" (change)="setIncludeArchived($any($event.target).checked)" />
+          <span>{{ 'ADMIN.CATALOG_BULK_EDIT.INCLUDE_ARCHIVED' | translate }}</span>
+        </label>
+      </fieldset>
+    </app-admin-section-card>
+
+    <app-admin-section-card>
+      <h2 class="bulk-title">{{ 'ADMIN.CATALOG_BULK_EDIT.STEP_FIELDS' | translate }}</h2>
+      <p class="bulk-hint">{{ 'ADMIN.CATALOG_BULK_EDIT.FIELDS_HINT' | translate }}</p>
+
+      <fieldset class="bulk-fields" [disabled]="running()">
+        @for (d of drafts(); track d.uid) {
+          @let control = controlOf(d);
+          @let id = 'bulk-' + d.uid;
+          @let name = 'ADMIN.CATALOG_BULK_EDIT.FIELDS.' + d.field | translate;
+          <div class="bulk-field" role="group" [attr.aria-label]="name">
+            <strong class="bulk-field__name">{{ name }}</strong>
+            <div class="bulk-field__inputs">
+              @if (actions(d.field).length > 1) {
+                <p-select
+                  appendTo="body" optionLabel="label" optionValue="value" class="bulk-field__action"
+                  [options]="actions(d.field)" [ngModel]="d.action" (ngModelChange)="edit(d.uid, { action: $event })"
+                  [ariaLabel]="'ADMIN.CATALOG_BULK_EDIT.ACTION' | translate"
+                />
+              }
+              @switch (control) {
+                @case ('money') {
+                  <p-inputNumber [inputId]="id" mode="currency" currency="USD" locale="en-US" [min]="0" [max]="10000000" [ngModel]="d.amount" (ngModelChange)="edit(d.uid, { amount: $event })" [ariaLabel]="name" />
+                }
+                @case ('percent') {
+                  <p-inputNumber [inputId]="id" suffix="%" locale="en-US" [min]="0" [max]="1000" [maxFractionDigits]="2" [ngModel]="d.amount" (ngModelChange)="edit(d.uid, { amount: $event })" [ariaLabel]="name" />
+                }
+                @case ('number') {
+                  <p-inputNumber [inputId]="id" locale="en-US" [useGrouping]="false" [maxFractionDigits]="0" [min]="d.field === 'sortOrder' ? undefined : 0" [ngModel]="d.amount" (ngModelChange)="edit(d.uid, { amount: $event })" [ariaLabel]="name" />
+                }
+                @case ('text') {
+                  <textarea pTextarea rows="3" dir="auto" [ngModel]="d.text" (ngModelChange)="edit(d.uid, { text: $event })" [attr.aria-label]="name"></textarea>
+                }
+                @case ('html') {
+                  <textarea pTextarea rows="4" dir="auto" [ngModel]="d.text" (ngModelChange)="edit(d.uid, { text: $event })" [attr.aria-label]="name" [placeholder]="'ADMIN.CATALOG_BULK_EDIT.HTML_HINT' | translate"></textarea>
+                }
+                @case ('mode') {
+                  <p-select appendTo="body" optionLabel="label" optionValue="value" [options]="options('MODES', modes)" [ngModel]="d.text" (ngModelChange)="edit(d.uid, { text: $event })" [placeholder]="'ADMIN.CATALOG_BULK_EDIT.CHOOSE' | translate" [ariaLabel]="name" />
+                }
+                @case ('yesNo') {
+                  <label><input type="radio" [name]="id" [checked]="d.text === 'true'" (change)="edit(d.uid, { text: 'true' })" /> {{ 'ADMIN.CATALOG_HISTORY.YES' | translate }}</label>
+                  <label><input type="radio" [name]="id" [checked]="d.text === 'false'" (change)="edit(d.uid, { text: 'false' })" /> {{ 'ADMIN.CATALOG_HISTORY.NO' | translate }}</label>
+                }
+                @case ('rename') {
+                  <input pInputText type="text" dir="auto" [ngModel]="d.key" (ngModelChange)="edit(d.uid, { key: $event })" [placeholder]="'ADMIN.CATALOG_BULK_EDIT.FIND' | translate" [attr.aria-label]="'ADMIN.CATALOG_BULK_EDIT.FIND' | translate" />
+                  <input pInputText type="text" dir="auto" [ngModel]="d.text" (ngModelChange)="edit(d.uid, { text: $event })" [placeholder]="'ADMIN.CATALOG_BULK_EDIT.REPLACE_WITH' | translate" [attr.aria-label]="'ADMIN.CATALOG_BULK_EDIT.REPLACE_WITH' | translate" />
+                }
+                @case ('badge') {
+                  <input pInputText type="text" maxlength="60" [ngModel]="d.values[0]" (ngModelChange)="setBadge(d, 0, $event)" [placeholder]="'ADMIN.CATALOG_BULK_EDIT.BADGE_EN' | translate" [attr.aria-label]="'ADMIN.CATALOG_BULK_EDIT.BADGE_EN' | translate" />
+                  <input pInputText type="text" dir="rtl" maxlength="60" [ngModel]="d.values[1]" (ngModelChange)="setBadge(d, 1, $event)" [placeholder]="'ADMIN.CATALOG_BULK_EDIT.BADGE_AR' | translate" [attr.aria-label]="'ADMIN.CATALOG_BULK_EDIT.BADGE_AR' | translate" />
+                  <input type="color" class="bulk-color" [value]="d.key || '#3cdc96'" (input)="edit(d.uid, { key: $any($event.target).value })" [attr.aria-label]="'ADMIN.CATALOG_BULK_EDIT.BADGE_COLOR' | translate" />
+                }
+                @case ('category') {
+                  <app-category-picker class="bulk-picker" [value]="d.values" (valueChange)="edit(d.uid, { values: $event.slice(-1) })" />
+                }
+                @case ('categories') {
+                  <app-category-picker class="bulk-picker" [value]="d.values" (valueChange)="edit(d.uid, { values: $event })" />
+                }
+                @case ('collections') {
+                  <p-multiSelect appendTo="body" optionLabel="name" optionValue="id" display="chip" [options]="$any(collections())" [ngModel]="d.values" (ngModelChange)="edit(d.uid, { values: $event })" [placeholder]="'ADMIN.CATALOG_BULK_EDIT.CHOOSE' | translate" [ariaLabel]="name" />
+                }
+                @case ('filter') {
+                  <p-select appendTo="body" optionLabel="nameEn" optionValue="key" [filter]="true" filterBy="nameEn,nameAr" [options]="$any(filters())" [ngModel]="d.key" (ngModelChange)="edit(d.uid, { key: $event, values: [] })" [placeholder]="'ADMIN.CATALOG_BULK_EDIT.WHICH_FILTER' | translate" [ariaLabel]="'ADMIN.CATALOG_BULK_EDIT.WHICH_FILTER' | translate" />
+                  @if (d.key) {
+                    @if (isMultiFilter(d)) {
+                      <p-multiSelect appendTo="body" optionLabel="label" optionValue="value" display="chip" [options]="filterValues(d.key)" [ngModel]="d.values" (ngModelChange)="edit(d.uid, { values: $event })" [placeholder]="'ADMIN.CATALOG_BULK_EDIT.WHICH_VALUES' | translate" [ariaLabel]="'ADMIN.CATALOG_BULK_EDIT.WHICH_VALUES' | translate" />
+                    } @else {
+                      <p-select appendTo="body" optionLabel="label" optionValue="value" [showClear]="true" [options]="filterValues(d.key)" [ngModel]="d.values[0]" (ngModelChange)="edit(d.uid, { values: $event ? [$event] : [] })" [placeholder]="'ADMIN.CATALOG_BULK_EDIT.WHICH_VALUES' | translate" [ariaLabel]="'ADMIN.CATALOG_BULK_EDIT.WHICH_VALUES' | translate" />
+                    }
+                  }
+                }
+              }
+              @if (canRound(d)) {
+                <p-select appendTo="body" optionLabel="label" optionValue="value" [options]="options('ROUNDING', roundings)" [ngModel]="d.rounding" (ngModelChange)="edit(d.uid, { rounding: $event })" [ariaLabel]="'ADMIN.CATALOG_BULK_EDIT.ROUND' | translate" />
+              }
+              @if (d.field === 'salePrice' && control !== 'none') {
+                <label class="bulk-date">{{ 'ADMIN.CATALOG_BULK_EDIT.STARTS' | translate }} <input pInputText type="datetime-local" [ngModel]="d.startsOn" (ngModelChange)="edit(d.uid, { startsOn: $event })" /></label>
+                <label class="bulk-date">{{ 'ADMIN.CATALOG_BULK_EDIT.ENDS' | translate }} <input pInputText type="datetime-local" [ngModel]="d.endsOn" (ngModelChange)="edit(d.uid, { endsOn: $event })" /></label>
+              }
+            </div>
+            <button pButton type="button" icon="pi pi-times" severity="secondary" [text]="true" [attr.aria-label]="'ADMIN.CATALOG_BULK_EDIT.REMOVE_FIELD' | translate: { field: name }" (click)="remove(d.uid)"></button>
+            @if (d.action === 'Replace' && !d.values.length && (control === 'filter' ? d.key : control === 'categories' || control === 'collections')) {
+              <p class="bulk-field__note">{{ 'ADMIN.CATALOG_BULK_EDIT.REPLACE_WITH_NOTHING' | translate }}</p>
+            }
+          </div>
+        }
+
+        <p-select
+          appendTo="body" class="bulk-add" [group]="true" optionLabel="label" optionValue="value" optionGroupLabel="label" optionGroupChildren="items"
+          [filter]="true" filterBy="label" [options]="fieldGroups()" [ngModel]="null" (onChange)="add($event.value)"
+          [placeholder]="'ADMIN.CATALOG_BULK_EDIT.ADD_FIELD' | translate" [ariaLabel]="'ADMIN.CATALOG_BULK_EDIT.ADD_FIELD' | translate"
+        />
+      </fieldset>
+
+      <div class="bulk-actions">
+        <button pButton type="button" icon="pi pi-eye" [loading]="checking()" [disabled]="!canCheck()" [label]="'ADMIN.CATALOG_BULK_EDIT.CHECK' | translate" (click)="check()"></button>
+        <span class="bulk-hint">{{ 'ADMIN.CATALOG_BULK_EDIT.CHECK_HINT' | translate }}</span>
+      </div>
+      @if (error()) {
+        <app-admin-error-alert [message]="error()!" [showRetry]="canCheck()" [retryLabel]="'ADMIN.CATALOG_BULK_EDIT.CHECK' | translate" (retry)="check()" />
+      }
+    </app-admin-section-card>
+
+    @if (plan(); as p) {
+      <app-admin-section-card>
+        <h2 class="bulk-title">{{ 'ADMIN.CATALOG_BULK_EDIT.STEP_PREVIEW' | translate }}</h2>
+        <ul class="bulk-counts" role="status">
+          <li>{{ 'ADMIN.CATALOG_BULK_EDIT.COUNT_CHANGED' | translate: { count: changeCount() } }}</li>
+          @if (p.dependentCount) { <li>{{ 'ADMIN.CATALOG_BULK_EDIT.COUNT_DEPENDENT' | translate: { count: p.dependentCount } }}</li> }
+          @if (p.unchangedCount) { <li>{{ 'ADMIN.CATALOG_BULK_EDIT.COUNT_UNCHANGED' | translate: { count: p.unchangedCount } }}</li> }
+          @if (p.skippedCount) { <li>{{ 'ADMIN.CATALOG_BULK_EDIT.COUNT_SKIPPED' | translate: { count: p.skippedCount } }}</li> }
+          @if (p.blockedCount) { <li class="bulk-blocked">{{ 'ADMIN.CATALOG_BULK_EDIT.COUNT_BLOCKED' | translate: { count: p.blockedCount } }}</li> }
+          @if (p.liveCount) { <li class="bulk-live">{{ 'ADMIN.CATALOG_BULK_EDIT.COUNT_LIVE' | translate: { count: p.liveCount } }}</li> }
+        </ul>
+        @for (n of p.notApplicable; track n.field + n.kind) {
+          <p class="bulk-hint">{{ (n.kind === 'Product' ? 'ADMIN.CATALOG_BULK_EDIT.ONLY_VARIANTS' : 'ADMIN.CATALOG_BULK_EDIT.ONLY_PRODUCTS') | translate: { field: 'ADMIN.CATALOG_BULK_EDIT.FIELDS.' + n.field | translate } }}</p>
+        }
+
+        <div class="bulk-rows" tabindex="0" role="region" [attr.aria-label]="'ADMIN.CATALOG_BULK_EDIT.STEP_PREVIEW' | translate">
+          <table>
+            <tbody>
+              @for (row of p.rows; track row.id) {
+                <tr>
+                  <td><app-admin-status-badge [label]="'ADMIN.CATALOG_BULK_EDIT.STATES.' + row.state | translate" [tone]="stateTones[row.state]" /></td>
+                  <td>
+                    <strong dir="auto">{{ row.name }}</strong>
+                    <small>{{ 'ADMIN.CATALOG_BULK_EDIT.KINDS.' + row.kind | translate }} @if (row.sku) { · <bdi>{{ row.sku }}</bdi> }</small>
+                    @for (f of row.fields; track $index) {
+                      <p class="bulk-change">
+                        {{ fieldName(f.name) }}: <bdi>{{ value(f.before) }}</bdi>
+                        <span aria-hidden="true" class="bulk-arrow">→</span>
+                        <span class="bulk-sr">{{ 'ADMIN.CATALOG_HISTORY.BECOMES' | translate }}</span>
+                        <bdi>{{ value(f.after) }}</bdi>
+                      </p>
+                    }
+                    @for (n of row.notes; track n.code) {
+                      <p class="bulk-note">{{ note(n) }}</p>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (p.rows.length < changeCount() + p.unchangedCount + p.skippedCount + p.blockedCount) {
+          <p class="bulk-hint">{{ 'ADMIN.CATALOG_BULK_EDIT.FIRST_ROWS' | translate: { count: p.rows.length } }}</p>
+        }
+
+        @if (p.blockedCount && changeCount()) {
+          <label class="bulk-skip">
+            <input type="checkbox" [disabled]="running()" [checked]="skipBlocked()" (change)="skipBlocked.set($any($event.target).checked)" />
+            <span>{{ 'ADMIN.CATALOG_BULK_EDIT.SKIP_BLOCKED' | translate: { count: changeCount() } }}</span>
+          </label>
+        }
+        @if (!changeCount()) {
+          <p>{{ 'ADMIN.CATALOG_BULK_EDIT.NOTHING_TO_DO' | translate }}</p>
+        }
+        <div class="bulk-actions">
+          <button
+            pButton type="button" icon="pi pi-check" [loading]="running()" [disabled]="!canRun()"
+            [label]="(running() ? 'ADMIN.CATALOG_BULK_EDIT.RUNNING' : 'ADMIN.CATALOG_BULK_EDIT.RUN') | translate: { count: changeCount() }" (click)="ask()"
+          ></button>
+          <button pButton type="button" icon="pi pi-download" severity="secondary" [disabled]="running()" [label]="'ADMIN.CATALOG_BULK_EDIT.DOWNLOAD_PREVIEW' | translate" (click)="download('preview')"></button>
+        </div>
+      </app-admin-section-card>
+    }
+  }
+</section>
+
+<app-admin-confirm-dialog
+  [visible]="confirming()"
+  [title]="'ADMIN.CATALOG_BULK_EDIT.CONFIRM_TITLE' | translate"
+  [message]="'ADMIN.CATALOG_BULK_EDIT.CONFIRM_TEXT' | translate: { count: changeCount(), live: plan()?.liveCount ?? 0 }"
+  [confirmLabel]="'ADMIN.CATALOG_BULK_EDIT.CONFIRM_YES' | translate"
+  (visibleChange)="confirming.set($event)"
+  (confirmed)="start()"
+/>

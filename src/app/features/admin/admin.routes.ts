@@ -60,6 +60,11 @@ export const routes: Routes = [
       ).then((c) => c.ImportExportJobsPageComponent),
   },
   {
+    path: 'products/bulk-edit',
+    canActivate: [permissionGuard([PERMISSIONS.Catalog.Products.View])],
+    loadComponent: () => import('../catalog/bulk-edit/bulk-edit-page.component').then((c) => c.BulkEditPageComponent),
+  },
+  {
     path: 'catalog-history',
     canActivate: [permissionGuard([PERMISSIONS.Catalog.History.View])],
     loadComponent: () =>

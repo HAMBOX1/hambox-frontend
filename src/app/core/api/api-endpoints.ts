@@ -109,6 +109,14 @@ export const CATALOG_HISTORY_API = {
   run: (runId: string) => `/api/v1/catalog/history/restores/${runId}`,
 } as const;
 
+export const CATALOG_BULK_EDIT_API = {
+  start: '/api/v1/catalog/bulk-edit',
+  preview: '/api/v1/catalog/bulk-edit/preview',
+  previewFile: '/api/v1/catalog/bulk-edit/preview/file',
+  run: (runId: string) => `/api/v1/catalog/bulk-edit/${runId}`,
+  report: (runId: string) => `/api/v1/catalog/bulk-edit/${runId}/file`,
+} as const;
+
 export const INVENTORY_API = {
   statistics: '/api/v1/inventory/statistics',
   productVariants: (productId: string) => `/api/v1/inventory/products/${productId}/variants`,

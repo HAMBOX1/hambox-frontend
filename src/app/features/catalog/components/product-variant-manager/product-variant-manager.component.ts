@@ -18,6 +18,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 
+import { BulkEditService } from '../../bulk-edit/bulk-edit.service';
 import { PERMISSIONS } from '../../../../core/permissions/permission.constants';
 import { PermissionService } from '../../../../core/permissions/permission.service';
 import {
@@ -56,6 +57,7 @@ import { VariantInventoryPanelComponent } from '../variant-inventory-panel/varia
 
 import { toSignal } from '@angular/core/rxjs-interop';
 import { startWith } from 'rxjs';
+import { Router } from '@angular/router';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 const VARIANT_STATUS_OPTIONS = [
   { key: 'ADMIN.CATALOG_PAGE.STATUS_VALUES.Draft', value: 'Draft' },
@@ -209,6 +211,8 @@ export class ProductVariantManagerComponent {
   );
   /** Set, not array — O(1) toggle/lookup regardless of variant count (an array + `.includes()`
    * check per row is an O(n²) scan across the whole table on every render). */
+  private readonly router = inject(Router);
+  private readonly bulkEdit = inject(BulkEditService);
   protected readonly selectedVariantIds = signal<ReadonlySet<string>>(new Set());
   private readonly bulkAnchorId = signal<string | null>(null);
   protected readonly bulkPrice = signal<number | null>(null);
@@ -874,6 +878,14 @@ export class ProductVariantManagerComponent {
 
   protected isVariantSelected(variantId: string): boolean {
     return this.selectedVariantIds().has(variantId);
+  }
+
+  protected openBulkEdit(): void {
+    const variantIds = [...this.selectedVariantIds()];
+    this.bulkEdit.target = {
+      selection: { variantIds, selectAllMatching: false }, count: variantIds.length, scope: 'Variants', returnUrl: this.router.url,
+    };
+    void this.router.navigateByUrl('/admin/products/bulk-edit');
   }
 
   protected clearBulkSelection(): void {

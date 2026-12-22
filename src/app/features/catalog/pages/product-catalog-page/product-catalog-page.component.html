@@ -130,6 +130,16 @@
       ></button>
     }
     <button
+      *hamboxHasPermission="[permissions.Catalog.Products.Edit, permissions.Catalog.Inventory.Edit]"
+      pButton
+      type="button"
+      [label]="'ADMIN.CATALOG_BULK_EDIT.TITLE' | translate"
+      icon="pi pi-pencil"
+      size="small"
+      [disabled]="bulkActionLoading()"
+      (click)="openBulkEdit()"
+    ></button>
+    <button
       *hamboxHasPermission="permissions.Catalog.Products.Edit"
       pButton
       type="button"

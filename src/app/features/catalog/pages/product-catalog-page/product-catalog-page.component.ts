@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { BulkEditService } from '../../bulk-edit/bulk-edit.service';
 import { ProductVariantDto } from '../../models/inventory-api.model';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MenuItem, MessageService } from 'primeng/api';
@@ -145,6 +146,7 @@ export class ProductCatalogPageComponent implements OnInit {
   private readonly messageService = inject(MessageService);
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
+  private readonly bulkEdit = inject(BulkEditService);
   private readonly route = inject(ActivatedRoute);
   private readonly viewModeService = inject(AdminProductsViewModeService);
   private readonly permissionService = inject(PermissionService);
@@ -495,6 +497,13 @@ export class ProductCatalogPageComponent implements OnInit {
 
   protected async onToggleFavorite(product: Product): Promise<void> {
     await this.facade.toggleFavorite(product.id, !product.isFavorite);
+  }
+
+  protected openBulkEdit(): void {
+    this.bulkEdit.target = {
+      selection: this.facade.currentBulkSelection(), count: this.bulkSelectedCount(), scope: 'Products', returnUrl: this.router.url,
+    };
+    void this.router.navigateByUrl('/admin/products/bulk-edit');
   }
 
   protected onCategoryFilterChange(categoryId: string | null): void {

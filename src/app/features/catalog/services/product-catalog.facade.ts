@@ -529,7 +529,8 @@ export class ProductCatalogFacade {
     this.bulkErrorState.set(null);
   }
 
-  private currentBulkSelection(): ProductBulkSelection {
+  /** What is ticked, by id or as "everything matching". */
+  currentBulkSelection(): ProductBulkSelection {
     if (this.selectAllMatchingState()) {
       const status = this.statusFilterState().trim();
       return {
