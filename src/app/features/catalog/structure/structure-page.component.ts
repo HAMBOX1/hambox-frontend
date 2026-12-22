@@ -26,6 +26,7 @@ import {
   StructureForm,
   StructureNote,
   StructurePlan,
+  StructureRequest,
   StructureResult,
   StructureRow,
   StructureTargetKind,
@@ -68,6 +69,8 @@ export class StructurePageComponent {
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
   private request = 0;
+  /** What the preview on screen was asked for: the run has to be that same request. */
+  private previewed: StructureRequest | null = null;
 
   protected readonly target = this.api.target;
   protected readonly breadcrumbs = adminBreadcrumbs({ label: 'ADMIN.NAV.PRODUCTS', route: '/admin/products' }, { label: `${KEY}.TITLE` });
@@ -119,6 +122,10 @@ export class StructurePageComponent {
     this.outdated();
   }
 
+  protected isSelectedProduct(id: string): boolean {
+    return !!this.target?.products?.some((p) => p.id === id);
+  }
+
   protected option(row: StructureRow, group: string): string {
     return rowOptions(row, this.edits()[row.variantId])[group] ?? '';
   }
@@ -158,9 +165,11 @@ export class StructurePageComponent {
     this.outdated();
     const request = this.request;
     this.checking.set(true);
+    const body = toRequest(this.form(), this.target!, this.edits(), this.plan());
     try {
-      const plan = await firstValueFrom(this.api.preview(this.body()));
+      const plan = await firstValueFrom(this.api.preview(body));
       if (request === this.request) {
+        this.previewed = body;
         this.useServerKeys(plan);
         this.plan.set(plan);
         this.stale.set(false);
@@ -204,7 +213,7 @@ export class StructurePageComponent {
     this.running.set(true);
     this.error.set(null);
     try {
-      this.result.set(await firstValueFrom(this.api.run(this.body(), this.plan()!.fingerprint)));
+      this.result.set(await firstValueFrom(this.api.run(this.previewed!, this.plan()!.fingerprint)));
     } catch (error) {
       this.stale.set(true);
       // Without an answer it may still have finished on the server, so this does not say that nothing happened.
@@ -216,10 +225,6 @@ export class StructurePageComponent {
 
   protected back(): void {
     void this.router.navigateByUrl(this.target?.returnUrl ?? '/admin/products');
-  }
-
-  private body() {
-    return toRequest(this.form(), this.target!, this.edits(), this.plan());
   }
 
   // ---------- words ----------

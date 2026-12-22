@@ -55,7 +55,7 @@
             />
             <span class="bulk-hint">{{ 'ADMIN.CATALOG_STRUCTURE.OR_ANOTHER' | translate }}</span>
           }
-          <app-product-picker [maxItems]="1" [disabled]="running()" [value]="f.targetProductId ? [f.targetProductId] : []" (valueChange)="setForm({ targetProductId: $event[0] ?? null })" />
+          <app-product-picker [maxItems]="1" [disabled]="running()" [value]="f.targetProductId && !isSelectedProduct(f.targetProductId) ? [f.targetProductId] : []" (valueChange)="setForm({ targetProductId: $event[0] ?? null })" />
         } @else if (f.kind === 'New') {
           <label class="structure-field">{{ 'ADMIN.CATALOG_STRUCTURE.NAME_EN' | translate }}
             <input pInputText type="text" maxlength="200" [disabled]="running()" [ngModel]="f.nameEn" (ngModelChange)="setForm({ nameEn: $event })" />
@@ -81,7 +81,7 @@
         <button pButton type="button" icon="pi pi-eye" [loading]="checking()" [disabled]="!canCheck()" [label]="'ADMIN.CATALOG_BULK_EDIT.CHECK' | translate" (click)="check()"></button>
         <span class="bulk-hint">{{ 'ADMIN.CATALOG_BULK_EDIT.CHECK_HINT' | translate }}</span>
       </div>
-      @if (error()) {
+      @if (error() && !plan()) {
         <app-admin-error-alert [message]="error()!" [showRetry]="canCheck()" [retryLabel]="'ADMIN.CATALOG_BULK_EDIT.CHECK' | translate" (retry)="check()" />
       }
     </app-admin-section-card>
@@ -92,7 +92,7 @@
         <ul class="structure-parents">
           @for (parent of p.parents; track $index) {
             <li>
-              <strong dir="auto">{{ parent.name }}</strong>
+              <strong><bdi>{{ parent.name }}</bdi></strong>
               @if (!parent.productId) { <app-admin-status-badge tone="info" [label]="'ADMIN.CATALOG_STRUCTURE.NEW_PRODUCT' | translate" /> }
               <app-admin-status-badge [tone]="parent.statusAfter === 'Active' ? 'success' : 'neutral'" [label]="'ADMIN.CATALOG_STRUCTURE.STATUS.' + parent.statusAfter | translate" />
               <span class="bulk-note">{{ 'ADMIN.CATALOG_STRUCTURE.VARIANT_COUNT' | translate: { before: parent.variantsBefore, after: parent.variantsAfter } }}</span>
@@ -134,8 +134,8 @@
                     />
                   </td>
                   <td>
-                    <strong dir="auto">{{ row.nameEnAfter }}</strong>
-                    <small dir="auto">{{ row.nameArAfter }}</small>
+                    <strong><bdi>{{ row.nameEnAfter }}</bdi></strong>
+                    <small><bdi>{{ row.nameArAfter }}</bdi></small>
                     <small><bdi>{{ row.sku }}</bdi></small>
                     <p class="bulk-change">
                       <bdi>{{ row.fromName }}</bdi>
@@ -179,6 +179,9 @@
 
         @if (stale()) {
           <p class="bulk-live" role="status">{{ 'ADMIN.CATALOG_STRUCTURE.CHECK_AGAIN' | translate }}</p>
+        }
+        @if (error()) {
+          <app-admin-error-alert [message]="error()!" [showRetry]="false" />
         }
         <div class="bulk-actions">
           @if (stale()) {

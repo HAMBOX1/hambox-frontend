@@ -133,6 +133,9 @@ describe('StructurePageComponent', () => {
     api.preview.mockReturnValue(of(plan({ rows: [known], groups: [{ key: 'amount', name: 'Amount', options: [] }, { key: 'region', name: 'Region', options: [] }] })));
     await page.check();
     expect(page.groups().map((g) => g.key)).toEqual(['amount', 'region']);
+    // The server ties a run to the very request that was previewed.
+    await page.run();
+    expect(api.run.mock.lastCall![0]).toEqual(api.preview.mock.lastCall![0]);
     page.setOption(known, 'region', 'EU');
     await page.check();
     expect(api.preview.mock.lastCall![0].items).toEqual([{ variantId: 'v1', options: [{ group: 'amount', value: '10' }, { group: 'region', value: 'EU' }] }]);

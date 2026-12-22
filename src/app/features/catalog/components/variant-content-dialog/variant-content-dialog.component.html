@@ -23,7 +23,7 @@
         @if (o[field] !== null) {
           <input pInputText type="text" maxlength="200" [dir]="field === 'nameAr' ? 'rtl' : 'ltr'" [attr.aria-label]="label" [disabled]="saving()" [ngModel]="o[field]" (ngModelChange)="setField(field, $event)" />
         } @else {
-          <p class="content-field__inherited" dir="auto">{{ inherited[field] || '—' }}</p>
+          <p class="content-field__inherited"><bdi>{{ inherited[field] || '—' }}</bdi></p>
         }
       </div>
     }
@@ -38,7 +38,7 @@
         @if (o[field] !== null) {
           <textarea pTextarea rows="4" dir="auto" maxlength="20000" [attr.aria-label]="label" [disabled]="saving()" [ngModel]="o[field]" (ngModelChange)="setField(field, $event)"></textarea>
         } @else {
-          <p class="content-field__inherited" dir="auto">{{ field === 'additionalDescriptionAr' ? ('ADMIN.VARIANT_CONTENT.USES_ENGLISH_NOTE' | translate) : inherited[field] || '—' }}</p>
+          <p class="content-field__inherited"><bdi>{{ field === 'additionalDescriptionAr' ? ('ADMIN.VARIANT_CONTENT.USES_ENGLISH_NOTE' | translate) : inherited[field] || '—' }}</bdi></p>
         }
       </div>
     }

@@ -1,5 +1,5 @@
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { InputTextModule } from 'primeng/inputtext';
 import { catchError, debounceTime, of, Subject, switchMap } from 'rxjs';
@@ -39,7 +39,21 @@ export class CategoryPickerComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly search$ = new Subject<string>();
 
+  private readonly asked = new Set<string>();
+
   constructor() {
+    // What was chosen before this opened comes as ids only.
+    effect(() => {
+      for (const id of this.value().filter((id) => !this.asked.has(id))) {
+        this.asked.add(id);
+        if (!untracked(this.selectedDetails).has(id)) {
+          this.api
+            .getCategoryById(id)
+            .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
+            .subscribe((category) => category && this.selectedDetails.update((known) => new Map(known).set(id, category)));
+        }
+      }
+    });
     this.search$
       .pipe(
         debounceTime(300),

@@ -42,4 +42,20 @@
   margin: 0 0 1rem;
   padding: 0;
   list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    align-items: center;
+  }
+
+  p {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  .bulk-note {
+    margin: 0;
+  }
 }
