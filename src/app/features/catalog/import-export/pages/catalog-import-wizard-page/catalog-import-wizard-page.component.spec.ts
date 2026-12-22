@@ -20,7 +20,7 @@ const report = (over: Partial<CatalogImportValidationReport> = {}): CatalogImpor
   moveCount: 1, replaceCount: 0, skipCount: 0, warnings: [], rows: [row({})], fingerprint: 'stamp-1', ...over,
 });
 
-async function setup(validation: CatalogImportValidationReport) {
+async function setup(validation: CatalogImportValidationReport, entity = 'Products') {
   const api = {
     getImportLookups: vi.fn(() => of(null)),
     uploadImport: vi.fn(() => of({ id: 'u1' })),
@@ -37,7 +37,7 @@ async function setup(validation: CatalogImportValidationReport) {
       { provide: API_BASE_URL, useValue: '' },
       { provide: CatalogImportExportApiService, useValue: api },
       { provide: CategoryApiService, useValue: {} },
-      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ entity: 'Products' }) } } },
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ entity }) } } },
     ],
   });
   const fixture = TestBed.createComponent(CatalogImportWizardPageComponent);
@@ -82,6 +82,18 @@ describe('CatalogImportWizardPageComponent', () => {
     // Any new check withdraws the approval: the rows it covered may be different ones now.
     await page.facade.runValidation();
     expect(button().disabled).toBe(true);
+  });
+
+  it('runs a filter lists file whole or not at all, and shows what it removes', async () => {
+    const lists = report({ entityType: 'FilterLists', newCount: 0, moveCount: 0, removedCount: 2, invalidCount: 1, rows: [row({ entityType: 'FilterList', status: 'Removed' })] });
+    const { page, show } = await setup(lists, 'FilterLists');
+    page.facade.goToStep('validate');
+    expect(show().textContent).toContain('2 removed');
+
+    page.facade.goToStep('strategy');
+    expect(show().querySelector('[data-testid=import-plan]')?.textContent).toContain('update 2, remove 2 (3 unchanged');
+    expect(show().querySelector('[data-testid=allow-partial]')).toBeNull();
+    expect(show().querySelector('[inputId=mode-UpdateOnly], #mode-UpdateOnly, #strategy-Rename')).toBeNull();
   });
 
   it('offers a correction only where the server can apply one', async () => {

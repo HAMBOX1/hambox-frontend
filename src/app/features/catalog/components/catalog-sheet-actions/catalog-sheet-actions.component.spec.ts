@@ -13,7 +13,7 @@ import { CatalogSheetActionsComponent } from './catalog-sheet-actions.component'
 
 const P = PERMISSIONS.Catalog;
 
-function setup(granted: readonly string[], entityType: 'Categories' | 'Pricing', scope?: () => Promise<CatalogExportScope>) {
+function setup(granted: readonly string[], entityType: 'Categories' | 'Pricing' | 'FilterLists', scope?: () => Promise<CatalogExportScope>) {
   const api = {
     exportCatalog: vi.fn((_: unknown) => of('job-1')),
     getJob: vi.fn(() => of({ id: 'job-1', status: 'Completed', resultFileName: 'x.xlsx', progressPercent: 100 })),
@@ -53,6 +53,12 @@ describe('CatalogSheetActionsComponent', () => {
     expect(setup([P.Products.Export], 'Categories').ids()).toEqual(['export']);
     TestBed.resetTestingModule();
     expect(setup([P.Products.Import], 'Categories').ids()).toEqual(['template', 'import']);
+  });
+
+  it('lets only those who may edit filter lists import them', () => {
+    expect(setup([P.Products.Import, P.Products.Export], 'FilterLists').ids()).toEqual(['template', 'export']);
+    TestBed.resetTestingModule();
+    expect(setup([P.Products.Import, P.Categories.Edit], 'FilterLists').ids()).toEqual(['template', 'import']);
   });
 
   it('exports the whole category sheet and downloads it', async () => {

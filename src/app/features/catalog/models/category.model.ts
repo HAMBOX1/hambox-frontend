@@ -22,6 +22,8 @@ export interface CategoryFilterItem {
   readonly displayNameAr: string | null;
   readonly isVisible: boolean;
   readonly productCount: number;
+  /** How many of them are published. */
+  readonly publishedCount?: number;
   /** When set, customers only see this filter after picking one of `dependsOnValues` in that filter group. */
   readonly dependsOnGroupKey: string | null;
   readonly dependsOnValues: readonly string[];
@@ -36,6 +38,8 @@ export interface AvailableFilterGroup {
   readonly groupKey: string;
   readonly defaultName: string;
   readonly productCount: number;
+  /** How many of them are published. */
+  readonly publishedCount?: number;
 }
 
 export interface CategoryFilterConfig {

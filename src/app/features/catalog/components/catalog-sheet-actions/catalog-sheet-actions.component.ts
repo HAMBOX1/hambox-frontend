@@ -61,7 +61,7 @@ export class CatalogSheetActionsComponent {
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
 
-  readonly entityType = input.required<'Categories' | 'Collections' | 'Pricing'>();
+  readonly entityType = input.required<'Categories' | 'Collections' | 'Pricing' | 'FilterLists'>();
   /** Which products the export covers. Left out for sheets that are not picked through products: all their rows. */
   readonly scope = input<(() => Promise<CatalogExportScope>) | null>(null);
   /** One button that opens a menu, for a header that is already full. */
@@ -77,8 +77,9 @@ export class CatalogSheetActionsComponent {
       { id: 'export', icon: 'pi pi-download', labelKey: `ADMIN.CATALOG_SHEETS.${sheet}_EXPORT`, run: () => this.export() },
       { id: 'import', icon: 'pi pi-upload', labelKey: `ADMIN.CATALOG_SHEETS.${sheet}_IMPORT`, run: () => this.openImport() },
     ];
-    const products = PERMISSIONS.Catalog.Products;
-    return all.filter((action) => this.permissions.hasPermission(action.id === 'export' ? products.Export : products.Import));
+    const { Products: products, Categories: categories } = PERMISSIONS.Catalog;
+    return all.filter((action) => this.permissions.hasPermission(action.id === 'export' ? products.Export : products.Import)
+      && (action.id !== 'import' || this.entityType() !== 'FilterLists' || this.permissions.hasPermission(categories.Edit)));
   });
 
   protected readonly menuItems = computed<MenuItem[]>(() =>

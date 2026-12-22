@@ -5,20 +5,24 @@
     [title]="'ADMIN.CATALOG_UI.STOREFRONT_FILTERS' | translate"
     [subtitle]="'ADMIN.CATALOG_UI.CHOOSE_WHICH_FILTERS_CUSTOMERS_SEE_FOR_EACH' | translate"
     [breadcrumbs]="breadcrumbs"
-  />
+  >
+    @if (tab() === 'lists') {
+      <app-catalog-sheet-actions entityType="FilterLists" />
+    }
+  </app-admin-page-header>
 
   <div class="store-filters__tabs" role="tablist">
     <button type="button" role="tab" class="store-filters__tab" [class.is-active]="tab() === 'lists'" [attr.aria-selected]="tab() === 'lists'" (click)="tab.set('lists')">
-      Filter lists &amp; order
+      {{ 'ADMIN.FILTER_SHEETS.TAB_LISTS' | translate }}
     </button>
     <button type="button" role="tab" class="store-filters__tab" [class.is-active]="tab() === 'library'" [attr.aria-selected]="tab() === 'library'" (click)="tab.set('library')">
-      Filter library
+      {{ 'ADMIN.FILTER_SHEETS.TAB_LIBRARY' | translate }}
     </button>
     <button type="button" role="tab" class="store-filters__tab" [class.is-active]="tab() === 'sheets'" [attr.aria-selected]="tab() === 'sheets'" (click)="tab.set('sheets')">
-      Import / export
+      {{ 'ADMIN.FILTER_SHEETS.TAB_SHEETS' | translate }}
     </button>
     <button type="button" role="tab" class="store-filters__tab" [class.is-active]="tab() === 'preview'" [attr.aria-selected]="tab() === 'preview'" (click)="tab.set('preview')">
-      Preview
+      {{ 'ADMIN.FILTER_SHEETS.TAB_PREVIEW' | translate }}
     </button>
   </div>
 
@@ -74,7 +78,7 @@
               <div class="store-filters__item-head">
                 <i class="pi pi-bars store-filters__grip" aria-hidden="true" title="Drag to reorder"></i>
                 <strong>{{ item.defaultName }}</strong>
-                <span class="store-filters__count">{{ item.productCount }} product(s) here</span>
+                <span class="store-filters__count">{{ (selectedId() === defaultListId ? 'ADMIN.FILTER_SHEETS.COUNT_ALL' : 'ADMIN.FILTER_SHEETS.COUNT_HERE') | translate: { count: item.productCount, published: item.publishedCount ?? 0 } }}</span>
               </div>
               <div class="store-filters__names">
                 <input
@@ -158,7 +162,7 @@
             (ngModelChange)="addKey.set($event)"
           >
             <ng-template let-group #item>
-              {{ group.defaultName }} <small>({{ group.productCount }} product(s) here)</small>
+              {{ group.defaultName }} <small>({{ (selectedId() === defaultListId ? 'ADMIN.FILTER_SHEETS.COUNT_ALL' : 'ADMIN.FILTER_SHEETS.COUNT_HERE') | translate: { count: group.productCount, published: group.publishedCount ?? 0 } }})</small>
             </ng-template>
           </p-select>
           <button pButton type="button" [label]="'ADMIN.CATALOG_UI.ADD' | translate" icon="pi pi-plus" severity="secondary" [disabled]="!addKey()" (click)="addFilter()"></button>

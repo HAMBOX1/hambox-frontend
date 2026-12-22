@@ -21,6 +21,7 @@ import {
   FilterListVersion,
 } from '../../models/category.model';
 import { CategoryApiService } from '../../services/category-api.service';
+import { CatalogSheetActionsComponent } from '../../components/catalog-sheet-actions/catalog-sheet-actions.component';
 import { FilterPreviewComponent } from '../../components/filter-preview/filter-preview.component';
 import { FilterImportExportComponent } from '../../components/filter-import-export/filter-import-export.component';
 import { FilterLibraryComponent } from '../../components/filter-library/filter-library.component';
@@ -52,6 +53,7 @@ interface CategoryRow {
     ToastModule,
     HasPermissionPipe,
     AdminPageHeaderComponent,
+    CatalogSheetActionsComponent,
     FilterLibraryComponent,
     FilterImportExportComponent,
     FilterPreviewComponent,
