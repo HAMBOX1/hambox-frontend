@@ -60,6 +60,22 @@ export const routes: Routes = [
       ).then((c) => c.ImportExportJobsPageComponent),
   },
   {
+    path: 'catalog-history',
+    canActivate: [permissionGuard([PERMISSIONS.Catalog.History.View])],
+    loadComponent: () =>
+      import('../catalog/history/pages/catalog-history-page/catalog-history-page.component').then(
+        (c) => c.CatalogHistoryPageComponent,
+      ),
+  },
+  {
+    path: 'catalog-history/:id',
+    canActivate: [permissionGuard([PERMISSIONS.Catalog.History.View])],
+    loadComponent: () =>
+      import('../catalog/history/pages/catalog-change-page/catalog-change-page.component').then(
+        (c) => c.CatalogChangePageComponent,
+      ),
+  },
+  {
     path: 'products/:id/edit',
     canActivate: [permissionGuard([PERMISSIONS.Catalog.Products.Edit])],
     loadComponent: () =>

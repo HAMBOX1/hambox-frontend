@@ -1,0 +1,46 @@
+.history-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  input {
+    min-height: 2.5rem;
+    padding: 0 0.625rem;
+    border: 1px solid var(--admin-border-default);
+    border-radius: 8px;
+    background: var(--admin-bg-panel);
+    color: inherit;
+    color-scheme: dark;
+  }
+}
+
+.history-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.history-sub {
+  display: block;
+  margin-top: 0.25rem;
+  opacity: 0.7;
+}
+
+.history-when {
+  white-space: nowrap;
+}
+
+.history-counts span {
+  display: block;
+  white-space: nowrap;
+}
+
+.history-scope {
+  margin: 0;
+}

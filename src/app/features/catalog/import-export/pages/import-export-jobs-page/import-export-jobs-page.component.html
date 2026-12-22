@@ -118,6 +118,18 @@
                 [attr.aria-label]="detailsLabel(job)"
                 (click)="openDetails(job)"
               ></button>
+              @if (job.direction === 'Import' && job.status === 'Completed') {
+                <a
+                  *hamboxHasPermission="permissions.Catalog.History.View"
+                  pButton
+                  size="small"
+                  severity="secondary"
+                  icon="pi pi-history"
+                  [routerLink]="['/admin/catalog-history']"
+                  [queryParams]="{ job: job.id }"
+                  [label]="'ADMIN.CATALOG_IMPORT_EXPORT_JOBS.ACTIONS.CHANGES' | translate"
+                ></a>
+              }
               @if (canDownload(job)) {
                 <app-admin-icon-button
                   icon="pi pi-download"

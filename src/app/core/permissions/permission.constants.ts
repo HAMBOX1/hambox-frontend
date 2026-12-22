@@ -24,6 +24,10 @@ export const PERMISSIONS = {
       Import: 'Catalog.Products.Import',
       Export: 'Catalog.Products.Export',
     },
+    History: {
+      View: 'Catalog.History.View',
+      Restore: 'Catalog.History.Restore',
+    },
     Inventory: {
       View: 'Catalog.Inventory.View',
       Create: 'Catalog.Inventory.Create',
@@ -249,6 +253,8 @@ export const ALL_PERMISSIONS: readonly string[] = [
   PERMISSIONS.Catalog.Products.Delete,
   PERMISSIONS.Catalog.Products.Import,
   PERMISSIONS.Catalog.Products.Export,
+  PERMISSIONS.Catalog.History.View,
+  PERMISSIONS.Catalog.History.Restore,
   PERMISSIONS.Catalog.Inventory.View,
   PERMISSIONS.Catalog.Inventory.Create,
   PERMISSIONS.Catalog.Inventory.Edit,

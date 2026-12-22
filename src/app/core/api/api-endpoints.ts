@@ -100,6 +100,15 @@ export const CATALOG_IMPORT_EXPORT_API = {
   jobDownload: (jobId: string) => `/api/v1/catalog/import-export/jobs/${jobId}/download`,
 } as const;
 
+export const CATALOG_HISTORY_API = {
+  list: '/api/v1/catalog/history',
+  operation: (id: string) => `/api/v1/catalog/history/${id}`,
+  changes: (id: string) => `/api/v1/catalog/history/${id}/changes`,
+  preview: (id: string) => `/api/v1/catalog/history/${id}/restore/preview`,
+  restore: (id: string) => `/api/v1/catalog/history/${id}/restore`,
+  run: (runId: string) => `/api/v1/catalog/history/restores/${runId}`,
+} as const;
+
 export const INVENTORY_API = {
   statistics: '/api/v1/inventory/statistics',
   productVariants: (productId: string) => `/api/v1/inventory/products/${productId}/variants`,

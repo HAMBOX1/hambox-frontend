@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
@@ -36,6 +37,7 @@ const SEARCH_DEBOUNCE_MS = 400;
     DatePipe,
     DecimalPipe,
     FormsModule,
+    RouterLink,
     TranslatePipe,
     ButtonModule,
     DrawerModule,

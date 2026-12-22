@@ -1,0 +1,225 @@
+<section class="admin-page">
+  <app-admin-page-header
+    [title]="operation() ? operationName(operation()!) : ('ADMIN.CATALOG_HISTORY.DETAILS' | translate)"
+    [breadcrumbs]="breadcrumbs"
+  />
+
+  @if (error()) {
+    <app-admin-error-alert [message]="error()!" (retry)="load()" />
+  }
+
+  @if (operation(); as op) {
+    <app-admin-section-card>
+      <div class="change-head">
+        <dl class="change-facts">
+          <div><dt>{{ 'ADMIN.CATALOG_HISTORY.COLUMNS.WHEN' | translate }}</dt><dd>{{ op.occurredOnUtc | date: 'yyyy-MM-dd HH:mm' }}</dd></div>
+          <div><dt>{{ 'ADMIN.CATALOG_HISTORY.COLUMNS.BY' | translate }}</dt><dd>{{ op.userName || '—' }}</dd></div>
+          <div><dt>{{ 'ADMIN.CATALOG_HISTORY.COLUMNS.SOURCE' | translate }}</dt><dd>{{ 'ADMIN.CATALOG_HISTORY.SOURCES.' + op.source | translate }}</dd></div>
+          @if (op.fileName) {
+            <div><dt>{{ 'ADMIN.CATALOG_HISTORY.FILE' | translate }}</dt><dd dir="auto">{{ op.fileName }}</dd></div>
+          }
+          <div><dt>{{ 'ADMIN.CATALOG_HISTORY.COLUMNS.RECORDS' | translate }}</dt><dd>{{ op.recordCount }}</dd></div>
+        </dl>
+        <button
+          *hamboxHasPermission="permissions.Catalog.History.Restore"
+          pButton
+          type="button"
+          icon="pi pi-undo"
+          [label]="
+            selected().size
+              ? ('ADMIN.CATALOG_HISTORY.UNDO_SELECTED' | translate: { count: selected().size })
+              : ('ADMIN.CATALOG_HISTORY.UNDO' | translate)
+          "
+          (click)="open()"
+        ></button>
+      </div>
+      @if (op.restoredOperationId) {
+        <p class="history-scope">
+          <a class="history-link" [routerLink]="['/admin/catalog-history', op.restoredOperationId]">{{ 'ADMIN.CATALOG_HISTORY.SEE_RESTORED' | translate }}</a>
+        </p>
+      }
+      @if (op.wasRestored) {
+        <p class="history-scope">{{ 'ADMIN.CATALOG_HISTORY.WAS_RESTORED' | translate }}</p>
+      }
+    </app-admin-section-card>
+
+    @for (record of records(); track record.key) {
+      <app-admin-section-card>
+        <label class="change-record">
+          <input
+            *hamboxHasPermission="permissions.Catalog.History.Restore"
+            type="checkbox"
+            [checked]="selected().has(record.key)"
+            (change)="toggle(record.key)"
+          />
+          <strong dir="auto">{{ record.label || '—' }}</strong>
+          <span class="change-type">{{ recordType(record.type) }}</span>
+        </label>
+        @for (change of record.changes; track change.id) {
+          <div class="change-item">
+            <p class="change-title">
+              <app-admin-status-badge [label]="'ADMIN.CATALOG_HISTORY.KINDS.' + change.kind | translate" [tone]="kindTones[change.kind]" />
+              <span>{{ recordType(change.entityType) }}</span>
+              @if (change.label && change.label !== record.label) {
+                <bdi>{{ change.label }}</bdi>
+              }
+            </p>
+            <details [open]="change.fields.length <= 8">
+              <summary>{{ 'ADMIN.CATALOG_HISTORY.FIELD_COUNT' | translate: { count: change.fields.length } }}</summary>
+              <div class="change-scroll">
+                <table class="change-fields">
+                  <thead>
+                    <tr>
+                      <th>{{ 'ADMIN.CATALOG_HISTORY.FIELD' | translate }}</th>
+                      <th>{{ 'ADMIN.CATALOG_HISTORY.BEFORE' | translate }}</th>
+                      <th>{{ 'ADMIN.CATALOG_HISTORY.AFTER' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (f of change.fields; track f.name) {
+                      <tr>
+                        <th scope="row">{{ field(f.name) }}</th>
+                        <td dir="auto">{{ value(f.before) }}</td>
+                        <td dir="auto">{{ value(f.after) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+        }
+      </app-admin-section-card>
+    }
+
+    @if ((changes()?.totalCount ?? 0) > pageSize) {
+      <p-paginator [rows]="pageSize" [first]="first()" [totalRecords]="changes()!.totalCount" (onPageChange)="load($event.first ?? 0)" />
+    }
+  } @else if (!error()) {
+    <app-admin-loading-skeleton />
+  }
+
+  <p-dialog
+    [visible]="dialogOpen()"
+    (visibleChange)="dialogOpen.set($event)"
+    [header]="'ADMIN.CATALOG_HISTORY.RESTORE_TITLE' | translate"
+    [modal]="true"
+    [closable]="!running()"
+    [closeOnEscape]="!running()"
+    [draggable]="false"
+    [resizable]="false"
+    appendTo="body"
+    [style]="{ width: 'min(52rem, 94vw)' }"
+    styleClass="admin-dialog"
+  >
+    @if (run(); as done) {
+      <p class="restore-done" role="status">
+        <i class="pi pi-check-circle" aria-hidden="true"></i>
+        {{ 'ADMIN.CATALOG_HISTORY.DONE' | translate: { count: done.restoredCount } }}
+        @if (done.skippedCount) {
+          {{ 'ADMIN.CATALOG_HISTORY.DONE_SKIPPED' | translate: { count: done.skippedCount } }}
+        }
+      </p>
+      @if (done.resultOperationId) {
+        <p>{{ 'ADMIN.CATALOG_HISTORY.DONE_HINT' | translate }}
+          <a class="history-link" [routerLink]="['/admin/catalog-history', done.resultOperationId]">{{ 'ADMIN.CATALOG_HISTORY.OPEN_RESTORE' | translate }}</a>
+        </p>
+      }
+    } @else {
+      <fieldset class="restore-scope" [disabled]="running()">
+        <legend>{{ 'ADMIN.CATALOG_HISTORY.SCOPE' | translate }}</legend>
+        <label>
+          <input type="radio" name="scope" [checked]="scope() === 'Operation'" (change)="setScope('Operation')" />
+          <span>{{ 'ADMIN.CATALOG_HISTORY.SCOPE_OPERATION' | translate }}</span>
+        </label>
+        <label>
+          <input type="radio" name="scope" [checked]="scope() === 'BackToBefore'" (change)="setScope('BackToBefore')" />
+          <span>{{ 'ADMIN.CATALOG_HISTORY.SCOPE_BACK' | translate }}</span>
+        </label>
+      </fieldset>
+      <p class="restore-note">{{ 'ADMIN.CATALOG_HISTORY.SAFE_NOTE' | translate }}</p>
+
+      @if (checking()) {
+        <p role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> {{ 'ADMIN.CATALOG_HISTORY.CHECKING' | translate }}</p>
+      }
+      @if (restoreError()) {
+        <app-admin-error-alert [message]="restoreError()!" (retry)="check()" />
+      }
+      @if (plan(); as p) {
+        <ul class="restore-counts">
+          @if (p.updateCount) { <li>{{ 'ADMIN.CATALOG_HISTORY.WILL_UPDATE' | translate: { count: p.updateCount } }}</li> }
+          @if (p.removeCount) { <li>{{ 'ADMIN.CATALOG_HISTORY.WILL_REMOVE' | translate: { count: p.removeCount } }}</li> }
+          @if (p.bringBackCount) { <li>{{ 'ADMIN.CATALOG_HISTORY.WILL_BRING_BACK' | translate: { count: p.bringBackCount } }}</li> }
+          @if (p.nothingCount) { <li>{{ 'ADMIN.CATALOG_HISTORY.ALREADY' | translate: { count: p.nothingCount } }}</li> }
+          @if (p.blockedCount) { <li class="restore-blocked">{{ 'ADMIN.CATALOG_HISTORY.BLOCKED' | translate: { count: p.blockedCount } }}</li> }
+        </ul>
+
+        @if (p.rows.length) {
+          <div class="change-scroll restore-rows">
+            <table class="change-fields">
+              <tbody>
+                @for (row of p.rows; track row.entityType + row.entityKey) {
+                  <tr>
+                    <td><app-admin-status-badge [label]="'ADMIN.CATALOG_HISTORY.ACTIONS.' + row.action | translate" [tone]="actionTones[row.action]" /></td>
+                    <td>
+                      <strong dir="auto">{{ row.label || row.rootLabel }}</strong>
+                      <small class="history-sub">{{ recordType(row.entityType) }}</small>
+                      @if (row.reason) {
+                        <p class="restore-reason">{{ reason(row.reason) }}</p>
+                      }
+                      @if (row.action === 'Update') {
+                        @for (f of row.fields; track f.name) {
+                          <p class="restore-field">
+                            {{ field(f.name) }}: <bdi>{{ value(f.current) }}</bdi>
+                            <span aria-hidden="true" class="restore-arrow">→</span>
+                            <span class="restore-sr">{{ 'ADMIN.CATALOG_HISTORY.BECOMES' | translate }}</span>
+                            <bdi>{{ value(f.restored) }}</bdi>
+                          </p>
+                        }
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (p.rows.length < p.restoreCount + p.blockedCount) {
+            <p class="restore-note">{{ 'ADMIN.CATALOG_HISTORY.FIRST_ROWS' | translate: { count: p.rows.length } }}</p>
+          }
+        }
+
+        @if (p.blockedCount && p.restoreCount) {
+          <label class="restore-skip">
+            <input type="checkbox" [disabled]="running()" [ngModel]="skipBlocked()" (ngModelChange)="skipBlocked.set($event)" />
+            <span>{{ 'ADMIN.CATALOG_HISTORY.SKIP_BLOCKED' | translate: { count: p.restoreCount } }}</span>
+          </label>
+        }
+        @if (!p.restoreCount && !p.blockedCount) {
+          <p>{{ 'ADMIN.CATALOG_HISTORY.NOTHING_TO_DO' | translate }}</p>
+        }
+      }
+    }
+
+    <ng-template pTemplate="footer">
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        [disabled]="running()"
+        [label]="(run() ? 'ADMIN.CATALOG_HISTORY.CLOSE' : 'ADMIN.CATALOG_HISTORY.CANCEL') | translate"
+        (click)="dialogOpen.set(false)"
+      ></button>
+      @if (!run()) {
+        <button
+          pButton
+          type="button"
+          icon="pi pi-undo"
+          [loading]="running()"
+          [disabled]="!canRun()"
+          [label]="(running() ? 'ADMIN.CATALOG_HISTORY.RESTORING' : 'ADMIN.CATALOG_HISTORY.RESTORE_NOW') | translate"
+          (click)="restore()"
+        ></button>
+      }
+    </ng-template>
+  </p-dialog>
+</section>

@@ -1,0 +1,127 @@
+<section class="admin-page">
+  <app-admin-page-header
+    [title]="'ADMIN.CATALOG_HISTORY.TITLE' | translate"
+    [subtitle]="'ADMIN.CATALOG_HISTORY.SUBTITLE' | translate"
+    [breadcrumbs]="breadcrumbs"
+  />
+
+  <app-admin-toolbar>
+    <app-admin-search-bar
+      adminToolbarSearch
+      [value]="search()"
+      [placeholder]="'ADMIN.CATALOG_HISTORY.SEARCH' | translate"
+      [ariaLabel]="'ADMIN.CATALOG_HISTORY.SEARCH' | translate"
+      (searchChange)="onSearch($event)"
+    />
+    <p-select
+      adminToolbarFilters
+      [options]="sourceOptions()"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="source()"
+      (ngModelChange)="source.set($event); reload(1)"
+      [placeholder]="'ADMIN.CATALOG_HISTORY.ALL_SOURCES' | translate"
+      [ariaLabel]="'ADMIN.CATALOG_HISTORY.COLUMNS.SOURCE' | translate"
+    />
+    <label adminToolbarFilters class="history-date">
+      <span>{{ 'ADMIN.CATALOG_HISTORY.FROM' | translate }}</span>
+      <input type="date" [ngModel]="from()" (ngModelChange)="from.set($event); reload(1)" />
+    </label>
+    <label adminToolbarFilters class="history-date">
+      <span>{{ 'ADMIN.CATALOG_HISTORY.TO' | translate }}</span>
+      <input type="date" [ngModel]="to()" (ngModelChange)="to.set($event); reload(1)" />
+    </label>
+    <app-admin-icon-button
+      adminToolbarActions
+      icon="pi pi-refresh"
+      [label]="'ADMIN.CATALOG_HISTORY.REFRESH' | translate"
+      [loading]="loading()"
+      (pressed)="reload()"
+    />
+  </app-admin-toolbar>
+
+  @if (jobId() || recordId()) {
+    <p class="history-scope">
+      {{ (jobId() ? 'ADMIN.CATALOG_HISTORY.ONE_IMPORT' : 'ADMIN.CATALOG_HISTORY.ONE_RECORD') | translate }}
+      <button type="button" class="history-link" (click)="showAll()">{{ 'ADMIN.CATALOG_HISTORY.SHOW_ALL' | translate }}</button>
+    </p>
+  }
+
+  @if (error()) {
+    <app-admin-error-alert [message]="error()!" (retry)="reload()" />
+  }
+
+  <app-admin-data-table-shell>
+    <p-table
+      class="admin-data-table"
+      [value]="rows()"
+      [loading]="loading() && !result()"
+      [lazy]="true"
+      [paginator]="(result()?.totalCount ?? 0) > 0"
+      [rows]="pageSize()"
+      [totalRecords]="result()?.totalCount ?? 0"
+      [first]="first()"
+      [rowsPerPageOptions]="[10, 20, 50]"
+      (onLazyLoad)="onPage($event)"
+      dataKey="id"
+      responsiveLayout="scroll"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th>{{ 'ADMIN.CATALOG_HISTORY.COLUMNS.WHEN' | translate }}</th>
+          <th>{{ 'ADMIN.CATALOG_HISTORY.COLUMNS.CHANGE' | translate }}</th>
+          <th>{{ 'ADMIN.CATALOG_HISTORY.COLUMNS.SOURCE' | translate }}</th>
+          <th>{{ 'ADMIN.CATALOG_HISTORY.COLUMNS.RECORDS' | translate }}</th>
+          <th>{{ 'ADMIN.CATALOG_HISTORY.COLUMNS.COUNTS' | translate }}</th>
+          <th>{{ 'ADMIN.CATALOG_HISTORY.COLUMNS.BY' | translate }}</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-row>
+        <tr>
+          <td class="history-when">{{ row.occurredOnUtc | date: 'yyyy-MM-dd HH:mm' }}</td>
+          <td>
+            <a class="history-link" [routerLink]="['/admin/catalog-history', row.id]">{{ name(row) }}</a>
+            @if (row.fileName) {
+              <small class="history-sub" dir="auto">{{ row.fileName }}</small>
+            }
+            @if (row.wasRestored) {
+              <small class="history-sub">{{ 'ADMIN.CATALOG_HISTORY.WAS_RESTORED' | translate }}</small>
+            }
+          </td>
+          <td><app-admin-status-badge [label]="'ADMIN.CATALOG_HISTORY.SOURCES.' + row.source | translate" [tone]="tone(row)" /></td>
+          <td>
+            <bdi>{{ row.records.join(', ') || '—' }}</bdi>
+            @if (row.recordCount > row.records.length) {
+              {{ 'ADMIN.CATALOG_HISTORY.AND_MORE' | translate: { count: row.recordCount - row.records.length } }}
+            }
+          </td>
+          <td class="history-counts">
+            @if (row.createdCount) {
+              <span>{{ 'ADMIN.CATALOG_HISTORY.CREATED' | translate: { count: row.createdCount } }}</span>
+            }
+            @if (row.updatedCount) {
+              <span>{{ 'ADMIN.CATALOG_HISTORY.UPDATED' | translate: { count: row.updatedCount } }}</span>
+            }
+            @if (row.deletedCount) {
+              <span>{{ 'ADMIN.CATALOG_HISTORY.DELETED' | translate: { count: row.deletedCount } }}</span>
+            }
+          </td>
+          <td>{{ row.userName || '—' }}</td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="6">
+            @if (!loading()) {
+              <app-admin-empty-state
+                icon="pi pi-history"
+                [title]="(filtered() ? 'ADMIN.CATALOG_HISTORY.EMPTY_FILTERED' : 'ADMIN.CATALOG_HISTORY.EMPTY') | translate"
+                [description]="'ADMIN.CATALOG_HISTORY.EMPTY_HINT' | translate"
+              />
+            }
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </app-admin-data-table-shell>
+</section>
