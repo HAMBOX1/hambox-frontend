@@ -51,6 +51,8 @@ import { ProductVariantTreeNodeComponent } from '../product-variant-tree-node/pr
 import { ProductVariantUsageDialogComponent } from '../product-variant-usage-dialog/product-variant-usage-dialog.component';
 import { VariantFulfillmentPanelComponent } from '../variant-fulfillment-panel/variant-fulfillment-panel.component';
 import { VariantCombinationsDialogComponent } from '../variant-combinations-dialog/variant-combinations-dialog.component';
+import { StructureService } from '../../structure/structure.service';
+import { VariantContentDialogComponent } from '../variant-content-dialog/variant-content-dialog.component';
 import { VariantInstructionsDialogComponent } from '../variant-instructions-dialog/variant-instructions-dialog.component';
 import { VariantReviewPanelComponent } from '../variant-review-panel/variant-review-panel.component';
 import { VariantInventoryPanelComponent } from '../variant-inventory-panel/variant-inventory-panel.component';
@@ -108,6 +110,7 @@ type VariantFilter = 'all' | 'out-of-stock' | 'in-stock' | 'draft';
     ProductVariantUsageDialogComponent,
     VariantInventoryPanelComponent,
     VariantFulfillmentPanelComponent,
+    VariantContentDialogComponent,
     VariantInstructionsDialogComponent,
     VariantCombinationsDialogComponent,
     VariantReviewPanelComponent,
@@ -213,6 +216,9 @@ export class ProductVariantManagerComponent {
    * check per row is an O(n²) scan across the whole table on every render). */
   private readonly router = inject(Router);
   private readonly bulkEdit = inject(BulkEditService);
+  private readonly structure = inject(StructureService);
+  protected readonly canMoveVariants =
+    this.permissionService.hasPermission(PERMISSIONS.Catalog.Products.Edit) && this.permissionService.hasPermission(PERMISSIONS.Catalog.Inventory.Edit);
   protected readonly selectedVariantIds = signal<ReadonlySet<string>>(new Set());
   private readonly bulkAnchorId = signal<string | null>(null);
   protected readonly bulkPrice = signal<number | null>(null);
@@ -251,6 +257,7 @@ export class ProductVariantManagerComponent {
   protected readonly selectedVariantForCodes = signal<ProductVariantDto | null>(null);
   protected readonly creatingDefaultVariant = signal(false);
   protected readonly editDialogVisible = signal(false);
+  protected readonly contentVariantId = signal<string | null>(null);
   protected readonly instructionsDialogVariant = signal<ProductVariantDto | null>(null);
 
   /** Inline price editing on the leaf-list row itself (mobile's replacement for the hidden price
@@ -316,6 +323,7 @@ export class ProductVariantManagerComponent {
     toggleSelect: (variantId, checked, shiftKey) => this.toggleVariantSelection(variantId, checked, shiftKey),
     openVariant: (variant) => void this.manageCodes(variant),
     editVariant: (variant) => this.openEditDialog(variant),
+    editContent: (variant) => this.contentVariantId.set(variant.id),
     editInstructions: (variant) => this.instructionsDialogVariant.set(variant),
     deleteVariant: (variant) => this.requestDelete(variant),
     isActive: (variantId) => this.selectedVariantForCodes()?.id === variantId,
@@ -886,6 +894,17 @@ export class ProductVariantManagerComponent {
       selection: { variantIds, selectAllMatching: false }, count: variantIds.length, scope: 'Variants', returnUrl: this.router.url,
     };
     void this.router.navigateByUrl('/admin/products/bulk-edit');
+  }
+
+  protected openStructure(): void {
+    this.structure.target = { variantIds: [...this.selectedVariantIds()], returnUrl: this.router.url };
+    void this.router.navigateByUrl('/admin/products/structure');
+  }
+
+  protected onContentSaved(): void {
+    this.contentVariantId.set(null);
+    this.messageService.add({ severity: 'success', summary: this.translate.instant('ADMIN.VARIANT_CONTENT.SAVED'), life: 3000 });
+    void this.facade.refreshVariants();
   }
 
   protected clearBulkSelection(): void {

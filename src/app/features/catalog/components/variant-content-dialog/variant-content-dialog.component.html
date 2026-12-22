@@ -1,0 +1,141 @@
+<p-dialog
+  [visible]="!!variantId()"
+  (visibleChange)="!$event && closed.emit()"
+  [header]="('ADMIN.VARIANT_CONTENT.TITLE' | translate) + (data() ? ' · ' + data()!.sku : '')"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  appendTo="body"
+  [style]="{ width: 'min(44rem, 94vw)' }"
+  styleClass="admin-dialog"
+>
+  <p class="content-hint">{{ 'ADMIN.VARIANT_CONTENT.HINT' | translate }}</p>
+
+  @if (own(); as o) {
+    @let inherited = data()!.inherited;
+    @for (field of names; track field) {
+      @let label = 'ADMIN.VARIANT_CONTENT.FIELDS.' + field | translate;
+      <div class="content-field" role="group" [attr.aria-label]="label">
+        <div class="content-field__head">
+          <strong>{{ label }}</strong>
+          <label><input type="checkbox" [attr.data-own]="field" [checked]="o[field] !== null" [disabled]="saving()" (change)="toggle(field, $any($event.target).checked)" /> {{ 'ADMIN.VARIANT_CONTENT.OWN' | translate }}</label>
+        </div>
+        @if (o[field] !== null) {
+          <input pInputText type="text" maxlength="200" [dir]="field === 'nameAr' ? 'rtl' : 'ltr'" [attr.aria-label]="label" [disabled]="saving()" [ngModel]="o[field]" (ngModelChange)="setField(field, $event)" />
+        } @else {
+          <p class="content-field__inherited"><bdi>{{ inherited[field] || '—' }}</bdi></p>
+        }
+      </div>
+    }
+
+    @for (field of texts; track field) {
+      @let label = 'ADMIN.VARIANT_CONTENT.FIELDS.' + field | translate;
+      <div class="content-field" role="group" [attr.aria-label]="label">
+        <div class="content-field__head">
+          <strong>{{ label }}</strong>
+          <label><input type="checkbox" [attr.data-own]="field" [checked]="o[field] !== null" [disabled]="saving()" (change)="toggle(field, $any($event.target).checked)" /> {{ 'ADMIN.VARIANT_CONTENT.OWN' | translate }}</label>
+        </div>
+        @if (o[field] !== null) {
+          <textarea pTextarea rows="4" dir="auto" maxlength="20000" [attr.aria-label]="label" [disabled]="saving()" [ngModel]="o[field]" (ngModelChange)="setField(field, $event)"></textarea>
+        } @else {
+          <p class="content-field__inherited"><bdi>{{ field === 'additionalDescriptionAr' ? ('ADMIN.VARIANT_CONTENT.USES_ENGLISH_NOTE' | translate) : inherited[field] || '—' }}</bdi></p>
+        }
+      </div>
+    }
+
+    <div class="content-field" role="group" [attr.aria-label]="'ADMIN.VARIANT_CONTENT.FIELDS.imageUrl' | translate">
+      <div class="content-field__head">
+        <strong>{{ 'ADMIN.VARIANT_CONTENT.FIELDS.imageUrl' | translate }}</strong>
+        <label><input type="checkbox" data-own="imageUrl" [checked]="o.imageUrl !== null" [disabled]="saving()" (change)="toggle('imageUrl', $any($event.target).checked)" /> {{ 'ADMIN.VARIANT_CONTENT.OWN' | translate }}</label>
+      </div>
+      @if (o.imageUrl !== null) {
+        <app-media-picker [value]="o.imageUrl" [disabled]="saving()" (valueChange)="set({ imageUrl: $event ?? '' })" />
+      } @else if (inherited.imageUrl) {
+        <img [src]="inherited.imageUrl" alt="" />
+      } @else {
+        <p class="content-field__inherited">—</p>
+      }
+    </div>
+
+    <div class="content-field" role="group" [attr.aria-label]="'ADMIN.VARIANT_CONTENT.FIELDS.categoryId' | translate">
+      <div class="content-field__head">
+        <strong>{{ 'ADMIN.VARIANT_CONTENT.FIELDS.categoryId' | translate }}</strong>
+        <label><input type="checkbox" data-own="categoryId" [checked]="o.categoryId !== null" [disabled]="saving()" (change)="toggle('categoryId', $any($event.target).checked)" /> {{ 'ADMIN.VARIANT_CONTENT.OWN' | translate }}</label>
+      </div>
+      <app-category-picker
+        [disabled]="saving() || o.categoryId === null"
+        [value]="[o.categoryId ?? inherited.categoryId!]"
+        (valueChange)="$event.length && set({ categoryId: $event.at(-1)! })"
+      />
+    </div>
+
+    <div class="content-field" role="group" [attr.aria-label]="'ADMIN.VARIANT_CONTENT.FIELDS.categoryIds' | translate">
+      <div class="content-field__head">
+        <strong>{{ 'ADMIN.VARIANT_CONTENT.FIELDS.categoryIds' | translate }}</strong>
+        <label><input type="checkbox" data-own="categoryIds" [checked]="o.categoryIds !== null" [disabled]="saving()" (change)="toggle('categoryIds', $any($event.target).checked)" /> {{ 'ADMIN.VARIANT_CONTENT.OWN' | translate }}</label>
+      </div>
+      <app-category-picker [disabled]="saving() || o.categoryIds === null" [value]="o.categoryIds ?? inherited.categoryIds ?? []" (valueChange)="set({ categoryIds: $event })" />
+    </div>
+
+    <div class="content-field" role="group" [attr.aria-label]="'ADMIN.VARIANT_CONTENT.FIELDS.collectionIds' | translate">
+      <div class="content-field__head">
+        <strong>{{ 'ADMIN.VARIANT_CONTENT.FIELDS.collectionIds' | translate }}</strong>
+        <label><input type="checkbox" data-own="collectionIds" [checked]="o.collectionIds !== null" [disabled]="saving()" (change)="toggle('collectionIds', $any($event.target).checked)" /> {{ 'ADMIN.VARIANT_CONTENT.OWN' | translate }}</label>
+      </div>
+      @if (o.collectionIds !== null) {
+        <p-multiSelect
+          appendTo="body" optionLabel="name" optionValue="id" display="chip" [options]="$any(collections())" [disabled]="saving()" [ngModel]="o.collectionIds" (ngModelChange)="set({ collectionIds: $event ?? [] })"
+          [placeholder]="'ADMIN.VARIANT_CONTENT.NONE' | translate" [ariaLabel]="'ADMIN.VARIANT_CONTENT.FIELDS.collectionIds' | translate"
+        />
+      } @else {
+        <p class="content-field__inherited">{{ collectionText() }}</p>
+      }
+    </div>
+
+    @for (filter of filters(); track filter.id) {
+      @let values = o.filters?.[filter.key];
+      <div class="content-field" role="group" [attr.aria-label]="filter.nameEn">
+        <div class="content-field__head">
+          <strong>{{ 'ADMIN.VARIANT_CONTENT.FILTER' | translate: { name: filter.nameEn } }}</strong>
+          <label><input type="checkbox" [attr.data-own]="'filter:' + filter.key" [checked]="!!values" [disabled]="saving()" (change)="toggleFilter(filter.key, $any($event.target).checked)" /> {{ 'ADMIN.VARIANT_CONTENT.OWN' | translate }}</label>
+        </div>
+        @if (!values) {
+          <p class="content-field__inherited">{{ filterText(filter) }}</p>
+        } @else if (filter.isMultiSelect) {
+          <p-multiSelect appendTo="body" optionLabel="labelEn" optionValue="value" display="chip" [options]="$any(filter.values)" [disabled]="saving()" [ngModel]="values" (ngModelChange)="setFilter(filter.key, $event ?? [])" [placeholder]="'ADMIN.VARIANT_CONTENT.NONE' | translate" [ariaLabel]="filter.nameEn" />
+        } @else {
+          <p-select appendTo="body" optionLabel="labelEn" optionValue="value" [showClear]="true" [options]="$any(filter.values)" [disabled]="saving()" [ngModel]="values[0] ?? null" (ngModelChange)="setFilter(filter.key, $event ? [$event] : [])" [placeholder]="'ADMIN.VARIANT_CONTENT.NONE' | translate" [ariaLabel]="filter.nameEn" />
+        }
+      </div>
+    }
+
+    <div class="content-field" role="group" [attr.aria-label]="'ADMIN.VARIANT_CONTENT.FIELDS.limits' | translate">
+      <div class="content-field__head">
+        <strong>{{ 'ADMIN.VARIANT_CONTENT.FIELDS.limits' | translate }}</strong>
+        <label><input type="checkbox" data-own="limits" [checked]="o.limits !== null" [disabled]="saving()" (change)="toggle('limits', $any($event.target).checked)" /> {{ 'ADMIN.VARIANT_CONTENT.OWN' | translate }}</label>
+      </div>
+      @let limits = o.limits ?? inherited.limits!;
+      @let locked = saving() || o.limits === null;
+      <div class="content-limits">
+        <label>{{ 'ADMIN.CATALOG_BULK_EDIT.FIELDS.maxPerOrder' | translate }}
+          <p-inputNumber [min]="1" [max]="1000000" [showClear]="!locked" [disabled]="locked" [placeholder]="'ADMIN.VARIANT_CONTENT.NO_LIMIT' | translate" [ngModel]="limits.maxPerOrder" (ngModelChange)="setLimits({ maxPerOrder: $event })" />
+        </label>
+        <label>{{ 'ADMIN.CATALOG_BULK_EDIT.FIELDS.maxPerDay' | translate }}
+          <p-inputNumber [min]="1" [max]="1000000" [showClear]="!locked" [disabled]="locked" [placeholder]="'ADMIN.VARIANT_CONTENT.NO_LIMIT' | translate" [ngModel]="limits.maxPerCustomerPerDay" (ngModelChange)="setLimits({ maxPerCustomerPerDay: $event })" />
+        </label>
+        <label class="content-check"><input type="checkbox" [disabled]="locked" [checked]="limits.requiresManualReview" (change)="setLimits({ requiresManualReview: $any($event.target).checked })" /> {{ 'ADMIN.CATALOG_BULK_EDIT.FIELDS.manualReview' | translate }}</label>
+        <label class="content-check"><input type="checkbox" [disabled]="locked" [checked]="limits.exemptMembers" (change)="setLimits({ exemptMembers: $any($event.target).checked })" /> {{ 'ADMIN.CATALOG_BULK_EDIT.FIELDS.eliteExempt' | translate }}</label>
+      </div>
+    </div>
+  } @else if (!error()) {
+    <p role="status">{{ 'COMMON.LOADING' | translate }}</p>
+  }
+
+  @if (error()) {
+    <p class="content-error" role="alert">{{ error() }}</p>
+  }
+  <div class="content-actions">
+    <button pButton type="button" severity="secondary" [disabled]="saving()" [label]="'COMMON.CANCEL' | translate" (click)="closed.emit()"></button>
+    <button pButton type="button" icon="pi pi-check" [loading]="saving()" [disabled]="!own()" [label]="'COMMON.SAVE' | translate" (click)="save()"></button>
+  </div>
+</p-dialog>

@@ -85,6 +85,10 @@ interface FieldRule {
 const SET: readonly BulkEditAction[] = ['Set'];
 const SET_CLEAR: readonly BulkEditAction[] = ['Set', 'Clear'];
 const LINKS: readonly BulkEditAction[] = ['Add', 'Remove', 'Replace'];
+/** What a variant follows its product for until it is given a value of its own. */
+const OWN: readonly BulkEditAction[] = ['Set', 'Inherit'];
+const OWN_LINKS: readonly BulkEditAction[] = [...LINKS, 'Inherit'];
+const OWN_LIMIT: readonly BulkEditAction[] = [...SET_CLEAR, 'Inherit'];
 const MOVES: readonly BulkEditAction[] = ['IncreasePercent', 'DecreasePercent', 'IncreaseAmount', 'DecreaseAmount', 'Set'];
 const FROM_PRICE: readonly BulkEditAction[] = ['PercentOff', 'Set', 'Clear'];
 
@@ -100,23 +104,24 @@ export const BULK_EDIT_FIELDS: readonly FieldRule[] = [
   { id: 'fulfillment', group: 'DELIVERY', control: 'mode', variants: SET },
   { id: 'deliveryCapacity', group: 'DELIVERY', control: 'number', variants: SET },
   { id: 'lowStockThreshold', group: 'DELIVERY', control: 'number', variants: SET },
-  { id: 'name', group: 'DETAILS', control: 'rename', products: ['Replace'], repeats: true },
-  { id: 'descriptionEn', group: 'DETAILS', control: 'text', products: SET },
-  { id: 'descriptionAr', group: 'DETAILS', control: 'text', products: SET },
+  { id: 'name', group: 'DETAILS', control: 'rename', products: ['Replace'], variants: ['Replace', 'Inherit'], repeats: true },
+  { id: 'descriptionEn', group: 'DETAILS', control: 'text', products: SET, variants: OWN },
+  { id: 'descriptionAr', group: 'DETAILS', control: 'text', products: SET, variants: OWN },
   { id: 'additionalDescriptionEn', group: 'DETAILS', control: 'text', products: SET_CLEAR },
   { id: 'additionalDescriptionAr', group: 'DETAILS', control: 'text', products: SET_CLEAR },
   { id: 'usageInstructions', group: 'DETAILS', control: 'html', products: SET_CLEAR },
   { id: 'variantDescription', group: 'DETAILS', control: 'html', variants: SET_CLEAR },
+  { id: 'variantDescriptionAr', group: 'DETAILS', control: 'html', variants: SET_CLEAR },
   { id: 'badge', group: 'DETAILS', control: 'badge', products: SET_CLEAR },
-  { id: 'category', group: 'ORGANIZE', control: 'category', products: SET },
-  { id: 'additionalCategories', group: 'ORGANIZE', control: 'categories', products: LINKS },
-  { id: 'internalCategories', group: 'ORGANIZE', control: 'collections', products: LINKS },
-  { id: 'filter', group: 'ORGANIZE', control: 'filter', products: LINKS, repeats: true },
+  { id: 'category', group: 'ORGANIZE', control: 'category', products: SET, variants: OWN },
+  { id: 'additionalCategories', group: 'ORGANIZE', control: 'categories', products: LINKS, variants: OWN_LINKS },
+  { id: 'internalCategories', group: 'ORGANIZE', control: 'collections', products: LINKS, variants: OWN_LINKS },
+  { id: 'filter', group: 'ORGANIZE', control: 'filter', products: LINKS, variants: OWN_LINKS, repeats: true },
   { id: 'sortOrder', group: 'ORGANIZE', control: 'number', products: SET, variants: SET },
-  { id: 'maxPerOrder', group: 'LIMITS', control: 'number', products: SET_CLEAR },
-  { id: 'maxPerDay', group: 'LIMITS', control: 'number', products: SET_CLEAR },
-  { id: 'manualReview', group: 'LIMITS', control: 'yesNo', products: SET },
-  { id: 'eliteExempt', group: 'LIMITS', control: 'yesNo', products: SET },
+  { id: 'maxPerOrder', group: 'LIMITS', control: 'number', products: SET_CLEAR, variants: OWN_LIMIT },
+  { id: 'maxPerDay', group: 'LIMITS', control: 'number', products: SET_CLEAR, variants: OWN_LIMIT },
+  { id: 'manualReview', group: 'LIMITS', control: 'yesNo', products: SET, variants: OWN },
+  { id: 'eliteExempt', group: 'LIMITS', control: 'yesNo', products: SET, variants: OWN },
 ];
 
 /** One field on the form, with room for whatever its action needs. */
@@ -144,7 +149,8 @@ const PERCENT: readonly BulkEditAction[] = ['IncreasePercent', 'DecreasePercent'
 
 /** What the admin has to fill in for this field and action. */
 export function controlOf(draft: Pick<BulkEditDraft, 'field' | 'action'>): Control {
-  if (['Clear', 'Inherit'].includes(draft.action)) {
+  // Following the product again still needs to say for which filter.
+  if (['Clear', 'Inherit'].includes(draft.action) && draft.field !== 'filter') {
     return 'none';
   }
   return PERCENT.includes(draft.action) ? 'percent' : fieldRule(draft.field).control;
@@ -181,7 +187,7 @@ export function isComplete(draft: BulkEditDraft): boolean {
     case 'category':
       return draft.values.length === 1;
     case 'filter':
-      return draft.key !== '' && (draft.values.length > 0 || draft.action === 'Replace');
+      return draft.key !== '' && (draft.values.length > 0 || ['Replace', 'Inherit'].includes(draft.action));
     default:
       return draft.values.length > 0 || draft.action === 'Replace';
   }
@@ -208,7 +214,7 @@ export function toChange(draft: BulkEditDraft): BulkEditChange {
     case 'badge':
       return { ...base, values: draft.values, ...(draft.key ? { key: draft.key } : {}) };
     case 'filter':
-      return { ...base, key: draft.key, values: draft.values };
+      return { ...base, key: draft.key, ...(draft.action === 'Inherit' ? {} : { values: draft.values }) };
     case 'category':
     case 'categories':
     case 'collections':

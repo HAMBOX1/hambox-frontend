@@ -117,6 +117,11 @@ export const CATALOG_BULK_EDIT_API = {
   report: (runId: string) => `/api/v1/catalog/bulk-edit/${runId}/file`,
 } as const;
 
+export const CATALOG_STRUCTURE_API = {
+  preview: '/api/v1/catalog/structure/preview',
+  run: '/api/v1/catalog/structure',
+} as const;
+
 export const INVENTORY_API = {
   statistics: '/api/v1/inventory/statistics',
   productVariants: (productId: string) => `/api/v1/inventory/products/${productId}/variants`,
@@ -146,6 +151,7 @@ export const INVENTORY_API = {
   variantArchive: (variantId: string) => `/api/v1/inventory/variants/${variantId}/archive`,
   variantUsage: (variantId: string) => `/api/v1/inventory/variants/${variantId}/usage`,
   variantFulfillmentMode: (variantId: string) => `/api/v1/inventory/variants/${variantId}/fulfillment-mode`,
+  variantContent: (variantId: string) => `/api/v1/inventory/variants/${variantId}/content`,
   variantDescription: (variantId: string) => `/api/v1/inventory/variants/${variantId}/description`,
   variantCleanup: (variantId: string) => `/api/v1/inventory/variants/${variantId}/cleanup`,
   productOptionGroups: (productId: string) =>

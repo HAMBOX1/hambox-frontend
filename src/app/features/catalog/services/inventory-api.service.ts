@@ -5,6 +5,7 @@ import { firstValueFrom, Observable, of } from 'rxjs';
 import { CATALOG_API, INVENTORY_API } from '../../../core/api/api-endpoints';
 import { ApiClientService } from '../../../core/api/api-client.service';
 import { API_BASE_URL } from '../../../core/tokens/api-base-url.token';
+import { VariantContent, VariantContentDto } from '../components/variant-content-dialog/variant-content.model';
 import {
   BulkCodeActionResultDto,
   BulkCodeIdsRequest,
@@ -140,6 +141,14 @@ export class InventoryApiService {
 
   setVariantFulfillmentMode(variantId: string, request: SetVariantFulfillmentModeRequest): Observable<void> {
     return this.api.put<void>(INVENTORY_API.variantFulfillmentMode(variantId), request);
+  }
+
+  getVariantContent(variantId: string): Observable<VariantContentDto> {
+    return this.api.get<VariantContentDto>(INVENTORY_API.variantContent(variantId));
+  }
+
+  setVariantContent(variantId: string, content: VariantContent): Observable<void> {
+    return this.api.put<void>(INVENTORY_API.variantContent(variantId), content);
   }
 
   setVariantDescription(variantId: string, request: SetVariantDescriptionRequest): Observable<void> {

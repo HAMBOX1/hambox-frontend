@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { BulkEditService } from '../../bulk-edit/bulk-edit.service';
+import { StructureService } from '../../structure/structure.service';
 import { ProductVariantDto } from '../../models/inventory-api.model';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MenuItem, MessageService } from 'primeng/api';
@@ -147,6 +148,7 @@ export class ProductCatalogPageComponent implements OnInit {
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
   private readonly bulkEdit = inject(BulkEditService);
+  private readonly structure = inject(StructureService);
   private readonly route = inject(ActivatedRoute);
   private readonly viewModeService = inject(AdminProductsViewModeService);
   private readonly permissionService = inject(PermissionService);
@@ -328,6 +330,15 @@ export class ProductCatalogPageComponent implements OnInit {
       });
     }
     if (this.permissionService.hasPermission(this.permissions.Catalog.Products.Edit)) {
+      if (this.permissionService.hasPermission(this.permissions.Catalog.Inventory.Edit)) {
+        items.push({
+          label: t('ADMIN.CATALOG_STRUCTURE.OPEN_PRODUCTS'),
+          icon: 'pi pi-sitemap',
+          // It works on products picked by hand, never on "everything that matches".
+          disabled: this.selectAllMatchingActive(),
+          command: () => this.openStructure(),
+        });
+      }
       items.push({
         label: t('ADMIN.CATALOG_PAGE.BULK.CHANGE_CATEGORY'),
         icon: 'pi pi-tag',
@@ -497,6 +508,16 @@ export class ProductCatalogPageComponent implements OnInit {
 
   protected async onToggleFavorite(product: Product): Promise<void> {
     await this.facade.toggleFavorite(product.id, !product.isFavorite);
+  }
+
+  protected openStructure(): void {
+    const productIds = [...this.bulkSelectedIds()];
+    this.structure.target = {
+      productIds,
+      products: this.mergeableSelectedProducts().map((p) => ({ id: p.id, name: p.nameEn || p.nameAr })),
+      returnUrl: this.router.url,
+    };
+    void this.router.navigateByUrl('/admin/products/structure');
   }
 
   protected openBulkEdit(): void {

@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 
+import { ApiError } from '../../../core/models/api-error.model';
 import { PermissionService } from '../../../core/permissions/permission.service';
 import { CollectionApiService } from '../services/collection-api.service';
 import { FilterLibraryApiService } from '../services/filter-library-api.service';
@@ -85,6 +86,31 @@ describe('BulkEditPageComponent', () => {
     };
     expect(api.preview).toHaveBeenCalledWith(body);
     expect(api.start).toHaveBeenCalledWith(body, 'F1');
+  });
+
+  it('says in its own words why the server refused', async () => {
+    const page = await create();
+    TestBed.inject(TranslateService).setTranslation('en', { ADMIN: { CATALOG_BULK_EDIT: { ERRORS: { Stale: 'Preview it again.' } } } });
+    TestBed.inject(TranslateService).use('en');
+    page.add('price');
+    page.edit(1, { amount: 10 });
+    api.preview.mockReturnValue(throwError(() => new ApiError('The catalog changed.', { status: 400, code: 'BulkEdit.Stale' })));
+    await page.check();
+    expect(page.error()).toBe('Preview it again.');
+    api.preview.mockReturnValue(throwError(() => new ApiError("'x' is not a category.", { status: 400, code: 'BulkEdit.Invalid' })));
+    await page.check();
+    expect(page.error()).toBe("'x' is not a category.");
+  });
+
+  it('lets variants have their own content or follow the product again', () => {
+    for (const field of ['name', 'descriptionEn', 'category', 'additionalCategories', 'internalCategories', 'filter', 'maxPerOrder', 'eliteExempt']) {
+      expect(actionsFor(field, 'Variants')).toContain('Inherit');
+      expect(actionsFor(field, 'Products')).not.toContain('Inherit');
+    }
+    const follow = draft({ field: 'filter', action: 'Inherit' });
+    expect(isComplete(follow)).toBe(false);
+    expect(toChange({ ...follow, key: 'region' })).toEqual({ field: 'filter', action: 'Inherit', key: 'region' });
+    expect(isComplete(draft({ field: 'maxPerOrder', action: 'Inherit' }))).toBe(true);
   });
 
   it('forgets the preview as soon as the form changes', async () => {

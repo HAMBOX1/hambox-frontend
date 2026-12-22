@@ -113,6 +113,18 @@
           [disabled]="bulkActionLoading()"
           (click)="openBulkEdit()"
         ></button>
+        @if (canMoveVariants) {
+          <button
+            pButton
+            type="button"
+            [label]="'ADMIN.CATALOG_STRUCTURE.OPEN' | translate"
+            icon="pi pi-sitemap"
+            severity="secondary"
+            size="small"
+            [disabled]="bulkActionLoading()"
+            (click)="openStructure()"
+          ></button>
+        }
         <button
           *hamboxHasPermission="permissions.Catalog.Inventory.Edit"
           pButton
@@ -466,6 +478,8 @@
     [productId]="productId() ?? ''"
     (visibleChange)="combinationsDialogOpen.set($event)"
   />
+
+  <app-variant-content-dialog [variantId]="contentVariantId()" (closed)="contentVariantId.set(null)" (saved)="onContentSaved()" />
 
   <app-variant-instructions-dialog
     [visible]="!!instructionsDialogVariant()"

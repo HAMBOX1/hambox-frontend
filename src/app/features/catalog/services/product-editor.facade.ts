@@ -2090,6 +2090,14 @@ export class ProductEditorFacade {
     }
   }
 
+  /** Shows the variants as they are now, after something else changed them. */
+  async refreshVariants(): Promise<void> {
+    const productId = this.productId();
+    if (productId) {
+      await this.reloadInventory(productId);
+    }
+  }
+
   private async reloadInventory(productId: string): Promise<void> {
 
     const [variants, optionGroups, statistics] = await Promise.all([

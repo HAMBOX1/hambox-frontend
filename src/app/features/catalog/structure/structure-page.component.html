@@ -1,0 +1,204 @@
+<section class="admin-page">
+  <app-admin-page-header
+    [title]="'ADMIN.CATALOG_STRUCTURE.TITLE' | translate"
+    [subtitle]="'ADMIN.CATALOG_STRUCTURE.SUBTITLE' | translate"
+    [breadcrumbs]="breadcrumbs"
+  />
+
+  @if (!target || !count || !allowed) {
+    <app-admin-empty-state
+      icon="pi pi-sitemap"
+      [title]="(allowed ? 'ADMIN.CATALOG_STRUCTURE.NOTHING_SELECTED' : 'ADMIN.CATALOG_STRUCTURE.NOT_ALLOWED') | translate"
+      [description]="allowed ? ('ADMIN.CATALOG_STRUCTURE.NOTHING_SELECTED_HINT' | translate) : ''"
+      [primaryLabel]="'ADMIN.CATALOG_BULK_EDIT.TO_PRODUCTS' | translate"
+      (primaryAction)="back()"
+    />
+  } @else if (result(); as done) {
+    <app-admin-section-card>
+      <p class="bulk-done" role="status">
+        <i class="pi pi-check-circle" aria-hidden="true"></i>
+        {{ 'ADMIN.CATALOG_STRUCTURE.DONE' | translate: { count: done.movedCount } }}
+      </p>
+      @if (done.operationId && canSeeHistory) {
+        <p>
+          {{ 'ADMIN.CATALOG_STRUCTURE.UNDO_HINT' | translate }}
+          <a class="bulk-link" [routerLink]="['/admin/catalog-history', done.operationId]">{{ 'ADMIN.CATALOG_BULK_EDIT.OPEN_HISTORY' | translate }}</a>
+        </p>
+      }
+      <div class="bulk-actions">
+        @if (done.productIds.length === 1) {
+          <a pButton [routerLink]="['/admin/products', done.productIds[0], 'edit']" icon="pi pi-external-link" [label]="'ADMIN.CATALOG_STRUCTURE.OPEN_PRODUCT' | translate"></a>
+        }
+        <button pButton type="button" severity="secondary" [label]="'ADMIN.CATALOG_BULK_EDIT.BACK' | translate" (click)="back()"></button>
+      </div>
+    </app-admin-section-card>
+  } @else {
+    @let f = form();
+    <app-admin-section-card>
+      <h2 class="bulk-title">
+        {{ (target.productIds?.length ? 'ADMIN.CATALOG_BULK_EDIT.SELECTED_PRODUCTS' : 'ADMIN.CATALOG_BULK_EDIT.SELECTED_VARIANTS') | translate: { count } }}
+      </h2>
+      <fieldset class="bulk-scope" [disabled]="running()">
+        <legend>{{ 'ADMIN.CATALOG_STRUCTURE.WHERE' | translate }}</legend>
+        @for (kind of kinds; track kind) {
+          <label><input type="radio" name="structure-kind" [checked]="f.kind === kind" (change)="setForm({ kind })" /> <span>{{ 'ADMIN.CATALOG_STRUCTURE.KINDS.' + kind | translate }}</span></label>
+        }
+      </fieldset>
+
+      <div class="structure-form">
+        @if (f.kind === 'Existing') {
+          @if (target.products?.length) {
+            <p-select
+              appendTo="body" optionLabel="name" optionValue="id" [filter]="target.products!.length > 8" [options]="$any(target.products)" [disabled]="running()"
+              [ngModel]="f.targetProductId" (ngModelChange)="setForm({ targetProductId: $event })"
+              [placeholder]="'ADMIN.CATALOG_STRUCTURE.ONE_OF_SELECTED' | translate" [ariaLabel]="'ADMIN.CATALOG_STRUCTURE.ONE_OF_SELECTED' | translate"
+            />
+            <span class="bulk-hint">{{ 'ADMIN.CATALOG_STRUCTURE.OR_ANOTHER' | translate }}</span>
+          }
+          <app-product-picker [maxItems]="1" [disabled]="running()" [value]="f.targetProductId && !isSelectedProduct(f.targetProductId) ? [f.targetProductId] : []" (valueChange)="setForm({ targetProductId: $event[0] ?? null })" />
+        } @else if (f.kind === 'New') {
+          <label class="structure-field">{{ 'ADMIN.CATALOG_STRUCTURE.NAME_EN' | translate }}
+            <input pInputText type="text" maxlength="200" [disabled]="running()" [ngModel]="f.nameEn" (ngModelChange)="setForm({ nameEn: $event })" />
+          </label>
+          <label class="structure-field">{{ 'ADMIN.CATALOG_STRUCTURE.NAME_AR' | translate }}
+            <input pInputText type="text" dir="rtl" maxlength="200" [disabled]="running()" [ngModel]="f.nameAr" (ngModelChange)="setForm({ nameAr: $event })" />
+          </label>
+          <span>{{ 'ADMIN.CATALOG_STRUCTURE.CATEGORY' | translate }}</span>
+          <app-category-picker [disabled]="running()" [value]="f.categoryId ? [f.categoryId] : []" (valueChange)="setForm({ categoryId: $event.at(-1) ?? null })" />
+        } @else {
+          <p class="bulk-hint">{{ 'ADMIN.CATALOG_STRUCTURE.SEPARATE_HINT' | translate }}</p>
+        }
+
+        <label><input type="checkbox" [disabled]="running()" [checked]="f.keepContent" (change)="setForm({ keepContent: $any($event.target).checked })" /> <span>{{ 'ADMIN.CATALOG_STRUCTURE.KEEP_CONTENT' | translate }}</span></label>
+        @if (f.kind !== 'Existing') {
+          <label><input type="checkbox" [disabled]="running()" [checked]="f.keepLive" (change)="setForm({ keepLive: $any($event.target).checked })" /> <span>{{ 'ADMIN.CATALOG_STRUCTURE.KEEP_LIVE' | translate }}</span></label>
+        }
+        <label><input type="checkbox" [disabled]="running()" [checked]="f.archiveEmptied" (change)="setForm({ archiveEmptied: $any($event.target).checked })" /> <span>{{ 'ADMIN.CATALOG_STRUCTURE.ARCHIVE_EMPTIED' | translate }}</span></label>
+      </div>
+
+      <p class="bulk-hint">{{ 'ADMIN.CATALOG_STRUCTURE.SAFE' | translate }}</p>
+      <div class="bulk-actions">
+        <button pButton type="button" icon="pi pi-eye" [loading]="checking()" [disabled]="!canCheck()" [label]="'ADMIN.CATALOG_BULK_EDIT.CHECK' | translate" (click)="check()"></button>
+        <span class="bulk-hint">{{ 'ADMIN.CATALOG_BULK_EDIT.CHECK_HINT' | translate }}</span>
+      </div>
+      @if (error() && !plan()) {
+        <app-admin-error-alert [message]="error()!" [showRetry]="canCheck()" [retryLabel]="'ADMIN.CATALOG_BULK_EDIT.CHECK' | translate" (retry)="check()" />
+      }
+    </app-admin-section-card>
+
+    @if (plan(); as p) {
+      <app-admin-section-card>
+        <h2 class="bulk-title">{{ 'ADMIN.CATALOG_BULK_EDIT.STEP_PREVIEW' | translate }}</h2>
+        <ul class="structure-parents">
+          @for (parent of p.parents; track $index) {
+            <li>
+              <strong><bdi>{{ parent.name }}</bdi></strong>
+              @if (!parent.productId) { <app-admin-status-badge tone="info" [label]="'ADMIN.CATALOG_STRUCTURE.NEW_PRODUCT' | translate" /> }
+              <app-admin-status-badge [tone]="parent.statusAfter === 'Active' ? 'success' : 'neutral'" [label]="'ADMIN.CATALOG_STRUCTURE.STATUS.' + parent.statusAfter | translate" />
+              <span class="bulk-note">{{ 'ADMIN.CATALOG_STRUCTURE.VARIANT_COUNT' | translate: { before: parent.variantsBefore, after: parent.variantsAfter } }}</span>
+              @for (n of parent.notes; track n.code) {
+                <p class="bulk-note" [class.bulk-blocked]="parent.blocked">{{ note(n) }}</p>
+              }
+            </li>
+          }
+        </ul>
+
+        @if (p.blockedCount) {
+          <p class="bulk-blocked" role="status">{{ 'ADMIN.CATALOG_STRUCTURE.BLOCKED' | translate: { count: p.blockedCount } }}</p>
+        }
+        @if (f.kind !== 'Separate') {
+          <p class="bulk-hint">{{ 'ADMIN.CATALOG_STRUCTURE.OPTIONS_HINT' | translate }}</p>
+          <div class="structure-group">
+            <input
+              pInputText type="text" maxlength="100" [disabled]="running()" [ngModel]="newGroup()" (ngModelChange)="newGroup.set($event)" (keydown.enter)="addGroup()"
+              [placeholder]="'ADMIN.CATALOG_STRUCTURE.NEW_GROUP' | translate" [attr.aria-label]="'ADMIN.CATALOG_STRUCTURE.NEW_GROUP' | translate"
+            />
+            <button pButton type="button" size="small" severity="secondary" icon="pi pi-plus" [disabled]="running() || !newGroup().trim()" [label]="'ADMIN.CATALOG_STRUCTURE.ADD_GROUP' | translate" (click)="addGroup()"></button>
+          </div>
+          @for (group of groups(); track group.key; let i = $index) {
+            <datalist [id]="'structure-values-' + i">
+              @for (option of group.options; track option.value) { <option [value]="option.label"></option> }
+            </datalist>
+          }
+        }
+
+        <div class="bulk-rows" tabindex="0" role="region" [attr.aria-label]="'ADMIN.CATALOG_BULK_EDIT.STEP_PREVIEW' | translate">
+          <table>
+            <tbody>
+              @for (row of rows(); track row.variantId) {
+                <tr>
+                  <td>
+                    <app-admin-status-badge
+                      [tone]="row.blocked ? 'danger' : row.liveAfter ? 'success' : 'neutral'"
+                      [label]="(row.blocked ? 'ADMIN.CATALOG_STRUCTURE.NEEDS_FIXING' : row.liveAfter ? 'ADMIN.CATALOG_STRUCTURE.ON_SALE' : 'ADMIN.CATALOG_STRUCTURE.NOT_ON_SALE') | translate"
+                    />
+                  </td>
+                  <td>
+                    <strong><bdi>{{ row.nameEnAfter }}</bdi></strong>
+                    <small><bdi>{{ row.nameArAfter }}</bdi></small>
+                    <small><bdi>{{ row.sku }}</bdi></small>
+                    <p class="bulk-change">
+                      <bdi>{{ row.fromName }}</bdi>
+                      <span aria-hidden="true" class="bulk-arrow">→</span>
+                      <span class="bulk-sr">{{ 'ADMIN.CATALOG_HISTORY.BECOMES' | translate }}</span>
+                      <bdi>{{ row.toName }}</bdi>
+                    </p>
+                    @if (f.kind === 'Separate') {
+                      <div class="structure-options">
+                        <label>{{ 'ADMIN.CATALOG_STRUCTURE.NAME_EN' | translate }}
+                          <input pInputText type="text" maxlength="200" [disabled]="running()" [placeholder]="row.nameEnAfter" [ngModel]="edits()[row.variantId]?.nameEn ?? ''" (ngModelChange)="setEdit(row.variantId, { nameEn: $event })" />
+                        </label>
+                        <label>{{ 'ADMIN.CATALOG_STRUCTURE.NAME_AR' | translate }}
+                          <input pInputText type="text" dir="rtl" maxlength="200" [disabled]="running()" [placeholder]="row.nameArAfter" [ngModel]="edits()[row.variantId]?.nameAr ?? ''" (ngModelChange)="setEdit(row.variantId, { nameAr: $event })" />
+                        </label>
+                      </div>
+                    } @else if (groups().length) {
+                      <div class="structure-options">
+                        @for (group of groups(); track group.key; let i = $index) {
+                          <label>{{ group.name }}
+                            <input pInputText type="text" dir="auto" maxlength="100" [disabled]="running()" [attr.list]="'structure-values-' + i" [ngModel]="option(row, group.key)" (ngModelChange)="setOption(row, group.key, $event)" />
+                          </label>
+                        }
+                      </div>
+                    }
+                    @if (row.keptFields.length) {
+                      <p class="bulk-note">{{ 'ADMIN.CATALOG_STRUCTURE.KEEPS' | translate: { fields: kept(row) } }}</p>
+                    }
+                    @for (n of row.notes; track $index) {
+                      <p class="bulk-note" [class.bulk-blocked]="row.blocked">{{ note(n) }}</p>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (p.rows.length > rows().length) {
+          <button pButton type="button" [text]="true" [label]="'ADMIN.CATALOG_STRUCTURE.SHOW_MORE' | translate: { count: p.rows.length - rows().length }" (click)="shown.set(shown() + 100)"></button>
+        }
+
+        @if (stale()) {
+          <p class="bulk-live" role="status">{{ 'ADMIN.CATALOG_STRUCTURE.CHECK_AGAIN' | translate }}</p>
+        }
+        @if (error()) {
+          <app-admin-error-alert [message]="error()!" [showRetry]="false" />
+        }
+        <div class="bulk-actions">
+          @if (stale()) {
+            <button pButton type="button" icon="pi pi-eye" [loading]="checking()" [disabled]="!canCheck()" [label]="'ADMIN.CATALOG_BULK_EDIT.CHECK' | translate" (click)="check()"></button>
+          }
+          <button pButton type="button" icon="pi pi-check" [loading]="running()" [disabled]="!canRun()" [label]="'ADMIN.CATALOG_STRUCTURE.RUN' | translate: { count: p.rows.length }" (click)="ask()"></button>
+        </div>
+      </app-admin-section-card>
+    }
+  }
+</section>
+
+<app-admin-confirm-dialog
+  [visible]="confirming()"
+  [title]="'ADMIN.CATALOG_STRUCTURE.CONFIRM_TITLE' | translate"
+  [message]="'ADMIN.CATALOG_STRUCTURE.CONFIRM_TEXT' | translate: { count: plan()?.rows?.length ?? 0, live: liveCount() }"
+  [confirmLabel]="'ADMIN.CATALOG_BULK_EDIT.CONFIRM_YES' | translate"
+  (visibleChange)="confirming.set($event)"
+  (confirmed)="run()"
+/>
