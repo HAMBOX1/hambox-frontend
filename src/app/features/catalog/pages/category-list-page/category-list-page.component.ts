@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, effect, inject, OnInit, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { DrawerModule } from 'primeng/drawer';
@@ -25,12 +25,13 @@ import {
   AdminSearchBarComponent,
 } from '../../../../shared/components/admin';
 import { adminBreadcrumbs } from '../../../../shared/components/admin/admin-breadcrumb.helpers';
-
+
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 @Component({
   selector: 'app-category-list-page',
   standalone: true,
-  imports: [TranslatePipe, 
+  imports: [TranslatePipe,
+    RouterLink,
     ButtonModule,
     DialogModule,
     DrawerModule,

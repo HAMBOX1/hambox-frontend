@@ -79,8 +79,8 @@
                     @for (f of change.fields; track f.name) {
                       <tr>
                         <th scope="row">{{ field(f.name) }}</th>
-                        <td dir="auto">{{ value(f.before) }}</td>
-                        <td dir="auto">{{ value(f.after) }}</td>
+                        <td><bdi>{{ value(f.before) }}</bdi></td>
+                        <td><bdi>{{ value(f.after) }}</bdi></td>
                       </tr>
                     }
                   </tbody>

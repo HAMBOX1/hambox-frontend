@@ -114,6 +114,12 @@
   margin: 0.25rem 0 0;
 }
 
+// Only as wide as the badge, so the names get the room.
+.restore-rows td:first-child {
+  width: 1%;
+  white-space: nowrap;
+}
+
 .restore-rows {
   max-height: 40vh;
   overflow-y: auto;

@@ -53,6 +53,17 @@
           }
 
           <div class="product-edit-page__hero-buttons">
+            @if (product(); as current) {
+              <a
+                *hamboxHasPermission="permissions.Catalog.History.View"
+                pButton
+                icon="pi pi-history"
+                severity="secondary"
+                [routerLink]="['/admin/catalog-history']"
+                [queryParams]="{ record: current.id }"
+                [label]="'ADMIN.CATALOG_HISTORY.TITLE' | translate"
+              ></a>
+            }
             @if (product()) {
               <button
                 *hamboxHasPermission="permissions.Promotions.Edit"

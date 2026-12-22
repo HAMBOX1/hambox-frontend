@@ -95,6 +95,18 @@
   [style]="{ width: 'min(28rem, 92vw)' }"
   styleClass="category-list-page__edit-drawer"
 >
+  @if (editingCategory(); as category) {
+    <a
+      *hamboxHasPermission="permissions.Catalog.History.View"
+      pButton
+      size="small"
+      icon="pi pi-history"
+      severity="secondary"
+      [routerLink]="['/admin/catalog-history']"
+      [queryParams]="{ record: category.id }"
+      [label]="'ADMIN.CATALOG_HISTORY.TITLE' | translate"
+    ></a>
+  }
   <app-category-create-form
     #editForm
     mode="edit"
