@@ -146,28 +146,34 @@ export class ProductCatalogFacade {
     return this.selectAllMatchingState() || items.every((product) => ids.has(product.id));
   });
 
+  /** "Select all matching" is worked out on the server from search, status, category and internal category (see
+   * `BulkProductSelectionResolver`). Under any other filter it would silently reach products that are not on screen. */
+  private readonly canSelectAllMatching = computed(
+    () =>
+      !this.pendingMergeOnlyState() &&
+      !this.favoritesOnlyState() &&
+      this.supplierMappingFilterProductIdsState() === null,
+  );
+
   /** Show the "select all N matching your filter" prompt only once the whole loaded page is
-   * checked and there's more beyond it. Never offered on the Pending Merge tab: "select all
-   * matching" is resolved server-side from search/status/category alone (see
-   * `BulkProductSelectionResolver`), which doesn't know about `pendingMergeOnly` — offering it here
-   * would silently widen a bulk action (e.g. bulk delete) to every product matching those filters,
-   * not just the parked duplicates on screen. */
+   * checked and there's more beyond it. */
   readonly canOfferSelectAllMatching = computed(
     () =>
       this.isAllPageSelected() &&
       !this.selectAllMatchingState() &&
-      !this.pendingMergeOnlyState() &&
-      !this.favoritesOnlyState() &&
+      this.canSelectAllMatching() &&
       this.totalCountState() > this.itemsState().length,
   );
 
   setSearchTerm(term: string): void {
+    this.dropAllMatchingSelection();
     this.searchTermState.set(term);
     this.pageNumberState.set(1);
     this.scheduleReload();
   }
 
   setStatusFilter(status: string): void {
+    this.dropAllMatchingSelection();
     this.statusFilterState.set(status);
     this.pendingMergeOnlyState.set(false);
     this.favoritesOnlyState.set(false);
@@ -179,6 +185,7 @@ export class ProductCatalogFacade {
    * parked duplicate keeps whatever status it had (see `Product.SetPendingMerge`) and is otherwise
    * excluded from every status-scoped view server-side (see `ProductQueryFilters.ApplyBaseFilters`). */
   setPendingMergeOnly(value: boolean): void {
+    this.dropAllMatchingSelection();
     this.pendingMergeOnlyState.set(value);
     if (value) {
       this.statusFilterState.set('');
@@ -192,6 +199,7 @@ export class ProductCatalogFacade {
    * Merge, same reasoning as `setPendingMergeOnly`: a favorited product keeps whatever status it
    * had, this just narrows which ones show. */
   setFavoritesOnly(value: boolean): void {
+    this.dropAllMatchingSelection();
     this.favoritesOnlyState.set(value);
     if (value) {
       this.statusFilterState.set('');
@@ -204,18 +212,21 @@ export class ProductCatalogFacade {
   /** Also settable directly from a Collections-page "View products" navigation
    * (see `CollectionListPageComponent.viewProducts`), which lands here via a query param. */
   setCollectionFilter(collectionId: string | null): void {
+    this.dropAllMatchingSelection();
     this.collectionFilterState.set(collectionId);
     this.pageNumberState.set(1);
     void this.fetchProducts();
   }
 
   setCategoryFilter(categoryId: string | null): void {
+    this.dropAllMatchingSelection();
     this.categoryFilterState.set(categoryId);
     this.pageNumberState.set(1);
     void this.fetchProducts();
   }
 
   clearFilters(): void {
+    this.dropAllMatchingSelection();
     if (this.searchDebounceTimer) {
       clearTimeout(this.searchDebounceTimer);
     }
@@ -239,6 +250,7 @@ export class ProductCatalogFacade {
    * | Unmapped | SupplierUnavailable | MappingError`.
    */
   async setSupplierMappingFilter(status: string): Promise<void> {
+    this.dropAllMatchingSelection();
     this.supplierMappingFilterState.set(status);
     this.pageNumberState.set(1);
 
@@ -496,8 +508,19 @@ export class ProductCatalogFacade {
     this.bulkSelectedIdsState.set(new Set(this.itemsState().map((product) => product.id)));
   }
 
+  /** Falls back to the loaded page under a filter the server can't repeat. */
   selectAllMatchingFilter(): void {
+    if (!this.canSelectAllMatching()) {
+      this.selectAllOnPage();
+      return;
+    }
+
     this.selectAllMatchingState.set(true);
+  }
+
+  /** "All matching" meant the old filter; keeping it would move the selection to products nobody picked. */
+  private dropAllMatchingSelection(): void {
+    this.selectAllMatchingState.set(false);
   }
 
   clearBulkSelection(): void {
@@ -513,6 +536,8 @@ export class ProductCatalogFacade {
         selectAllMatching: true,
         searchTerm: this.searchTermState().trim() || undefined,
         status: status ? (status as ProductStatus) : undefined,
+        categoryId: this.categoryFilterState() ?? undefined,
+        collectionId: this.collectionFilterState() ?? undefined,
       };
     }
 
@@ -844,12 +869,14 @@ export class ProductCatalogFacade {
   private currentListFilters() {
     const status = this.statusFilterState().trim();
     const sortBy = this.sortByState();
+    const categoryId = this.categoryFilterState();
     const collectionId = this.collectionFilterState();
     const supplierMappingProductIds = this.supplierMappingFilterProductIdsState();
     return {
       searchTerm: this.searchTermState(),
       ...(status ? { status: status as ProductStatus } : {}),
       ...(sortBy ? { sortBy } : {}),
+      ...(categoryId ? { categoryId } : {}),
       ...(collectionId ? { collectionId } : {}),
       ...(supplierMappingProductIds ? { productIds: supplierMappingProductIds } : {}),
       ...(this.pendingMergeOnlyState() ? { pendingMergeOnly: true } : {}),

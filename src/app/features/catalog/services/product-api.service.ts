@@ -308,6 +308,7 @@ export class ProductApiService {
       searchTerm: selection.searchTerm ?? null,
       status: selection.status ?? null,
       categoryId: selection.categoryId ?? null,
+      collectionId: selection.collectionId ?? null,
       selectAllMatching: selection.selectAllMatching,
     };
   }

@@ -162,4 +162,51 @@ describe('ProductCatalogFacade — list-state preservation (products page audit)
     // No second category/collection HTTP call — `loadCategoryOptions`/`loadCollectionOptions` are
     // no-ops once already loaded, so httpMock.verify() in afterEach would fail here otherwise.
   });
+
+  it('the category filter narrows the list itself, not only the tab counts', async () => {
+    const facade = TestBed.inject(ProductCatalogFacade);
+    facade.setCategoryFilter('cat-9');
+
+    void facade.reload();
+
+    const request = httpMock.match((r) => r.url === CATALOG_API.products)[0]!;
+    expect(request.request.params.get('categoryId')).toBe('cat-9');
+  });
+
+  it.each(['favorites', 'pending merge'] as const)('on the %s tab "select all" stays on the loaded page', (tab) => {
+    const facade = TestBed.inject(ProductCatalogFacade);
+    if (tab === 'favorites') {
+      facade.setFavoritesOnly(true);
+    } else {
+      facade.setPendingMergeOnly(true);
+    }
+    facade.selectAllMatchingFilter();
+
+    expect(facade.selectAllMatchingActive()).toBe(false);
+    httpMock.match(() => true);
+  });
+
+  it('changing a filter drops an "all matching" selection', () => {
+    const facade = TestBed.inject(ProductCatalogFacade);
+    facade.selectAllMatchingFilter();
+    expect(facade.selectAllMatchingActive()).toBe(true);
+
+    facade.setStatusFilter('Draft');
+
+    expect(facade.selectAllMatchingActive()).toBe(false);
+    httpMock.match(() => true);
+  });
+
+  it('"select all matching" carries the category and internal category filters to a bulk action', () => {
+    const facade = TestBed.inject(ProductCatalogFacade);
+    facade.setCategoryFilter('cat-9');
+    facade.setCollectionFilter('col-9');
+    facade.selectAllMatchingFilter();
+
+    void facade.bulkArchive();
+
+    const request = httpMock.expectOne((r) => r.url === CATALOG_API.productsBulk);
+    expect(request.request.body).toMatchObject({ selectAllMatching: true, productIds: null, categoryId: 'cat-9', collectionId: 'col-9' });
+    httpMock.match(() => true);
+  });
 });

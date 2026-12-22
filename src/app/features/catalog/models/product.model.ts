@@ -257,6 +257,7 @@ export interface ProductBulkSelection {
   readonly searchTerm?: string;
   readonly status?: ProductStatus;
   readonly categoryId?: string;
+  readonly collectionId?: string;
   readonly selectAllMatching: boolean;
 }
 
