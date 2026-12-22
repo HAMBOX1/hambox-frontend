@@ -1314,7 +1314,7 @@
       "KIND_PRODUCTS": "Filter values of products and variants",
       "KIND_LIBRARY": "Filters and their values (library)",
       "PRODUCTS_NOTE": "Only filter values change: never prices, stock, suppliers, orders or the products themselves. Columns that are not in the sheet are left alone.",
-      "VARIANTS_NOTE": "RecordType says whose values a row holds: Product or Variant. In a Variant row a blank cell changes nothing, (none) leaves the variant without a value, and (inherit) makes it follow its product again.",
+      "VARIANTS_NOTE": "RecordType says whose values a row holds: Product or Variant. In a Variant row a blank cell changes nothing, (none) leaves the variant without a value, and (inherit) makes it follow its product again. To give a variant only some of its product’s values, choose “Replace the values”.",
       "LIBRARY_NOTE": "Creates or updates filters and their values. A blank cell keeps what is there, and nothing is ever deleted.",
       "MODE_MERGE": "Add these values",
       "MODE_REPLACE": "Replace the values",

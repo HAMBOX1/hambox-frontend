@@ -66,6 +66,17 @@ describe('StorefrontFiltersPageComponent', () => {
     expect(page.text()).toContain('it uses the list of “ألعاب”');
   });
 
+  it('offers the Excel actions of the lists on their tab only', async () => {
+    const page = open(StorefrontFiltersPageComponent, 'en');
+    await page.settle(answer(true));
+    const labels = () => [...page.host.querySelectorAll('app-catalog-sheet-actions button')].map((b) => b.getAttribute('aria-label'));
+    expect(labels()).toEqual(['Download the filter lists template', 'Export filter lists (Excel)', 'Import filter lists (Excel)']);
+
+    page.host.querySelectorAll<HTMLButtonElement>('.store-filters__tab')[1].click();
+    await page.settle(() => []);
+    expect(labels()).toEqual([]);
+  });
+
   it('has no English sentence left in Arabic', async () => {
     const page = open(StorefrontFiltersPageComponent, 'ar');
     await page.settle(answer(true));
