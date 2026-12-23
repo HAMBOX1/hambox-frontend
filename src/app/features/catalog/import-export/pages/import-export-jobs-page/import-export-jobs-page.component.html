@@ -166,6 +166,7 @@
     position="right"
     [header]="'ADMIN.CATALOG_IMPORT_EXPORT_JOBS.ACTIONS.DETAILS' | translate"
     styleClass="admin-drawer"
+    [style]="{ width: 'min(60rem, 96vw)' }"
   >
     @if (selectedJob(); as job) {
       <dl class="admin-detail-list">

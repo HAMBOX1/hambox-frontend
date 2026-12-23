@@ -609,6 +609,7 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
     }
     .wizard__actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 0.75rem;
       margin-top: 1.25rem;
     }
@@ -616,6 +617,8 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
     .wizard__secondary-button {
       padding: 0.625rem 1.5rem;
       border: none;
+      font: inherit;
+      font-size: 0.875rem;
       border-radius: var(--admin-radius-sm, 8px);
       font-weight: 600;
       cursor: pointer;

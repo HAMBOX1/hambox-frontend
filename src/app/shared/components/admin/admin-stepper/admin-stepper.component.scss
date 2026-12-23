@@ -59,7 +59,7 @@
 .admin-stepper__connector {
   position: absolute;
   top: 1.125rem;
-  left: calc(50% + 1.75rem);
+  inset-inline-start: calc(50% + 1.75rem);
   width: calc(100% - 3.5rem);
   height: 2px;
   background: var(--admin-border-default);
