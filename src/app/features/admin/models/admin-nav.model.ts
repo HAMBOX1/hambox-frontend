@@ -15,6 +15,7 @@ export type AdminNavId =
   | 'change-history'
   | 'deleted-codes'
   | 'storefront-filters'
+  | 'store-menu'
   | 'collections'
   | 'roles'
   | 'security'
@@ -77,6 +78,13 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     labelKey: 'ADMIN.NAV.STOREFRONT_FILTERS',
     route: '/admin/storefront-filters',
     icon: 'pi pi-filter',
+    permission: PERMISSIONS.Catalog.Categories.View,
+  },
+  {
+    id: 'store-menu',
+    labelKey: 'ADMIN.NAV.STORE_MENU',
+    route: '/admin/store-menu',
+    icon: 'pi pi-sitemap',
     permission: PERMISSIONS.Catalog.Categories.View,
   },
   {
@@ -337,7 +345,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     id: 'catalog',
     labelKey: 'ADMIN.NAV.GROUP_CATALOG',
     icon: 'pi pi-shopping-bag',
-    itemIds: ['products', 'categories', 'collections', 'storefront-filters', 'image-library', 'change-history', 'suppliers', 'deleted-codes'],
+    itemIds: ['products', 'categories', 'collections', 'storefront-filters', 'store-menu', 'image-library', 'change-history', 'suppliers', 'deleted-codes'],
   },
   {
     id: 'marketing',

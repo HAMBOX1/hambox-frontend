@@ -1,0 +1,178 @@
+<p-toast position="top-right" />
+
+@let canEdit = permissions.Catalog.Categories.Edit | hamboxHasPermission;
+
+<section class="admin-page store-menu-page">
+  <app-admin-page-header [title]="'ADMIN.STORE_MENU.TITLE' | translate" [subtitle]="'ADMIN.STORE_MENU.SUBTITLE' | translate" [breadcrumbs]="breadcrumbs">
+    @if (canEdit) {
+      <div adminHeaderActions class="store-menu-page__actions">
+        <button pButton type="button" outlined icon="pi pi-download" [label]="'ADMIN.STORE_MENU.LOAD_APPROVED' | translate" [disabled]="busy() || !editor()" (click)="loadApproved()"></button>
+        <button pButton type="button" severity="secondary" text [label]="'ADMIN.STORE_MENU.DISCARD' | translate" [disabled]="busy() || !dirty()" (click)="discard()"></button>
+        <button pButton type="button" icon="pi pi-check" [label]="'ADMIN.STORE_MENU.SAVE' | translate" [loading]="busy()" [disabled]="busy() || !dirty()" (click)="save()"></button>
+      </div>
+    }
+  </app-admin-page-header>
+
+  @if (failed()) {
+    <p class="store-menu-page__problem" role="alert">
+      {{ 'ADMIN.STORE_MENU.LOAD_FAILED' | translate }}
+      <button pButton type="button" text size="small" [label]="'ADMIN.STORE_MENU.RETRY' | translate" (click)="load()"></button>
+    </p>
+  }
+  @if (invalid(); as problem) {
+    <p class="store-menu-page__problem" role="alert">{{ problem }}</p>
+  }
+  @if (editor() && !items().length) {
+    <p class="store-menu-page__note">{{ 'ADMIN.STORE_MENU.EMPTY' | translate }}</p>
+  } @else if (needsAttention()) {
+    <p class="store-menu-page__note">{{ 'ADMIN.STORE_MENU.ATTENTION' | translate: { count: needsAttention() } }}</p>
+  }
+
+  <div class="store-menu-page__tabs" role="group" [attr.aria-label]="'ADMIN.STORE_MENU.TITLE' | translate">
+    @for (t of tabs; track t) {
+      <button type="button" class="store-menu-page__tab" [class.is-active]="tab() === t" [attr.aria-pressed]="tab() === t" (click)="openTab(t)">{{ 'ADMIN.STORE_MENU.TABS.' + t | translate }}</button>
+    }
+  </div>
+
+  <div class="store-menu-page__layout">
+    <div class="store-menu-page__tree">
+      @if (canEdit) {
+        <div class="store-menu-page__add">
+          <button pButton type="button" size="small" icon="pi pi-plus" [label]="'ADMIN.STORE_MENU.ADD_LINK' | translate" [disabled]="!editor()" (click)="add('Link')"></button>
+          <button pButton type="button" size="small" outlined icon="pi pi-image" [label]="'ADMIN.STORE_MENU.ADD_BANNER' | translate" [disabled]="!editor()" (click)="add('Banner')"></button>
+          @if (tab() === 'brands' && !hasBrands()) {
+            <button pButton type="button" size="small" outlined icon="pi pi-list" [label]="'ADMIN.STORE_MENU.ADD_BRANDS' | translate" [disabled]="!editor()" (click)="add('Brands')"></button>
+          }
+        </div>
+      }
+      <ul class="store-menu-page__rows">
+        @for (row of rows(); track row.item.id) {
+          @let state = states().get(row.item.id);
+          <li class="store-menu-page__row" [class.is-selected]="selectedId() === row.item.id" [class.is-hidden]="!row.item.content.isVisible" [style.margin-inline-start.rem]="row.depth * 1.25">
+            <button type="button" class="store-menu-page__name" [attr.aria-pressed]="selectedId() === row.item.id" (click)="select(row.item.id)">
+              @if (row.item.content.imageUrl; as image) {
+                <img [src]="image" alt="" />
+              } @else {
+                <i class="pi" [class.pi-link]="row.item.content.kind === 'Link'" [class.pi-image]="row.item.content.kind === 'Banner'" [class.pi-list]="row.item.content.kind === 'Brands'" aria-hidden="true"></i>
+              }
+              <span class="store-menu-page__label">{{ nameOf(row.item) }}</span>
+              @if (state) {
+                @if (state.problem !== 'None') {
+                  <span class="store-menu-page__state is-problem">{{ 'ADMIN.STORE_MENU.PROBLEMS.' + state.problem | translate }}</span>
+                } @else if (!row.item.content.isVisible) {
+                  <span class="store-menu-page__state">{{ 'ADMIN.STORE_MENU.HIDDEN' | translate }}</span>
+                } @else if (!state.isShown) {
+                  <span class="store-menu-page__state">{{ 'ADMIN.STORE_MENU.NOT_NOW' | translate }}</span>
+                } @else if (state.productCount !== null) {
+                  <span class="store-menu-page__state">{{ 'ADMIN.STORE_MENU.PRODUCTS' | translate: { count: state.productCount } }}</span>
+                }
+              }
+            </button>
+            @if (canEdit) {
+              <span class="store-menu-page__tools">
+                <button type="button" [disabled]="row.isFirst" [attr.aria-label]="('ADMIN.STORE_MENU.UP' | translate) + ': ' + nameOf(row.item)" (click)="move(row.item.id, -1)"><i class="pi pi-arrow-up" aria-hidden="true"></i></button>
+                <button type="button" [disabled]="row.isLast" [attr.aria-label]="('ADMIN.STORE_MENU.DOWN' | translate) + ': ' + nameOf(row.item)" (click)="move(row.item.id, 1)"><i class="pi pi-arrow-down" aria-hidden="true"></i></button>
+                @if (canHold(row)) {
+                  <button type="button" [attr.aria-label]="('ADMIN.STORE_MENU.ADD_INSIDE' | translate) + ': ' + nameOf(row.item)" (click)="add('Link', row.item.id)"><i class="pi pi-plus" aria-hidden="true"></i></button>
+                }
+                <button type="button" [attr.aria-label]="('ADMIN.STORE_MENU.REMOVE' | translate) + ': ' + nameOf(row.item)" (click)="remove(row.item)"><i class="pi pi-trash" aria-hidden="true"></i></button>
+              </span>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+
+    @if (selected(); as item) {
+      @let content = item.content;
+      <fieldset class="store-menu-page__form" [disabled]="!canEdit">
+        <legend>{{ nameOf(item) }}</legend>
+        <label class="store-menu-page__check">
+          <input type="checkbox" [ngModel]="content.isVisible" (ngModelChange)="patch({ isVisible: $event })" /> {{ 'ADMIN.STORE_MENU.VISIBLE' | translate }}
+        </label>
+        <label>{{ 'ADMIN.STORE_MENU.LABEL_EN' | translate }}<input pInputText dir="ltr" maxlength="120" [ngModel]="content.labelEn" (ngModelChange)="patch({ labelEn: $event || null })" /></label>
+        <label>{{ 'ADMIN.STORE_MENU.LABEL_AR' | translate }}<input pInputText dir="rtl" maxlength="120" [ngModel]="content.labelAr" (ngModelChange)="patch({ labelAr: $event || null })" /></label>
+
+        @if (content.kind === 'Brands') {
+          <label for="menu-brand-filter">{{ 'ADMIN.STORE_MENU.BRAND_FILTER' | translate }}</label>
+          <p-select inputId="menu-brand-filter" appendTo="body" [options]="$any(filterChoices())" optionLabel="label" optionValue="key" [disabled]="!canEdit" [ngModel]="content.filterKey" (ngModelChange)="patch({ filterKey: $event })" [placeholder]="'ADMIN.STORE_MENU.CHOOSE' | translate" />
+          <small>{{ 'ADMIN.STORE_MENU.BRAND_FILTER_HINT' | translate }}</small>
+        } @else {
+          <label for="menu-parent">{{ 'ADMIN.STORE_MENU.UNDER' | translate }}</label>
+          <p-select inputId="menu-parent" appendTo="body" [options]="$any(parentChoices())" optionLabel="label" optionValue="id" [disabled]="!canEdit" [ngModel]="item.parentId" (ngModelChange)="placeUnder($event)" [placeholder]="'ADMIN.STORE_MENU.TOP_LEVEL' | translate" />
+
+          <label for="menu-target">{{ 'ADMIN.STORE_MENU.GOES_TO' | translate }}</label>
+          <p-select inputId="menu-target" appendTo="body" [options]="$any(targetChoices)" optionLabel="label" optionValue="value" [disabled]="!canEdit" [ngModel]="target()" (ngModelChange)="setTarget($event)" />
+          @switch (target()) {
+            @case ('category') {
+              <label for="menu-category">{{ 'ADMIN.STORE_MENU.CATEGORY' | translate }}</label>
+              <p-select inputId="menu-category" appendTo="body" [options]="$any(categoryChoices())" optionLabel="label" optionValue="id" [filter]="true" [showClear]="true" [virtualScroll]="true" [virtualScrollItemSize]="38" [disabled]="!canEdit" [ngModel]="content.categoryId" (ngModelChange)="patch({ categoryId: $event ?? null })" [placeholder]="'ADMIN.STORE_MENU.ALL_CATEGORIES' | translate" />
+              @for (filter of chosenFilters(); track filter.key) {
+                <div class="store-menu-page__filter">
+                  <span [id]="'menu-filter-' + filter.key">{{ filterName(filter.key) }}</span>
+                  <p-multiselect appendTo="body" [ariaLabelledBy]="'menu-filter-' + filter.key" [options]="$any(valueChoices(filter.key))" optionLabel="label" optionValue="value" [disabled]="!canEdit" [ngModel]="filter.values" (ngModelChange)="setFilter(filter.key, $event ?? [])" [placeholder]="'ADMIN.STORE_MENU.CHOOSE' | translate" />
+                  <button pButton type="button" text size="small" severity="secondary" icon="pi pi-times" [attr.aria-label]="('ADMIN.STORE_MENU.REMOVE' | translate) + ': ' + filterName(filter.key)" (click)="setFilter(filter.key, null)"></button>
+                </div>
+              }
+              @if (unusedFilters().length) {
+                <p-select appendTo="body" [ariaLabel]="'ADMIN.STORE_MENU.ADD_FILTER' | translate" [options]="$any(unusedFilters())" optionLabel="label" optionValue="key" [disabled]="!canEdit" [ngModel]="null" (ngModelChange)="$event && setFilter($event, [])" [placeholder]="'ADMIN.STORE_MENU.ADD_FILTER' | translate" />
+              }
+              <small>{{ 'ADMIN.STORE_MENU.FILTER_HINT' | translate }}</small>
+            }
+            @case ('url') {
+              <label>{{ 'ADMIN.STORE_MENU.URL' | translate }}<input pInputText dir="ltr" maxlength="1000" placeholder="/products" [ngModel]="content.url" (ngModelChange)="patch({ url: $event || null })" /></label>
+              <small>{{ 'ADMIN.STORE_MENU.URL_HINT' | translate }}</small>
+            }
+            @case ('tab') {
+              <label for="menu-tab">{{ 'ADMIN.STORE_MENU.TAB' | translate }}</label>
+              <p-select inputId="menu-tab" appendTo="body" [options]="$any(tabChoices())" optionLabel="label" optionValue="key" [disabled]="!canEdit" [ngModel]="content.opensTab" (ngModelChange)="patch({ opensTab: $event })" [placeholder]="'ADMIN.STORE_MENU.CHOOSE' | translate" />
+            }
+          }
+
+          <span>{{ (content.kind === 'Banner' ? 'ADMIN.STORE_MENU.IMAGE' : 'ADMIN.STORE_MENU.ICON') | translate }}</span>
+          <app-media-picker [value]="content.imageUrl" [disabled]="!canEdit" [recommendedSize]="content.kind === 'Banner' ? '800×300px' : '64×64px'" (valueChange)="patch({ imageUrl: $event || null })" />
+
+          @if (content.kind === 'Banner') {
+            <label>{{ 'ADMIN.STORE_MENU.TEXT_EN' | translate }}<input pInputText dir="ltr" maxlength="300" [ngModel]="content.textEn" (ngModelChange)="patch({ textEn: $event || null })" /></label>
+            <label>{{ 'ADMIN.STORE_MENU.TEXT_AR' | translate }}<input pInputText dir="rtl" maxlength="300" [ngModel]="content.textAr" (ngModelChange)="patch({ textAr: $event || null })" /></label>
+          }
+          <div class="store-menu-page__pair">
+            <div>
+              <label>{{ 'ADMIN.STORE_MENU.BACKGROUND' | translate }}<input type="color" [ngModel]="content.backgroundColor ?? '#1a7f4b'" (ngModelChange)="patch({ backgroundColor: $event })" /></label>
+              <button pButton type="button" text size="small" [label]="'ADMIN.STORE_MENU.DEFAULT_COLOR' | translate" [disabled]="!content.backgroundColor" (click)="patch({ backgroundColor: null })"></button>
+            </div>
+            <div>
+              <label>{{ 'ADMIN.STORE_MENU.TEXT_COLOR' | translate }}<input type="color" [ngModel]="content.textColor ?? '#ffffff'" (ngModelChange)="patch({ textColor: $event })" /></label>
+              <button pButton type="button" text size="small" [label]="'ADMIN.STORE_MENU.DEFAULT_COLOR' | translate" [disabled]="!content.textColor" (click)="patch({ textColor: null })"></button>
+            </div>
+          </div>
+        }
+        <div class="store-menu-page__pair">
+          <label>{{ 'ADMIN.STORE_MENU.STARTS' | translate }}<input pInputText type="datetime-local" [ngModel]="toLocal(content.startsOnUtc)" (ngModelChange)="patch({ startsOnUtc: toUtc($event) })" /></label>
+          <label>{{ 'ADMIN.STORE_MENU.ENDS' | translate }}<input pInputText type="datetime-local" [ngModel]="toLocal(content.endsOnUtc)" (ngModelChange)="patch({ endsOnUtc: toUtc($event) })" /></label>
+        </div>
+        <small>{{ 'ADMIN.STORE_MENU.SCHEDULE_HINT' | translate }}</small>
+      </fieldset>
+    } @else {
+      <p class="store-menu-page__note">{{ 'ADMIN.STORE_MENU.PICK' | translate }}</p>
+    }
+
+    <aside class="store-menu-page__preview">
+      <header>
+        <strong>{{ 'ADMIN.STORE_MENU.PREVIEW' | translate }}</strong>
+        <span role="group" [attr.aria-label]="'ADMIN.STORE_MENU.PREVIEW_LANGUAGE' | translate">
+          @for (language of $any(['ar', 'en']); track language) {
+            <button type="button" class="store-menu-page__tab" [class.is-active]="previewLanguage() === language" [attr.aria-pressed]="previewLanguage() === language" (click)="previewLanguage.set(language)">{{ language === 'ar' ? 'العربية' : 'English' }}</button>
+          }
+        </span>
+      </header>
+      @if (editor(); as seen) {
+        @if (seen.preview.tabs.length) {
+          <app-store-menu-panel [dir]="previewLanguage() === 'ar' ? 'rtl' : 'ltr'" [menu]="seen.preview" [language]="previewLanguage()" [preview]="true" />
+        } @else {
+          <p class="store-menu-page__note">{{ 'ADMIN.STORE_MENU.NOTHING_SHOWN' | translate }}</p>
+        }
+      }
+    </aside>
+  </div>
+</section>

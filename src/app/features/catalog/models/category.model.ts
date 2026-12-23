@@ -12,6 +12,8 @@ export interface Category {
   readonly iconUrl?: string | null;
   /** Still being prepared: hidden like an inactive category, but not retired. */
   readonly isDraft?: boolean;
+  /** Customers see it even with nothing on sale in it. */
+  readonly showWhenEmpty?: boolean;
 }
 
 /** One filter on a category's storefront filter list (admin). */
@@ -116,6 +118,8 @@ export interface UpdateCategoryRequest {
   readonly descriptionHtml?: string | null;
   readonly iconUrl?: string | null;
   readonly isDraft?: boolean;
+  /** Customers see it even with nothing on sale in it. */
+  readonly showWhenEmpty?: boolean;
 }
 
 export interface CategoryListQuery {

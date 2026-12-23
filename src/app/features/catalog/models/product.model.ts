@@ -246,6 +246,8 @@ export interface ProductListQuery {
 
 /** What is chosen on the store. */
 export interface StorefrontFilterQuery {
+  /** Filters that came with a menu link. */
+  readonly pinned?: readonly string[];
   readonly searchTerm?: string;
   readonly categoryIds?: readonly string[];
   readonly attributes?: Readonly<Record<string, readonly string[]>>;

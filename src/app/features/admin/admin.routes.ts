@@ -141,6 +141,12 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'store-menu',
+    canActivate: [permissionGuard([PERMISSIONS.Catalog.Categories.View])],
+    canDeactivate: [unsavedChangesGuard],
+    loadComponent: () => import('../catalog/pages/store-menu-page/store-menu-page.component').then((c) => c.StoreMenuPageComponent),
+  },
+  {
     path: 'deleted-codes',
     canActivate: [ownerOnlyGuard],
     loadComponent: () =>

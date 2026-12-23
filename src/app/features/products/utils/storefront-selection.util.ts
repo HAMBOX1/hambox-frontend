@@ -13,6 +13,8 @@ export interface StorefrontSelection {
   readonly inStockOnly: boolean;
   /** Filter key → chosen values, both lower case as the server reads them. */
   readonly attributes: Readonly<Record<string, readonly string[]>>;
+  /** Filters that came with a menu link: they count, and can be changed, even where the category does not list them. */
+  readonly pinned: readonly string[];
 }
 
 export const DEFAULT_SORT: StoreSortOption['value'] = 'featured';
@@ -26,6 +28,7 @@ export const EMPTY_SELECTION: StorefrontSelection = {
   maxPrice: null,
   inStockOnly: false,
   attributes: {},
+  pinned: [],
 };
 
 /** The same place in the store with nothing picked in the panel. */
@@ -106,6 +109,7 @@ export function sameSelection(left: StorefrontSelection, right: StorefrontSelect
       writeSelection({
         ...selection,
         categoryIds: [...selection.categoryIds].sort(),
+        pinned: [...selection.pinned].sort(),
         attributes: Object.fromEntries(
           Object.entries(selection.attributes)
             .sort(([a], [b]) => a.localeCompare(b))
@@ -116,10 +120,17 @@ export function sameSelection(left: StorefrontSelection, right: StorefrontSelect
   return canonical(left) === canonical(right);
 }
 
+/** The pins that still have a value chosen; a cleared filter is no longer pinned. */
+export function activePins(selection: StorefrontSelection): readonly string[] {
+  return selection.pinned.filter((key) => (selection.attributes[key]?.length ?? 0) > 0);
+}
+
 function encodeFilters(selection: StorefrontSelection): string | null {
   const attributes = Object.entries(selection.attributes).filter(([, values]) => values.length > 0);
+  const pinned = activePins(selection);
   const payload = {
     ...(attributes.length ? { a: Object.fromEntries(attributes) } : {}),
+    ...(pinned.length ? { p: pinned } : {}),
     ...(selection.minPrice !== null ? { min: selection.minPrice } : {}),
     ...(selection.maxPrice !== null ? { max: selection.maxPrice } : {}),
     ...(selection.inStockOnly ? { s: 1 } : {}),
@@ -127,9 +138,9 @@ function encodeFilters(selection: StorefrontSelection): string | null {
   return Object.keys(payload).length ? JSON.stringify(payload) : null;
 }
 
-function decodeFilters(value: string | null): Pick<StorefrontSelection, 'minPrice' | 'maxPrice' | 'inStockOnly' | 'attributes'> {
+function decodeFilters(value: string | null): Pick<StorefrontSelection, 'minPrice' | 'maxPrice' | 'inStockOnly' | 'attributes' | 'pinned'> {
   try {
-    const raw = (JSON.parse(value ?? '{}') ?? {}) as { a?: Record<string, unknown>; min?: unknown; max?: unknown; s?: unknown };
+    const raw = (JSON.parse(value ?? '{}') ?? {}) as { a?: Record<string, unknown>; min?: unknown; max?: unknown; s?: unknown; p?: unknown };
     const attributes: Record<string, string[]> = {};
     for (const [key, values] of Object.entries(raw.a ?? {})) {
       const clean = Array.isArray(values) ? values.filter((v): v is string => typeof v === 'string' && v.length > 0) : [];
@@ -138,9 +149,11 @@ function decodeFilters(value: string | null): Pick<StorefrontSelection, 'minPric
       }
     }
 
+    const asked = Array.isArray(raw.p) ? raw.p.filter((key): key is string => typeof key === 'string').map((key) => key.toLowerCase()) : [];
+    const pinned = [...new Set(asked)].filter((key) => attributes[key]);
     const price = (input: unknown) => (typeof input === 'number' && Number.isFinite(input) && input >= 0 ? input : null);
-    return { minPrice: price(raw.min), maxPrice: price(raw.max), inStockOnly: raw.s === 1, attributes };
+    return { minPrice: price(raw.min), maxPrice: price(raw.max), inStockOnly: raw.s === 1, attributes, pinned };
   } catch {
-    return { minPrice: null, maxPrice: null, inStockOnly: false, attributes: {} };
+    return { minPrice: null, maxPrice: null, inStockOnly: false, attributes: {}, pinned: [] };
   }
 }

@@ -11,6 +11,7 @@ import { mapFacetGroups } from '../utils/storefront-filter.util';
 import { applyStorefrontEnrichment } from '../utils/storefront-product-enrichment.util';
 import { mapProductToStoreProduct } from '../utils/storefront-product.mapper';
 import {
+  activePins,
   categoryChain,
   countSelected,
   EMPTY_SELECTION,
@@ -42,6 +43,7 @@ export function toFilterQuery(selection: StorefrontSelection): StorefrontFilterQ
     searchTerm: selection.searchTerm,
     categoryIds: selection.categoryIds,
     attributes: selection.attributes,
+    pinned: activePins(selection),
     minPrice: selection.minPrice ?? undefined,
     maxPrice: selection.maxPrice ?? undefined,
     inStockOnly: selection.inStockOnly,
@@ -154,6 +156,10 @@ export class ProductsFacade {
 
     for (const [key, values] of Object.entries(selection.attributes)) {
       const group = groups.find((g) => g.id === key);
+      if (!group && this.panelLoadingState()) {
+        continue; // its name is on the way; until then it would read "brand: microsoft"
+      }
+
       for (const value of values) {
         const label = `${group?.label ?? key}: ${group?.options.find((o) => o.id === value)?.label ?? value}`;
         chips.push({ id: `${key}:${value}`, label, without: toggleValue(selection, key, value, true) });

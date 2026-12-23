@@ -26,7 +26,7 @@ import { BrandLogoService } from '../../../core/branding/brand-logo.service';
 
     .wordmark {
       font-family: var(--sf-font-heading, inherit);
-      font-size: 1.75rem;
+      font-size: var(--wordmark-size, 1.75rem);
       font-weight: 900;
       letter-spacing: 0.04em;
       text-transform: uppercase;
@@ -48,7 +48,7 @@ import { BrandLogoService } from '../../../core/branding/brand-logo.service';
       display: block;
       height: 2rem;
       width: auto;
-      max-width: 11rem;
+      max-width: var(--wordmark-width, 11rem);
       object-fit: contain;
     }
 
