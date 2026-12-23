@@ -297,6 +297,21 @@
   }
 }
 
+// With the menu button beside it, the search box has no room left on the first row.
+@media (max-width: 1360px) {
+  .storefront-nav__grid:has(.store-menu__open) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'logo actions'
+      'search search';
+    row-gap: 12px;
+
+    .storefront-nav__find {
+      max-width: none;
+    }
+  }
+}
+
 @media (max-width: 960px) {
   .storefront-nav__grid {
     grid-template-columns: auto 1fr auto;

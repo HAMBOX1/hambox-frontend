@@ -454,6 +454,9 @@ export class CategoryCreateFormComponent {
 
   protected submit(): void {
     this.form.markAllAsTouched();
+    if (this.form.controls.slug.invalid) {
+      this.advancedCollapsed.set(false); // its message is in there; otherwise Save would seem to do nothing
+    }
 
     if (this.form.invalid || this.submitting()) {
       return;
