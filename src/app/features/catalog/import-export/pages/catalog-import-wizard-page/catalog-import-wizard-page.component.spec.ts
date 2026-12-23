@@ -180,6 +180,10 @@ describe('CatalogImportWizardPageComponent', () => {
 
     results.querySelector<HTMLButtonElement>('[data-outcome=Failed]')!.click();
     expect(api.getImportRows.mock.lastCall).toEqual(['job-1', 'Failed', 1, 20]);
+    show();
+    await new Promise((done) => setTimeout(done));
+    expect(api.getImportRows.mock.lastCall, 'the choice stays').toEqual(['job-1', 'Failed', 1, 20]);
+    expect(show().querySelector('[data-outcome=Failed]')?.getAttribute('aria-pressed')).toBe('true');
     page.facade.ngOnDestroy();
   });
 });

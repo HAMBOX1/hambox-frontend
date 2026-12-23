@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
@@ -114,7 +114,8 @@ export class ImportRowResultsComponent {
       this.page.set(null);
       this.outcome.set(null);
       this.first.set(0);
-      void this.load();
+      // What load() reads must not start this again: choosing an outcome would be undone at once.
+      untracked(() => void this.load());
     });
   }
 
