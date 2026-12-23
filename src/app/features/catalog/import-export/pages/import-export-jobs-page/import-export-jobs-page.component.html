@@ -16,7 +16,7 @@
 
     <p-select
       adminToolbarFilters
-      [options]="directionOptions"
+      [options]="directionOptions()"
       optionLabel="label"
       optionValue="value"
       [ngModel]="directionFilter()"
@@ -26,7 +26,7 @@
     />
     <p-select
       adminToolbarFilters
-      [options]="statusOptions"
+      [options]="statusOptions()"
       optionLabel="label"
       optionValue="value"
       [ngModel]="statusFilter()"
@@ -95,17 +95,17 @@
               [class.pi-upload]="job.direction === 'Import'"
               [class.pi-download]="job.direction === 'Export'"
             ></i>
-            {{ job.direction }}
+            {{ 'ADMIN.CATALOG_IMPORT_EXPORT_JOBS.DIRECTION.' + job.direction | translate }}
           </td>
           <td>{{ job.fileName || job.resultFileName || '—' }}</td>
-          <td><app-admin-status-badge [label]="job.status" [tone]="statusTone(job.status)" /></td>
+          <td><app-admin-status-badge [label]="'ADMIN.CATALOG_IMPORT_EXPORT_JOBS.STATUS.' + job.status | translate" [tone]="statusTone(job.status)" /></td>
           <td class="jobs-table__col--secondary">{{ job.createdBy || '—' }}</td>
           <td class="jobs-table__col--secondary">{{ job.createdOnUtc | date: 'short' }}</td>
           <td class="jobs-table__col--secondary">
-            {{ durationSeconds(job) != null ? (durationSeconds(job) | number: '1.0-1') + 's' : '—' }}
+            {{ durationSeconds(job) != null ? ('ADMIN.CATALOG_IMPORT_EXPORT_JOBS.SECONDS' | translate: { count: (durationSeconds(job) | number: '1.0-1') }) : '—' }}
           </td>
           <td class="jobs-table__progress">
-            <app-admin-progress-bar [percent]="job.progressPercent" [label]="job.status" />
+            <app-admin-progress-bar [percent]="job.progressPercent" [label]="'ADMIN.CATALOG_IMPORT_EXPORT_JOBS.STATUS.' + job.status | translate" />
           </td>
           <td class="jobs-table__col--actions">
             <div class="jobs-table__actions">
@@ -170,20 +170,20 @@
     @if (selectedJob(); as job) {
       <dl class="admin-detail-list">
         <dt>{{ 'ADMIN.CATALOG_IMPORT_EXPORT_JOBS.COLUMNS.TYPE' | translate }}</dt>
-        <dd>{{ job.direction }}</dd>
+        <dd>{{ 'ADMIN.CATALOG_IMPORT_EXPORT_JOBS.DIRECTION.' + job.direction | translate }}</dd>
         <dt>{{ 'ADMIN.CATALOG_IMPORT_EXPORT_JOBS.COLUMNS.FILE_NAME' | translate }}</dt>
         <dd>{{ job.fileName || '—' }}</dd>
         <dt>{{ 'ADMIN.CATALOG_IMPORT_EXPORT_JOBS.COLUMNS.STATUS' | translate }}</dt>
-        <dd><app-admin-status-badge [label]="job.status" [tone]="statusTone(job.status)" /></dd>
+        <dd><app-admin-status-badge [label]="'ADMIN.CATALOG_IMPORT_EXPORT_JOBS.STATUS.' + job.status | translate" [tone]="statusTone(job.status)" /></dd>
         <dt>{{ 'ADMIN.CATALOG_IMPORT_EXPORT_JOBS.COLUMNS.STARTED_BY' | translate }}</dt>
         <dd>{{ job.createdBy || '—' }}</dd>
         <dt>{{ 'ADMIN.CATALOG_IMPORT_EXPORT_JOBS.COLUMNS.STARTED_AT' | translate }}</dt>
         <dd>{{ job.createdOnUtc | date: 'medium' }}</dd>
         <dt>{{ 'ADMIN.CATALOG_IMPORT_EXPORT_JOBS.COLUMNS.DURATION' | translate }}</dt>
-        <dd>{{ durationSeconds(job) != null ? (durationSeconds(job) | number: '1.0-1') + 's' : '—' }}</dd>
+        <dd>{{ durationSeconds(job) != null ? ('ADMIN.CATALOG_IMPORT_EXPORT_JOBS.SECONDS' | translate: { count: (durationSeconds(job) | number: '1.0-1') }) : '—' }}</dd>
         <dt>{{ 'ADMIN.CATALOG_IMPORT_EXPORT_JOBS.COLUMNS.PROGRESS' | translate }}</dt>
         <dd>
-          <app-admin-progress-bar [percent]="job.progressPercent" [label]="job.status" />
+          <app-admin-progress-bar [percent]="job.progressPercent" [label]="'ADMIN.CATALOG_IMPORT_EXPORT_JOBS.STATUS.' + job.status | translate" />
         </dd>
 
         @if (job.summary) {
@@ -200,9 +200,13 @@
 
         @if (job.status === 'Failed') {
           <dt>{{ 'ADMIN.CATALOG_IMPORT_EXPORT_JOBS.COLUMNS.ERROR' | translate }}</dt>
-          <dd><pre class="jobs-page__error-text">{{ job.errorMessage || '—' }}</pre></dd>
+          <dd><pre class="jobs-page__error-text" dir="auto">{{ job.errorMessage || '—' }}</pre></dd>
         }
       </dl>
+
+      @if (job.direction === 'Import' && job.status === 'Completed') {
+        <app-import-row-results [jobId]="job.id" />
+      }
 
       <div class="admin-page__actions">
         @if (job.direction === 'Import' && job.status === 'Completed') {

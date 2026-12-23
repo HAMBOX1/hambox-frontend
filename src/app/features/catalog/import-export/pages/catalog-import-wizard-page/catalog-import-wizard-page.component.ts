@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { DialogModule } from 'primeng/dialog';
@@ -6,8 +7,9 @@ import { PasswordModule } from 'primeng/password';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, startWith } from 'rxjs';
 
+import { PERMISSIONS } from '../../../../../core/permissions/permission.constants';
 import {
   AdminConfirmDialogComponent,
   AdminFileDropzoneComponent,
@@ -19,9 +21,11 @@ import {
   AdminStepperStep,
 } from '../../../../../shared/components/admin';
 import { adminBreadcrumbs } from '../../../../../shared/components/admin/admin-breadcrumb.helpers';
+import { HasPermissionDirective } from '../../../../../shared/directives/has-permission.directive';
 import { CategoryCreateFormComponent } from '../../../components/category-create-form/category-create-form.component';
 import { CategoryOption, CreateCategoryRequest } from '../../../models/category.model';
 import { CategoryApiService, createCategoryWithHierarchy } from '../../../services/category-api.service';
+import { ImportRowResultsComponent } from '../../components/import-row-results/import-row-results.component';
 import {
   CatalogDuplicateStrategy,
   CatalogImportEntityType,
@@ -36,8 +40,8 @@ import { CatalogImportExportApiService } from '../../services/catalog-import-exp
 import { CatalogImportExportFacade, extractErrorDetail } from '../../services/catalog-import-export.facade';
 
 
-import { ActivatedRoute } from '@angular/router';
-import { TranslateService } from '@ngx-translate/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 interface CorrectionGroup {
   readonly issueType: string;
   readonly entityType: string;
@@ -46,24 +50,24 @@ interface CorrectionGroup {
   readonly count: number;
 }
 
-const STEP_LABELS: readonly AdminStepperStep[] = [
-  { label: 'Upload', icon: 'pi-upload' },
-  { label: 'Validate', icon: 'pi-search' },
-  { label: 'Strategy', icon: 'pi-sliders-h' },
-  { label: 'Execute', icon: 'pi-cog' },
-  { label: 'Summary', icon: 'pi-check-circle' },
+const STEPS = [
+  { key: 'UPLOAD', icon: 'pi-upload' },
+  { key: 'VALIDATE', icon: 'pi-search' },
+  { key: 'STRATEGY', icon: 'pi-sliders-h' },
+  { key: 'EXECUTE', icon: 'pi-cog' },
+  { key: 'SUMMARY', icon: 'pi-check-circle' },
 ];
 
 // The sheets match the client's files: Categories, Products (parent and variant rows), Pricing and Stock
 // (the 'Codes' entity), and the filter lists. The values products have for each filter have their own import under Filters.
-const ENTITY_TYPE_OPTIONS: readonly { label: string; value: CatalogImportEntityType; hint?: string }[] = [
-  { label: 'Full catalog package (.hambox)', value: 'FullPackage' },
-  { label: 'Products', value: 'Products' },
-  { label: 'Categories', value: 'Categories' },
-  { label: 'Pricing', value: 'Pricing' },
-  { label: 'Stock', value: 'Codes' },
-  { label: 'Internal Categories', value: 'Collections', hint: 'Import/export column: Collections' },
-  { label: 'Filter lists & order', value: 'FilterLists', hint: 'Which filters each category shows, in what order' },
+const ENTITY_TYPE_OPTIONS: readonly { value: CatalogImportEntityType; hint?: boolean }[] = [
+  { value: 'FullPackage' },
+  { value: 'Products' },
+  { value: 'Categories' },
+  { value: 'Pricing' },
+  { value: 'Codes' },
+  { value: 'Collections', hint: true },
+  { value: 'FilterLists', hint: true },
 ];
 
 /** The fields the server can replace in the uploaded rows ("Map to existing"); any other problem is fixed in the file. */
@@ -94,24 +98,28 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
     AdminStatusBadgeComponent,
     AdminStepperComponent,
     CategoryCreateFormComponent,
+    HasPermissionDirective,
+    ImportRowResultsComponent,
+    RouterLink,
+    TranslatePipe,
   ],
   providers: [CatalogImportExportFacade, MessageService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p-toast />
     <app-admin-page-header
-      title="Import Catalog"
-      subtitle="Upload a .hambox package or a Categories/Products/Pricing/Stock/Filter lists sheet. Nothing is written until you review and confirm."
+      [title]="'ADMIN.CATALOG_IMPORT.TITLE' | translate"
+      [subtitle]="'ADMIN.CATALOG_IMPORT.SUBTITLE' | translate"
       [breadcrumbs]="breadcrumbs"
     />
 
     <app-admin-section-card [padded]="true">
-      <app-admin-stepper [steps]="stepLabels" [activeIndex]="activeIndex()" />
+      <app-admin-stepper [steps]="stepLabels()" [activeIndex]="activeIndex()" />
     </app-admin-section-card>
 
     @switch (state().step) {
       @case ('upload') {
-        <app-admin-section-card title="1. Upload" description="Choose what you're uploading, then pick a file.">
+        <app-admin-section-card [title]="'ADMIN.CATALOG_IMPORT.UPLOAD_TITLE' | translate" [description]="'ADMIN.CATALOG_IMPORT.UPLOAD_TEXT' | translate">
           <div class="wizard__entity-picker">
             @for (option of entityTypeOptions; track option.value) {
               <div class="wizard__radio-group">
@@ -123,9 +131,9 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
                   (ngModelChange)="facade.setEntityType($event)"
                 />
                 <label [for]="'entity-' + option.value">
-                  {{ option.label }}
+                  {{ 'ADMIN.CATALOG_IMPORT.KIND.' + option.value | translate }}
                   @if (option.hint) {
-                    <span class="wizard__entity-hint">{{ option.hint }}</span>
+                    <span class="wizard__entity-hint">{{ 'ADMIN.CATALOG_IMPORT.KIND_HINT.' + option.value | translate }}</span>
                   }
                 </label>
               </div>
@@ -134,7 +142,7 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
 
           @if (state().entityType !== 'FullPackage') {
             <button type="button" class="wizard__link-button" (click)="downloadTemplate()">
-              Download {{ entityTypeDisplayLabel(state().entityType) }} template
+              {{ 'ADMIN.CATALOG_IMPORT.TEMPLATE' | translate: { kind: ('ADMIN.CATALOG_IMPORT.KIND.' + state().entityType | translate) } }}
             </button>
           }
 
@@ -144,64 +152,64 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
               (ngModelChange)="facade.setPackagePassword($event)"
               [feedback]="false"
               [toggleMask]="true"
-              placeholder="Package password (only if this .hambox file is encrypted)"
+              [placeholder]="'ADMIN.CATALOG_IMPORT.PASSWORD' | translate"
             />
           </div>
 
           <app-admin-file-dropzone
             [accept]="acceptFor(state().entityType)"
-            hint="Accepts .hambox, .xlsx, .xlsm, or .csv"
+            [hint]="'ADMIN.CATALOG_IMPORT.ACCEPTS' | translate"
             [disabled]="state().loading"
             (fileSelected)="onFileSelected($event)"
           />
 
           @if (state().loading) {
-            <app-admin-progress-bar [indeterminate]="true" label="Uploading and validating…" />
+            <app-admin-progress-bar [indeterminate]="true" [label]="'ADMIN.CATALOG_IMPORT.UPLOADING' | translate" />
           }
         </app-admin-section-card>
       }
 
       @case ('validate') {
-        <app-admin-section-card title="2. Validate" description="Review what this import will do before choosing a strategy.">
+        <app-admin-section-card [title]="'ADMIN.CATALOG_IMPORT.VALIDATE_TITLE' | translate" [description]="'ADMIN.CATALOG_IMPORT.VALIDATE_TEXT' | translate">
           @if (state().validation; as report) {
             <div class="wizard__summary-counts">
-              <span class="wizard__count wizard__count--new">{{ report.newCount }} new</span>
-              <span class="wizard__count wizard__count--updated">{{ report.updatedCount }} updated</span>
-              <span class="wizard__count wizard__count--duplicate">{{ report.duplicateCount }} unchanged</span>
-              <span class="wizard__count wizard__count--invalid">{{ report.invalidCount }} invalid</span>
+              <span class="wizard__count wizard__count--new">{{ 'ADMIN.CATALOG_IMPORT.COUNT.NEW' | translate: { count: report.newCount } }}</span>
+              <span class="wizard__count wizard__count--updated">{{ 'ADMIN.CATALOG_IMPORT.COUNT.UPDATED' | translate: { count: report.updatedCount } }}</span>
+              <span class="wizard__count wizard__count--duplicate">{{ 'ADMIN.CATALOG_IMPORT.COUNT.UNCHANGED' | translate: { count: report.duplicateCount } }}</span>
+              <span class="wizard__count wizard__count--invalid">{{ 'ADMIN.CATALOG_IMPORT.COUNT.INVALID' | translate: { count: report.invalidCount } }}</span>
               @if (report.moveCount != null) {
-                <span class="wizard__count wizard__count--move">{{ report.moveCount }} move</span>
+                <span class="wizard__count wizard__count--move">{{ 'ADMIN.CATALOG_IMPORT.COUNT.MOVE' | translate: { count: report.moveCount } }}</span>
               }
               @if (report.replaceCount != null) {
-                <span class="wizard__count wizard__count--replace">{{ report.replaceCount }} replace</span>
+                <span class="wizard__count wizard__count--replace">{{ 'ADMIN.CATALOG_IMPORT.COUNT.REPLACE' | translate: { count: report.replaceCount } }}</span>
               }
               @if (report.skipCount != null) {
-                <span class="wizard__count wizard__count--skip">{{ report.skipCount }} skip</span>
+                <span class="wizard__count wizard__count--skip">{{ 'ADMIN.CATALOG_IMPORT.COUNT.SKIP' | translate: { count: report.skipCount } }}</span>
               }
               @if (report.removedCount) {
-                <span class="wizard__count wizard__count--invalid">{{ report.removedCount }} removed</span>
+                <span class="wizard__count wizard__count--invalid">{{ 'ADMIN.CATALOG_IMPORT.COUNT.REMOVED' | translate: { count: report.removedCount } }}</span>
               }
             </div>
 
             @if (report.warnings.length > 0) {
               <ul class="wizard__warnings">
                 @for (warning of report.warnings; track warning) {
-                  <li>{{ warning }}</li>
+                  <li dir="auto">{{ warning }}</li>
                 }
               </ul>
             }
 
             @if (correctionGroups().length > 0) {
               <div class="wizard__corrections">
-                <h4>Corrections needed</h4>
+                <h4>{{ 'ADMIN.CATALOG_IMPORT.CORRECTIONS' | translate }}</h4>
                 <p class="wizard__corrections-hint">
-                  Map each value to an existing one, or approve creating it. Nothing unknown is created on its own, and nothing is imported while rows have errors unless you approve that in the next step.
+                  {{ 'ADMIN.CATALOG_IMPORT.CORRECTIONS_TEXT' | translate }}
                 </p>
                 @for (group of correctionGroups(); track group.issueType + group.column + group.value) {
                   <div class="wizard__correction-row">
                     <span class="wizard__correction-label">
-                      {{ issueLabel(group.issueType) }}: <strong>{{ group.value }}</strong>
-                      ({{ group.count }} {{ group.count === 1 ? 'occurrence' : 'occurrences' }})
+                      {{ 'ADMIN.CATALOG_IMPORT.ISSUE.' + group.issueType | translate }}: <strong><bdi>{{ group.value }}</bdi></strong>
+                      {{ 'ADMIN.CATALOG_IMPORT.TIMES' | translate: { count: group.count } }}
                     </span>
                     <input
                       type="text"
@@ -223,7 +231,7 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
                           type="checkbox"
                           [(ngModel)]="correctionCreateNew[group.issueType + '|' + group.column + '|' + group.value]"
                         />
-                        Create new
+                        {{ 'ADMIN.CATALOG_IMPORT.CREATE_NEW' | translate }}
                       </label>
                     }
                     <button
@@ -231,17 +239,17 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
                       class="wizard__secondary-button"
                       (click)="applyCorrection(group)"
                     >
-                      Map to existing ({{ group.count }})
+                      {{ 'ADMIN.CATALOG_IMPORT.MAP' | translate: { count: group.count } }}
                     </button>
                     @if (group.issueType === 'UnknownCategory' && group.value.includes('>')) {
-                      <button type="button" class="wizard__secondary-button" (click)="createPath(group)">Create missing levels (inactive)</button>
+                      <button type="button" class="wizard__secondary-button" (click)="createPath(group)">{{ 'ADMIN.CATALOG_IMPORT.CREATE_LEVELS' | translate }}</button>
                     } @else if (group.issueType === 'UnknownCategory') {
                       <button
                         type="button"
                         class="wizard__secondary-button"
                         (click)="openCategoryCreateDialog(group)"
                       >
-                        Create New Category
+                        {{ 'ADMIN.CATALOG_IMPORT.CREATE_CATEGORY' | translate }}
                       </button>
                     }
                   </div>
@@ -251,42 +259,42 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
 
             <div class="wizard__row-filters">
               <button type="button" class="wizard__filter-chip" [class.wizard__filter-chip--active]="rowFilter() === 'all'" (click)="rowFilter.set('all')">
-                All ({{ report.rows.length }})
+                {{ 'ADMIN.CATALOG_IMPORT.SHOW.ALL' | translate: { count: report.rows.length } }}
               </button>
               <button type="button" class="wizard__filter-chip" [class.wizard__filter-chip--active]="rowFilter() === 'errors'" (click)="rowFilter.set('errors')">
-                Errors ({{ report.invalidCount }})
+                {{ 'ADMIN.CATALOG_IMPORT.SHOW.ERRORS' | translate: { count: report.invalidCount } }}
               </button>
               <button type="button" class="wizard__filter-chip" [class.wizard__filter-chip--active]="rowFilter() === 'unchanged'" (click)="rowFilter.set('unchanged')">
-                Unchanged ({{ report.duplicateCount }})
+                {{ 'ADMIN.CATALOG_IMPORT.SHOW.UNCHANGED' | translate: { count: report.duplicateCount } }}
               </button>
             </div>
 
             <p-table [value]="[...filteredRows()]" [paginator]="true" [rows]="20" [scrollable]="true">
               <ng-template #header>
                 <tr>
-                  <th>Row</th>
-                  <th>Entity</th>
-                  <th>Label</th>
-                  <th>Status</th>
-                  <th>Changes</th>
-                  <th>Errors</th>
-                  <th>Duplicate SKU</th>
+                  <th>{{ 'ADMIN.CATALOG_IMPORT.COL.ROW' | translate }}</th>
+                  <th>{{ 'ADMIN.CATALOG_IMPORT.COL.ENTITY' | translate }}</th>
+                  <th>{{ 'ADMIN.CATALOG_IMPORT.COL.LABEL' | translate }}</th>
+                  <th>{{ 'ADMIN.CATALOG_IMPORT.COL.STATUS' | translate }}</th>
+                  <th>{{ 'ADMIN.CATALOG_IMPORT.COL.CHANGES' | translate }}</th>
+                  <th>{{ 'ADMIN.CATALOG_IMPORT.COL.ERRORS' | translate }}</th>
+                  <th>{{ 'ADMIN.CATALOG_IMPORT.COL.DUPLICATE' | translate }}</th>
                 </tr>
               </ng-template>
               <ng-template #body let-row>
                 <tr>
                   <td>{{ row.rowNumber }}</td>
-                  <td>{{ row.entityType }}</td>
-                  <td>{{ row.label }}</td>
-                  <td><app-admin-status-badge [label]="statusLabel(row.status)" [tone]="toneFor(row.status)" /></td>
+                  <td>{{ 'ADMIN.CATALOG_IMPORT.ENTITY.' + row.entityType | translate }}</td>
+                  <td><bdi>{{ row.label }}</bdi></td>
+                  <td><app-admin-status-badge [label]="'ADMIN.CATALOG_IMPORT.STATUS.' + row.status | translate" [tone]="toneFor(row.status)" /></td>
                   <td>
                     @let changes = row.changes;
                     @if (changes?.length) {
                       <div class="wizard__changes">
                         @for (change of changes ?? []; track $index) {
                           <span class="wizard__change">
-                            <strong>{{ change.field }}</strong>
-                            {{ change.before || '—' }} → {{ change.after || '—' }}
+                            <strong><bdi>{{ change.field }}</bdi></strong>
+                            <bdi>{{ change.before || '—' }}</bdi> {{ 'ADMIN.CATALOG_IMPORT.ARROW' | translate }} <bdi>{{ change.after || '—' }}</bdi>
                           </span>
                         }
                       </div>
@@ -294,13 +302,13 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
                       <span class="wizard__muted">—</span>
                     }
                   </td>
-                  <td>{{ row.errors.join(' ') }}</td>
+                  <td><span dir="auto">{{ row.errors.join(' ') }}</span></td>
                   <td>
                     @if (hasDuplicateSku(row)) {
                       <div class="wizard__row-override">
-                        <button type="button" class="wizard__chip-button" [class.wizard__chip-button--active]="rowOverrideFor(row) === 'Update'" (click)="setRowOverride(row, 'Update')">Update Existing</button>
-                        <button type="button" class="wizard__chip-button" [class.wizard__chip-button--active]="rowOverrideFor(row) === 'Rename'" (click)="setRowOverride(row, 'Rename')">Generate New</button>
-                        <button type="button" class="wizard__chip-button" [class.wizard__chip-button--active]="rowOverrideFor(row) === 'Skip'" (click)="setRowOverride(row, 'Skip')">Skip</button>
+                        <button type="button" class="wizard__chip-button" [class.wizard__chip-button--active]="rowOverrideFor(row) === 'Update'" (click)="setRowOverride(row, 'Update')">{{ 'ADMIN.CATALOG_IMPORT.DUPLICATE_UPDATE' | translate }}</button>
+                        <button type="button" class="wizard__chip-button" [class.wizard__chip-button--active]="rowOverrideFor(row) === 'Rename'" (click)="setRowOverride(row, 'Rename')">{{ 'ADMIN.CATALOG_IMPORT.DUPLICATE_RENAME' | translate }}</button>
+                        <button type="button" class="wizard__chip-button" [class.wizard__chip-button--active]="rowOverrideFor(row) === 'Skip'" (click)="setRowOverride(row, 'Skip')">{{ 'ADMIN.CATALOG_IMPORT.DUPLICATE_SKIP' | translate }}</button>
                       </div>
                     }
                   </td>
@@ -309,13 +317,13 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
             </p-table>
 
             <div class="wizard__actions">
-              <button type="button" class="wizard__secondary-button" (click)="backToUpload()">Back</button>
-              <button type="button" class="wizard__primary-button" (click)="facade.goToStep('strategy')">Next</button>
+              <button type="button" class="wizard__secondary-button" (click)="backToUpload()">{{ 'ADMIN.CATALOG_IMPORT.BACK' | translate }}</button>
+              <button type="button" class="wizard__primary-button" (click)="facade.goToStep('strategy')">{{ 'ADMIN.CATALOG_IMPORT.NEXT' | translate }}</button>
             </div>
           } @else {
             <div class="wizard__actions">
-              <button type="button" class="wizard__secondary-button" (click)="backToUpload()">Back</button>
-              <button type="button" class="wizard__primary-button" (click)="facade.runValidation()">Retry validation</button>
+              <button type="button" class="wizard__secondary-button" (click)="backToUpload()">{{ 'ADMIN.CATALOG_IMPORT.BACK' | translate }}</button>
+              <button type="button" class="wizard__primary-button" (click)="facade.runValidation()">{{ 'ADMIN.CATALOG_IMPORT.RETRY' | translate }}</button>
             </div>
           }
         </app-admin-section-card>
@@ -323,33 +331,33 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
 
       @case ('strategy') {
         @if (!wholeFileOnly()) {
-        <app-admin-section-card title="3. Import mode" description="Which rows may this file contain?">
-          @for (option of modeOptions; track option.value) {
+        <app-admin-section-card [title]="'ADMIN.CATALOG_IMPORT.MODE_TITLE' | translate" [description]="'ADMIN.CATALOG_IMPORT.MODE_TEXT' | translate">
+          @for (option of modeOptions; track option) {
             <div class="wizard__radio-group">
               <p-radiobutton
                 name="mode"
-                [inputId]="'mode-' + option.value"
-                [value]="option.value"
+                [inputId]="'mode-' + option"
+                [value]="option"
                 [ngModel]="state().mode"
                 (ngModelChange)="facade.setMode($event)"
               />
-              <label [for]="'mode-' + option.value"><strong>{{ option.label }}</strong> — {{ option.description }}</label>
+              <label [for]="'mode-' + option"><strong>{{ 'ADMIN.CATALOG_IMPORT.MODE.' + option | translate }}</strong> — {{ 'ADMIN.CATALOG_IMPORT.MODE_HINT.' + option | translate }}</label>
             </div>
           }
         </app-admin-section-card>
 
-        <app-admin-section-card title="Existing records" description="How should rows that already exist in the catalog be handled? A row with its own Operation follows that instead.">
-          @for (option of strategyOptions; track option.value) {
+        <app-admin-section-card [title]="'ADMIN.CATALOG_IMPORT.STRATEGY_TITLE' | translate" [description]="'ADMIN.CATALOG_IMPORT.STRATEGY_TEXT' | translate">
+          @for (option of strategyOptions; track option) {
             <div class="wizard__radio-group">
               <p-radiobutton
                 name="strategy"
-                [inputId]="'strategy-' + option.value"
-                [value]="option.value"
+                [inputId]="'strategy-' + option"
+                [value]="option"
                 [ngModel]="state().strategy"
                 (ngModelChange)="facade.setStrategy($event)"
               />
-              <label [for]="'strategy-' + option.value">
-                <strong>{{ option.value }}</strong> — {{ option.description }}
+              <label [for]="'strategy-' + option">
+                <strong>{{ 'ADMIN.CATALOG_IMPORT.STRATEGY.' + option | translate }}</strong> — {{ 'ADMIN.CATALOG_IMPORT.STRATEGY_HINT.' + option | translate }}
               </label>
             </div>
           }
@@ -358,13 +366,13 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
 
         <app-admin-section-card [padded]="true">
           @if (state().loading) {
-            <app-admin-progress-bar [indeterminate]="true" label="Checking what this will do…" />
+            <app-admin-progress-bar [indeterminate]="true" [label]="'ADMIN.CATALOG_IMPORT.CHECKING' | translate" />
           } @else if (state().validation; as report) {
-            <p class="wizard__plan" data-testid="import-plan">This import will {{ planText() }}.</p>
+            <p class="wizard__plan" data-testid="import-plan">{{ 'ADMIN.CATALOG_IMPORT.PLAN' | translate: { plan: planText() } }}</p>
             @if (report.invalidCount > 0) {
               <p class="wizard__error">
-                {{ report.invalidCount }} row(s) have errors.
-                {{ wholeFileOnly() ? 'A list is only right as a whole, so fix them in the file and upload it again.' : 'Go back to fix them, or approve importing only the valid rows.' }}
+                {{ 'ADMIN.CATALOG_IMPORT.HAS_ERRORS' | translate: { count: report.invalidCount } }}
+                {{ (wholeFileOnly() ? 'ADMIN.CATALOG_IMPORT.WHOLE_ONLY' : 'ADMIN.CATALOG_IMPORT.FIX_OR_PARTIAL') | translate }}
               </p>
               @if (!wholeFileOnly()) {
               <label class="wizard__correction-create-new">
@@ -374,13 +382,13 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
                   [ngModel]="state().allowPartial"
                   (ngModelChange)="facade.setAllowPartial($event)"
                 />
-                Import the valid rows and leave out the {{ report.invalidCount }} with errors
+                {{ 'ADMIN.CATALOG_IMPORT.ALLOW_PARTIAL' | translate: { count: report.invalidCount } }}
               </label>
               }
             }
           }
           <div class="wizard__actions">
-            <button type="button" class="wizard__secondary-button" (click)="facade.goToStep('validate')">Back</button>
+            <button type="button" class="wizard__secondary-button" (click)="facade.goToStep('validate')">{{ 'ADMIN.CATALOG_IMPORT.BACK' | translate }}</button>
             <button
               type="button"
               class="wizard__primary-button"
@@ -388,44 +396,44 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
               [disabled]="!canExecute()"
               (click)="confirmExecuteDialogOpen.set(true)"
             >
-              Execute Import
+              {{ 'ADMIN.CATALOG_IMPORT.EXECUTE' | translate }}
             </button>
           </div>
         </app-admin-section-card>
       }
 
       @case ('execute') {
-        <app-admin-section-card title="4. Execute" description="Importing — this runs as a transactional background job. Nothing partial is left behind if it fails.">
+        <app-admin-section-card [title]="'ADMIN.CATALOG_IMPORT.EXECUTE_TITLE' | translate" [description]="'ADMIN.CATALOG_IMPORT.EXECUTE_TEXT' | translate">
           @if (state().executeJob; as job) {
-            <app-admin-progress-bar [percent]="job.progressPercent" label="Importing…" />
+            <app-admin-progress-bar [percent]="job.progressPercent" [label]="'ADMIN.CATALOG_IMPORT.IMPORTING' | translate" />
           } @else {
-            <app-admin-progress-bar [indeterminate]="true" label="Importing…" />
+            <app-admin-progress-bar [indeterminate]="true" [label]="'ADMIN.CATALOG_IMPORT.IMPORTING' | translate" />
           }
         </app-admin-section-card>
       }
 
       @case ('summary') {
-        <app-admin-section-card title="5. Summary" description="Import finished.">
+        <app-admin-section-card [title]="'ADMIN.CATALOG_IMPORT.SUMMARY_TITLE' | translate" [description]="'ADMIN.CATALOG_IMPORT.SUMMARY_TEXT' | translate">
           @if (state().executeJob; as job) {
             @if (job.status === 'Completed' && job.summary; as summary) {
               <div class="wizard__summary-counts">
-                <span class="wizard__count wizard__count--new">{{ summary.createdCount }} created</span>
-                <span class="wizard__count wizard__count--updated">{{ summary.updatedCount }} updated</span>
+                <span class="wizard__count wizard__count--new">{{ 'ADMIN.CATALOG_IMPORT.DONE.CREATED' | translate: { count: summary.createdCount } }}</span>
+                <span class="wizard__count wizard__count--updated">{{ 'ADMIN.CATALOG_IMPORT.DONE.UPDATED' | translate: { count: summary.updatedCount } }}</span>
                 @if (summary.movedCount) {
-                  <span class="wizard__count wizard__count--move">{{ summary.movedCount }} moved</span>
+                  <span class="wizard__count wizard__count--move">{{ 'ADMIN.CATALOG_IMPORT.DONE.MOVED' | translate: { count: summary.movedCount } }}</span>
                 }
                 @if (summary.replacedCount) {
-                  <span class="wizard__count wizard__count--replace">{{ summary.replacedCount }} replaced</span>
+                  <span class="wizard__count wizard__count--replace">{{ 'ADMIN.CATALOG_IMPORT.DONE.REPLACED' | translate: { count: summary.replacedCount } }}</span>
                 }
                 @if (summary.removedCount) {
-                  <span class="wizard__count wizard__count--invalid">{{ summary.removedCount }} removed</span>
+                  <span class="wizard__count wizard__count--invalid">{{ 'ADMIN.CATALOG_IMPORT.DONE.REMOVED' | translate: { count: summary.removedCount } }}</span>
                 }
-                <span class="wizard__count wizard__count--duplicate">{{ summary.skippedCount }} skipped</span>
-                <span class="wizard__count wizard__count--invalid">{{ summary.failedCount }} failed</span>
+                <span class="wizard__count wizard__count--duplicate">{{ 'ADMIN.CATALOG_IMPORT.DONE.SKIPPED' | translate: { count: summary.skippedCount } }}</span>
+                <span class="wizard__count wizard__count--invalid">{{ 'ADMIN.CATALOG_IMPORT.DONE.FAILED' | translate: { count: summary.failedCount } }}</span>
               </div>
 
               @if (summary.newVariantGroups && summary.newVariantGroups.length > 0) {
-                <p class="wizard__summary-subheading">New Variant Groups created</p>
+                <p class="wizard__summary-subheading">{{ 'ADMIN.CATALOG_IMPORT.NEW_GROUPS' | translate }}</p>
                 <ul class="wizard__warnings">
                   @for (group of summary.newVariantGroups; track group) {
                     <li>{{ group }}</li>
@@ -433,22 +441,29 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
                 </ul>
               }
 
-              @if (summary.errors.length > 0) {
+              @if (job.resultFileName) {
+                <app-import-row-results [jobId]="job.id" />
+              } @else if (summary.errors.length > 0) {
                 <ul class="wizard__warnings">
-                  @for (error of summary.errors; track error) {
-                    <li>{{ error }}</li>
+                  @for (error of summary.errors; track $index) {
+                    <li dir="auto">{{ error }}</li>
                   }
                 </ul>
               }
             } @else {
-              <p class="wizard__error">Import failed: {{ job.errorMessage }}</p>
+              <p class="wizard__error">{{ 'ADMIN.CATALOG_IMPORT.FAILED' | translate: { message: job.errorMessage } }}</p>
             }
           }
 
           <div class="wizard__actions">
-            <button type="button" class="wizard__primary-button" (click)="startOver()">Import another file</button>
+            <button type="button" class="wizard__primary-button" (click)="startOver()">{{ 'ADMIN.CATALOG_IMPORT.ANOTHER' | translate }}</button>
             @if (state().executeJob?.resultFileName) {
-              <button type="button" class="wizard__secondary-button" (click)="facade.downloadImportReport()">Download Report</button>
+              <button type="button" class="wizard__secondary-button" (click)="facade.downloadImportReport()">{{ 'ADMIN.CATALOG_IMPORT.DOWNLOAD_RESULT' | translate }}</button>
+            }
+            @if (state().executeJob; as job) {
+              @if (job.status === 'Completed') {
+                <a *hamboxHasPermission="permissions.Catalog.History.View" class="wizard__secondary-button" [routerLink]="['/admin/catalog-history']" [queryParams]="{ job: job.id }">{{ 'ADMIN.CATALOG_IMPORT.OPEN_HISTORY' | translate }}</a>
+              }
             }
           </div>
         </app-admin-section-card>
@@ -461,15 +476,15 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
 
     <app-admin-confirm-dialog
       [visible]="confirmExecuteDialogOpen()"
-      title="Execute import?"
-      [message]="'This import will ' + planText() + (wholeFileOnly() ? '. You can undo it from Change History.' : '. This cannot be undone.')"
-      confirmLabel="Execute Import"
+      [title]="'ADMIN.CATALOG_IMPORT.CONFIRM_TITLE' | translate"
+      [message]="confirmMessage()"
+      confirmLabel="ADMIN.CATALOG_IMPORT.EXECUTE"
       (visibleChange)="confirmExecuteDialogOpen.set($event)"
       (confirmed)="onConfirmExecute()"
     />
 
     <p-dialog
-      header="Create New Category"
+      [header]="'ADMIN.CATALOG_IMPORT.CREATE_CATEGORY' | translate"
       [visible]="categoryDialogOpen()"
       (visibleChange)="onCategoryDialogVisibleChange($event)"
       [modal]="true"
@@ -487,8 +502,8 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
         (cancelled)="closeCategoryDialog()"
       />
       <div class="wizard__category-image-picker">
-        <span class="wizard__category-image-label">Image (optional)</span>
-        <app-admin-file-dropzone accept="image/*" hint="PNG, JPG, WEBP, or GIF" (fileSelected)="onCategoryImageSelected($event)" />
+        <span class="wizard__category-image-label">{{ 'ADMIN.CATALOG_IMPORT.CATEGORY_IMAGE' | translate }}</span>
+        <app-admin-file-dropzone accept="image/*" [hint]="'ADMIN.CATALOG_IMPORT.CATEGORY_IMAGE_HINT' | translate" (fileSelected)="onCategoryImageSelected($event)" />
         @if (categoryDialogImageFile(); as file) {
           <span class="wizard__category-image-name">{{ file.name }}</span>
         }
@@ -555,7 +570,7 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
       white-space: nowrap;
     }
     .wizard__change strong {
-      margin-right: 0.375rem;
+      margin-inline-end: 0.375rem;
       color: var(--admin-text-primary);
     }
     .wizard__muted {
@@ -563,7 +578,7 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
     }
     .wizard__warnings {
       margin: 0 0 1rem;
-      padding-left: 1.25rem;
+      padding-inline-start: 1.25rem;
       color: var(--admin-text-secondary);
     }
     .wizard__summary-subheading {
@@ -604,6 +619,7 @@ const CORRECTABLE: ReadonlySet<string> = new Set([
       border-radius: var(--admin-radius-sm, 8px);
       font-weight: 600;
       cursor: pointer;
+      text-decoration: none;
     }
     .wizard__primary-button {
       background: var(--admin-accent-green);
@@ -709,36 +725,36 @@ export class CatalogImportWizardPageComponent {
   private readonly messageService = inject(MessageService);
 
   protected readonly breadcrumbs = adminBreadcrumbs({ label: 'ADMIN.NAV.PRODUCTS', route: '/admin/products' }, { label: 'ADMIN.NAV.PRODUCTS_IMPORT', route: null });
-  protected readonly stepLabels = STEP_LABELS;
+  protected readonly permissions = PERMISSIONS;
+  // Re-evaluates the texts put together here whenever the language changes.
+  private readonly language = toSignal(this.translate.onLangChange.pipe(startWith(null)));
+  protected readonly stepLabels = computed<readonly AdminStepperStep[]>(() => STEPS.map(({ key, icon }) => ({ label: this.text(`STEPS.${key}`), icon })));
   protected readonly entityTypeOptions = ENTITY_TYPE_OPTIONS;
-  protected readonly strategyOptions: readonly { value: CatalogDuplicateStrategy; description: string }[] = [
-    { value: 'Skip', description: 'Leave existing records untouched.' },
-    { value: 'Update', description: 'Change existing records to the values in the file. A blank cell keeps the current value.' },
-    { value: 'Rename', description: 'Keep the existing record and import the incoming row as a new one.' },
-  ];
-  protected readonly modeOptions: readonly { value: CatalogImportMode; label: string; description: string }[] = [
-    { value: 'Upsert', label: 'Create and update', description: 'New rows are created and existing records are updated.' },
-    { value: 'UpdateOnly', label: 'Update only', description: 'A row that does not match an existing record is an error.' },
-    { value: 'CreateOnly', label: 'Create only', description: 'A row that matches an existing record is an error.' },
-  ];
+  protected readonly strategyOptions: readonly CatalogDuplicateStrategy[] = ['Skip', 'Update', 'Rename'];
+  protected readonly modeOptions: readonly CatalogImportMode[] = ['Upsert', 'UpdateOnly', 'CreateOnly'];
   protected readonly state = this.facade.importState;
 
   /** What pressing Execute does, in the counts of the current preview. */
   protected readonly planText = computed(() => {
     const report = this.state().validation;
-    const parts = [
-      [report?.newCount, 'create'],
-      [report?.updatedCount, 'update'],
-      [report?.moveCount, 'move'],
-      [report?.replaceCount, 'replace the options of'],
-      [report?.removedCount, 'remove'],
-    ].filter(([count]) => !!count).map(([count, verb]) => `${verb} ${count}`);
-    const left = [
-      [(report?.duplicateCount ?? 0) + (report?.skipCount ?? 0), 'unchanged'],
-      [report?.invalidCount, 'left out because of errors'],
-    ].filter(([count]) => !!count).map(([count, what]) => `${count} ${what}`);
-    return (parts.length ? parts.join(', ') : 'change nothing') + (left.length ? ` (${left.join(', ')})` : '');
+    const list = (counts: readonly (readonly [string, number | undefined])[]) =>
+      counts.filter(([, count]) => !!count).map(([key, count]) => this.text(`DO.${key}`, { count })).join(this.text('COMMA'));
+    const parts = list([
+      ['CREATE', report?.newCount],
+      ['UPDATE', report?.updatedCount],
+      ['MOVE', report?.moveCount],
+      ['REPLACE', report?.replaceCount],
+      ['REMOVE', report?.removedCount],
+    ]);
+    const left = list([
+      ['UNCHANGED', (report?.duplicateCount ?? 0) + (report?.skipCount ?? 0)],
+      ['LEFT_OUT', report?.invalidCount],
+    ]);
+    return (parts || this.text('DO.NOTHING')) + (left ? ` (${left})` : '');
   });
+
+  protected readonly confirmMessage = computed(() =>
+    `${this.text('PLAN', { plan: this.planText() })} ${this.text(this.state().entityType === 'Codes' ? 'UNDO_CODES_NOTE' : 'UNDO_NOTE')}`);
 
   protected readonly canExecute = computed(() => {
     const { loading, validation, allowPartial } = this.state();
@@ -806,9 +822,9 @@ export class CatalogImportWizardPageComponent {
     return entityType === 'FullPackage' ? '.hambox' : '.xlsx,.xlsm,.csv';
   }
 
-  /** Admin-facing name for an entity type — only "Collections" differs from its file/column name (kept as-is in the actual template/contract). */
-  protected entityTypeDisplayLabel(entityType: CatalogImportEntityType): string {
-    return entityType === 'Collections' ? 'Internal Categories' : entityType === 'Codes' ? 'Stock' : entityType === 'FilterLists' ? 'Filter lists' : entityType;
+  private text(key: string, params?: object): string {
+    this.language();
+    return this.translate.instant(`ADMIN.CATALOG_IMPORT.${key}`, params) as string;
   }
 
   protected toneFor(status: CatalogImportRowStatus): 'success' | 'info' | 'neutral' | 'danger' | 'warning' {
@@ -825,38 +841,6 @@ export class CatalogImportWizardPageComponent {
         return 'danger';
       default:
         return 'neutral';
-    }
-  }
-
-  /** "Duplicate" means the row matches the catalog exactly, so nothing would change. */
-  protected statusLabel(status: CatalogImportRowStatus): string {
-    return status === 'Duplicate' ? 'Unchanged' : status;
-  }
-
-  protected issueLabel(issueType: string): string {
-    switch (issueType) {
-      case 'DeletedSku':
-        return 'SKU of a deleted record';
-      case 'DeletedSlug':
-        return 'Slug of a deleted category';
-      case 'UnknownParentSku':
-        return 'Unknown parent SKU';
-      case 'UnknownCategory':
-        return 'Unknown category';
-      case 'UnknownCollection':
-        return 'Unknown internal category';
-      case 'UnknownSupplier':
-        return 'Unknown supplier';
-      case 'UnknownProduct':
-        return 'Unknown product';
-      case 'UnknownVariant':
-        return 'Unknown variant';
-      case 'UnknownVariantGroup':
-        return 'Unknown variant group';
-      case 'UnknownVariantOption':
-        return 'Unknown variant option';
-      default:
-        return issueType;
     }
   }
 
@@ -1003,7 +987,7 @@ export class CatalogImportWizardPageComponent {
         life: 5000,
       });
     } catch (error) {
-      this.categoryDialogError.set(extractErrorDetail(error, 'Unable to create this category.'));
+      this.categoryDialogError.set(extractErrorDetail(error, this.translate.instant('ADMIN.CATALOG_IMPORT.ERROR.CATEGORY')));
     } finally {
       this.categoryDialogSubmitting.set(false);
     }
@@ -1036,7 +1020,7 @@ export class CatalogImportWizardPageComponent {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `${this.entityTypeDisplayLabel(entityType)}-template.xlsx`;
+    anchor.download = `${entityType.toLowerCase()}-template.xlsx`;
     anchor.click();
     URL.revokeObjectURL(url);
   }

@@ -1,13 +1,16 @@
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 
+import ar from '../../../../../../../public/assets/i18n/ar.json';
+import en from '../../../../../../../public/assets/i18n/en.json';
+import { PermissionService } from '../../../../../core/permissions/permission.service';
 import { API_BASE_URL } from '../../../../../core/tokens/api-base-url.token';
 import { CategoryApiService } from '../../../services/category-api.service';
-import { CatalogImportRowResult, CatalogImportValidationReport } from '../../models/import-export.model';
+import { CatalogImportRowResult, CatalogImportRowsDto, CatalogImportValidationReport } from '../../models/import-export.model';
 import { CatalogImportExportApiService } from '../../services/catalog-import-export-api.service';
 import { CatalogImportWizardPageComponent } from './catalog-import-wizard-page.component';
 
@@ -20,13 +23,14 @@ const report = (over: Partial<CatalogImportValidationReport> = {}): CatalogImpor
   moveCount: 1, replaceCount: 0, skipCount: 0, warnings: [], rows: [row({})], fingerprint: 'stamp-1', ...over,
 });
 
-async function setup(validation: CatalogImportValidationReport, entity = 'Products') {
+async function setup(validation: CatalogImportValidationReport, entity = 'Products', job: object = { status: 'Failed', errorMessage: 'x' }) {
   const api = {
     getImportLookups: vi.fn(() => of(null)),
     uploadImport: vi.fn(() => of({ id: 'u1' })),
     validateImport: vi.fn((..._: unknown[]) => of(validation)),
     executeImport: vi.fn((..._: unknown[]) => of('job-1')),
-    getJob: vi.fn(() => of({ id: 'job-1', status: 'Failed', errorMessage: 'x', progressPercent: 0 })),
+    getJob: vi.fn(() => of({ id: 'job-1', progressPercent: 0, ...job })),
+    getImportRows: vi.fn((..._: unknown[]) => of({ items: [], totalCount: 0, counts: {} } as CatalogImportRowsDto)),
   };
   TestBed.configureTestingModule({
     imports: [CatalogImportWizardPageComponent],
@@ -37,18 +41,24 @@ async function setup(validation: CatalogImportValidationReport, entity = 'Produc
       { provide: API_BASE_URL, useValue: '' },
       { provide: CatalogImportExportApiService, useValue: api },
       { provide: CategoryApiService, useValue: {} },
+      { provide: PermissionService, useValue: { isOwner: () => true, hasPermission: () => true, hasAnyPermission: () => true } },
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ entity }) } } },
     ],
   });
+  const translate = TestBed.inject(TranslateService);
+  translate.setTranslation('en', en);
+  translate.setTranslation('ar', ar);
+  translate.use('en');
   const fixture = TestBed.createComponent(CatalogImportWizardPageComponent);
   const page = fixture.componentInstance as unknown as {
     facade: import('../../services/catalog-import-export.facade').CatalogImportExportFacade;
     correctionGroups: () => { value: string }[];
     createPath: (group: unknown) => Promise<void>;
+    confirmMessage: () => string;
   };
   await page.facade.uploadAndValidate(new File(['x'], 'a.xlsx'));
   const show = () => { fixture.detectChanges(); return fixture.nativeElement as HTMLElement; };
-  return { api, page, show };
+  return { api, page, show, translate };
 }
 
 describe('CatalogImportWizardPageComponent', () => {
@@ -113,5 +123,63 @@ describe('CatalogImportWizardPageComponent', () => {
     expect(api.validateImport.mock.lastCall?.[3]).toEqual([
       { entityType: 'Product', column: 'CategorySlug', fromValue: 'Xbox > New', toValue: 'Xbox > New', createNew: true },
     ]);
+  });
+
+  it('is in Arabic from the first step to the last, and follows a change of language', async () => {
+    const invalid = row({
+      status: 'Invalid', errors: ['الفئة «x» غير موجودة.'], changes: [{ field: 'SortOrder', before: '1', after: '2' }],
+      fieldIssues: [{ column: 'CategorySlug', value: 'x', issueType: 'UnknownCategory' }, { column: 'SKU', value: 'A', issueType: 'DuplicateSku' }],
+    });
+    const { page, show, translate } = await setup(report({ invalidCount: 1, removedCount: 1, rows: [invalid] }), 'Products', {
+      status: 'Completed', resultFileName: 'a.xlsx', summary: { createdCount: 1, updatedCount: 2, skippedCount: 3, failedCount: 1, movedCount: 1, replacedCount: 1, removedCount: 1, errors: [], newVariantGroups: ['g'] },
+    });
+    translate.use('ar');
+    // What has to be typed in a sheet, codes, and file endings stay as they are.
+    const english = () => show().textContent!.replace(/Products|Collections|SKU|SortOrder|Operation|slug|HAMBOX|hambox|xlsx|xlsm|csv|Excel|\bx\b|\bg\b|Game/g, '').match(/[A-Za-z]{2,}/g);
+
+    for (const step of ['upload', 'validate', 'strategy', 'execute'] as const) {
+      page.facade.goToStep(step);
+      expect(english(), step).toBeNull();
+    }
+
+    page.facade.goToStep('strategy');
+    expect(show().querySelector('[data-testid=import-plan]')?.textContent).toContain('إنشاء 1، تحديث 2، نقل 1، إزالة 1 (3 بلا تغيير، 1 لن يُستورد بسبب أخطاء)');
+    await page.facade.executeImport();
+    await vi.waitFor(() => expect(page.facade.importState().step).toBe('summary'));
+    expect(english(), 'summary').toBeNull();
+
+    translate.use('en');
+    expect(show().textContent).toContain('1 created');
+    page.facade.ngOnDestroy();
+  });
+
+  it('says that an import can be taken back, but that stock codes can not', async () => {
+    const products = await setup(report());
+    expect(products.page.confirmMessage()).toBe('This import will create 1, update 2, move 1 (3 unchanged). You can undo it from Change History.');
+
+    TestBed.resetTestingModule();
+    const codes = await setup(report({ entityType: 'Codes' }), 'Codes');
+    expect(codes.page.confirmMessage()).toContain('cannot be taken back');
+  });
+
+  it('shows what became of each row', async () => {
+    const { api, page, show } = await setup(report(), 'Products', { status: 'Completed', resultFileName: 'a.xlsx', summary: { createdCount: 1, updatedCount: 0, skippedCount: 0, failedCount: 1, errors: ['x'] } });
+    api.getImportRows.mockImplementation(() => of({
+      items: [
+        { rowNumber: 2, entityType: 'Product', label: 'New game', outcome: 'Created', reference: 'P-1234ABCD', productId: 'p1', messages: [] },
+        { rowNumber: 3, entityType: 'Product', label: 'Bad', outcome: 'Failed', reference: null, productId: null, messages: ["Category 'x' was not found."] },
+      ],
+      totalCount: 2, counts: { Created: 1, Failed: 1 },
+    }));
+    await page.facade.executeImport();
+    await vi.waitFor(() => expect(show().querySelectorAll('app-import-row-results tbody tr').length).toBe(2));
+
+    const results = show().querySelector('app-import-row-results')!;
+    expect(results.querySelector('a')?.getAttribute('href')).toBe('/admin/products/p1/edit');
+    expect(results.textContent).toContain("Category 'x' was not found.");
+
+    results.querySelector<HTMLButtonElement>('[data-outcome=Failed]')!.click();
+    expect(api.getImportRows.mock.lastCall).toEqual(['job-1', 'Failed', 1, 20]);
+    page.facade.ngOnDestroy();
   });
 });

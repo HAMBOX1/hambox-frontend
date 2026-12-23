@@ -13,7 +13,7 @@ import { CatalogSheetActionsComponent } from './catalog-sheet-actions.component'
 
 const P = PERMISSIONS.Catalog;
 
-function setup(granted: readonly string[], entityType: 'Categories' | 'Pricing' | 'FilterLists', scope?: () => Promise<CatalogExportScope>) {
+function setup(granted: readonly string[], entityType: 'Categories' | 'Pricing' | 'FilterLists', scope?: () => Promise<CatalogExportScope>, pickFrom?: { id: string; label: string }[]) {
   const api = {
     exportCatalog: vi.fn((_: unknown) => of('job-1')),
     getJob: vi.fn(() => of({ id: 'job-1', status: 'Completed', resultFileName: 'x.xlsx', progressPercent: 100 })),
@@ -36,11 +36,16 @@ function setup(granted: readonly string[], entityType: 'Categories' | 'Pricing' 
   if (scope) {
     fixture.componentRef.setInput('scope', scope);
   }
+  if (pickFrom) {
+    fixture.componentRef.setInput('pickFrom', pickFrom);
+  }
   const actions = fixture.componentInstance as unknown as {
+    picked: { set: (ids: string[]) => void };
+    exportPicked: () => Promise<void>;
     actions: () => { id: string; run: () => Promise<void> | void }[];
   };
   const run = (id: string) => actions.actions().find((a) => a.id === id)!.run();
-  return { api, router, run, ids: () => actions.actions().map((a) => a.id) };
+  return { api, router, run, actions, ids: () => actions.actions().map((a) => a.id) };
 }
 
 describe('CatalogSheetActionsComponent', () => {
@@ -98,5 +103,17 @@ describe('CatalogSheetActionsComponent', () => {
     await run('import');
 
     expect(router.navigate).toHaveBeenCalledWith(['/admin/products/import'], { queryParams: { entity: 'Pricing' } });
+  });
+
+  it('exports only the categories that were picked', async () => {
+    const { api, actions, run, ids } = setup([P.Products.Export], 'Categories', undefined, [{ id: 'c1', label: 'Games' }, { id: 'c2', label: 'Cards' }]);
+    expect(ids()).toEqual(['export', 'selected']);
+
+    await run('selected');
+    expect(api.exportCatalog).not.toHaveBeenCalled();
+    actions.picked.set(['c2']);
+    await actions.exportPicked();
+
+    expect(api.exportCatalog.mock.lastCall?.[0]).toMatchObject({ entityType: 'Categories', recordIds: ['c2'], exportEntireCatalog: false, selectAllMatching: false });
   });
 });

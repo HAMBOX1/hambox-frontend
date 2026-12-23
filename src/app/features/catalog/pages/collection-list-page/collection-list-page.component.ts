@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, effect, inject, OnInit, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { DrawerModule } from 'primeng/drawer';
@@ -25,7 +25,8 @@ import {
   AdminSearchBarComponent,
 } from '../../../../shared/components/admin';
 import { adminBreadcrumbs } from '../../../../shared/components/admin/admin-breadcrumb.helpers';
-
+
+
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 /** Mirrors `CategoryListPageComponent` — Collections management gets its own tree page inside
  * Product Catalog, exactly like Categories, but never touches storefront/customer-facing data. */
@@ -37,6 +38,7 @@ import { TranslateService, TranslatePipe } from '@ngx-translate/core';
     DialogModule,
     DrawerModule,
     ToastModule,
+    RouterLink,
     CatalogSheetActionsComponent,
     CollectionTreeComponent,
     CollectionCreateFormComponent,

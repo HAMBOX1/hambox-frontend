@@ -1,5 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -7,6 +8,8 @@ import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
 import { SelectModule } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
+
+import { startWith } from 'rxjs';
 
 import { PERMISSIONS } from '../../../../../core/permissions/permission.constants';
 import {
@@ -23,6 +26,7 @@ import {
 } from '../../../../../shared/components/admin';
 import { adminBreadcrumbs } from '../../../../../shared/components/admin/admin-breadcrumb.helpers';
 import { HasPermissionDirective } from '../../../../../shared/directives/has-permission.directive';
+import { ImportRowResultsComponent } from '../../components/import-row-results/import-row-results.component';
 import { CatalogPackageJobDto } from '../../models/import-export.model';
 import { CatalogImportExportFacade } from '../../services/catalog-import-export.facade';
 
@@ -53,6 +57,7 @@ const SEARCH_DEBOUNCE_MS = 400;
     AdminStatusBadgeComponent,
     AdminIconButtonComponent,
     AdminProgressBarComponent,
+    ImportRowResultsComponent,
   ],
   providers: [CatalogImportExportFacade],
   templateUrl: './import-export-jobs-page.component.html',
@@ -68,22 +73,19 @@ export class ImportExportJobsPageComponent implements OnInit, OnDestroy {
   protected readonly permissions = PERMISSIONS;
   protected readonly breadcrumbs = adminBreadcrumbs(
     { label: 'ADMIN.NAV.PRODUCTS', route: '/admin/products' },
-    { label: 'Import/Export Jobs' },
+    { label: 'ADMIN.CATALOG_IMPORT_EXPORT_JOBS.TITLE' },
   );
 
-  protected readonly directionOptions = [
-    { label: 'All types', value: undefined },
-    { label: 'Import', value: 'Import' },
-    { label: 'Export', value: 'Export' },
-  ];
-  protected readonly statusOptions = [
-    { label: 'All statuses', value: undefined },
-    { label: 'Uploaded', value: 'Uploaded' },
-    { label: 'Queued', value: 'Queued' },
-    { label: 'Processing', value: 'Processing' },
-    { label: 'Completed', value: 'Completed' },
-    { label: 'Failed', value: 'Failed' },
-  ];
+  // Re-evaluates the translated option labels whenever the language changes.
+  private readonly language = toSignal(this.translate.onLangChange.pipe(startWith(null)));
+  protected readonly directionOptions = computed(() => this.options('DIRECTION', ['Import', 'Export']));
+  protected readonly statusOptions = computed(() => this.options('STATUS', ['Uploaded', 'Queued', 'Processing', 'Completed', 'Failed']));
+
+  private options(group: string, values: readonly string[]): { label: string; value: string | undefined }[] {
+    this.language();
+    const label = (key: string) => this.translate.instant(`ADMIN.CATALOG_IMPORT_EXPORT_JOBS.${group}.${key}`) as string;
+    return [{ label: label('ALL'), value: undefined }, ...values.map((value) => ({ label: label(value), value }))];
+  }
 
   protected readonly searchTerm = signal('');
   protected readonly directionFilter = signal<string | undefined>(undefined);
@@ -248,13 +250,13 @@ export class ImportExportJobsPageComponent implements OnInit, OnDestroy {
 
   protected detailsLabel(job: CatalogPackageJobDto): string {
     return this.translate.instant('ADMIN.CATALOG_IMPORT_EXPORT_JOBS.ACTIONS.DETAILS_FOR', {
-      fileName: job.fileName || job.resultFileName || job.direction,
+      fileName: job.fileName || job.resultFileName || this.translate.instant(`ADMIN.CATALOG_IMPORT_EXPORT_JOBS.DIRECTION.${job.direction}`),
     });
   }
 
   protected downloadLabel(job: CatalogPackageJobDto): string {
     return this.translate.instant('ADMIN.CATALOG_IMPORT_EXPORT_JOBS.ACTIONS.DOWNLOAD_FOR', {
-      fileName: job.resultFileName || job.fileName || job.direction,
+      fileName: job.resultFileName || job.fileName || this.translate.instant(`ADMIN.CATALOG_IMPORT_EXPORT_JOBS.DIRECTION.${job.direction}`),
     });
   }
 
