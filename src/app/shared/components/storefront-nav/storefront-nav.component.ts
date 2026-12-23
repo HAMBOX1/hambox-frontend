@@ -54,10 +54,12 @@ export class StorefrontNavComponent {
   protected readonly elevated = signal(false);
 
   private lastScrollY = 0;
+  private lastPageHeight = 0;
 
   constructor() {
     afterNextRender(() => {
       this.lastScrollY = window.scrollY;
+      this.lastPageHeight = document.documentElement.scrollHeight;
       this.onWindowScroll();
     });
   }
@@ -71,7 +73,10 @@ export class StorefrontNavComponent {
     }
 
     const scrollY = window.scrollY;
-    const scrollDelta = scrollY - this.lastScrollY;
+    const pageHeight = document.documentElement.scrollHeight;
+    // When the page gets taller or shorter (this header changing size does it too), the browser moves the scroll position to
+    // keep the content still. Nobody scrolled: counting it would flip the header back, and the page would shake for ever.
+    const scrollDelta = pageHeight === this.lastPageHeight ? scrollY - this.lastScrollY : 0;
 
     this.elevated.set(scrollY > 0);
 
@@ -84,5 +89,6 @@ export class StorefrontNavComponent {
     }
 
     this.lastScrollY = scrollY;
+    this.lastPageHeight = pageHeight;
   }
 }
