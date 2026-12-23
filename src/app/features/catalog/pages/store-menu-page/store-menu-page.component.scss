@@ -1,0 +1,226 @@
+.store-menu-page,
+.store-menu-page__tree,
+.store-menu-page__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.store-menu-page__actions,
+.store-menu-page__add,
+.store-menu-page__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.store-menu-page__layout {
+  display: grid;
+  grid-template-columns: minmax(18rem, 1.2fr) minmax(16rem, 1fr) minmax(17rem, 22rem);
+  gap: 1rem;
+  align-items: start;
+
+  @media (max-width: 1280px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  @media (max-width: 800px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.store-menu-page__note,
+.store-menu-page__problem,
+small {
+  margin: 0;
+  color: var(--admin-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.store-menu-page__problem {
+  padding: 0.625rem 0.75rem;
+  border: 1px solid #dc2626;
+  border-radius: 0.5rem;
+  color: var(--admin-text-primary, inherit);
+}
+
+.store-menu-page__tab {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid var(--admin-border-default);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+
+  &.is-active {
+    border-color: var(--admin-accent-blue, #2563eb);
+    background: var(--admin-accent-blue, #2563eb);
+    color: #fff;
+  }
+}
+
+.store-menu-page__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-height: 75vh;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.store-menu-page__row {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--admin-border-default);
+  border-radius: 0.5rem;
+
+  &.is-selected {
+    border-color: var(--admin-accent-blue, #2563eb);
+    box-shadow: inset 0 0 0 1px var(--admin-accent-blue, #2563eb);
+  }
+
+  &.is-hidden .store-menu-page__label {
+    text-decoration: line-through;
+  }
+}
+
+.store-menu-page__name {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-width: 0;
+  padding: 0.5rem 0.625rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: start;
+  cursor: pointer;
+
+  img {
+    width: 1.25rem;
+    height: 1.25rem;
+    object-fit: contain;
+  }
+}
+
+.store-menu-page__label {
+  overflow-wrap: anywhere;
+}
+
+.store-menu-page__state {
+  color: var(--admin-text-secondary);
+  font-size: 0.75rem;
+
+  &.is-problem {
+    padding: 0.0625rem 0.375rem;
+    border: 1px solid #d97706;
+    border-radius: 0.375rem;
+    color: inherit;
+  }
+}
+
+.store-menu-page__tools {
+  display: flex;
+
+  button {
+    width: 2rem;
+    height: 2.25rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+  }
+}
+
+.store-menu-page__form {
+  margin: 0;
+  padding: 0.875rem;
+  border: 1px solid var(--admin-border-default);
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+
+  legend {
+    padding-inline: 0.375rem;
+    font-weight: 700;
+  }
+
+  label:not(.store-menu-page__check) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  input[type='color'] {
+    width: 3.5rem;
+    height: 2.25rem;
+    padding: 0.125rem;
+  }
+}
+
+.store-menu-page__check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.store-menu-page__filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.store-menu-page__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+
+  input {
+    min-width: 0;
+  }
+}
+
+.store-menu-page__preview {
+  max-height: 80vh;
+  padding: 0.75rem;
+  overflow: auto;
+  border: 1px solid var(--admin-border-default);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-block-end: 0.75rem;
+  }
+
+  header span {
+    display: flex;
+    gap: 0.25rem;
+  }
+}
+
+.store-menu-page__tab:focus-visible,
+.store-menu-page__name:focus-visible,
+.store-menu-page__tools button:focus-visible {
+  outline: 2px solid var(--admin-accent-blue, #2563eb);
+  outline-offset: 1px;
+}

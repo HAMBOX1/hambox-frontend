@@ -1,6 +1,9 @@
 <header class="mobile-top-bar" [class.mobile-top-bar--checkout]="mode() === 'checkout'" [class.mobile-top-bar--titled]="showPageTitle()">
   <div class="mobile-top-bar__inner">
     <div class="mobile-top-bar__slot mobile-top-bar__slot--start">
+      @if (mode() !== 'checkout' && !showPageTitle()) {
+        <app-store-menu [iconOnly]="true" />
+      }
       @if (showBackButton()) {
         <button
           type="button"

@@ -12,6 +12,7 @@ describe('storefront selection', () => {
     const selection: StorefrontSelection = {
       searchTerm: 'halo', section: 'games', sort: 'price-asc', categoryIds: ['games', 'pass'], minPrice: 5, maxPrice: 40.5, inStockOnly: true,
       attributes: { region: ['us', 'uk'], 'game-mode': ['multiplayer'] },
+      pinned: ['region'],
     };
 
     expect(read(writeSelection(selection))).toEqual(selection);
@@ -59,5 +60,14 @@ describe('storefront selection', () => {
     const selection = { ...read({ q: 'halo', section: 'games', sort: 'newest', category: 'games' }), minPrice: 0, inStockOnly: true, attributes: { a: ['1', '2'] } };
     expect(countSelected(selection)).toBe(5);
     expect(clearSelection(selection)).toEqual({ ...EMPTY_SELECTION, searchTerm: 'halo', section: 'games', sort: 'newest' });
+  });
+
+  it('keeps the filters of a menu link pinned in the address until they are cleared', () => {
+    const pinned = { ...EMPTY_SELECTION, attributes: { brand: ['amazon'], region: ['us'] }, pinned: ['brand'] };
+    const params = writeSelection(pinned);
+    expect(readSelection((name) => params[name] ?? null)).toEqual(pinned);
+    const cleared = writeSelection(toggleValue(pinned, 'brand', 'amazon', true));
+    expect(readSelection((name) => cleared[name] ?? null)).toMatchObject({ attributes: { region: ['us'] }, pinned: [] });
+    expect(readSelection((name) => (name === 'f' ? '{"p":["brand",5]}' : null)).pinned).toEqual([]);
   });
 });

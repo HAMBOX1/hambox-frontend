@@ -20,3 +20,14 @@
   flex-direction: column;
   overflow: hidden;
 }
+
+// The history link above the form keeps its height; only the form scrolls.
+::ng-deep .category-list-page__edit-drawer .p-drawer-content > a {
+  flex-shrink: 0;
+}
+
+::ng-deep .category-list-page__edit-drawer .p-drawer-content > app-category-create-form {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}

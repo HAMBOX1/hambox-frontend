@@ -6,6 +6,7 @@ import { CartNavWidgetComponent } from '../../../cart/components/cart-nav-widget
 import { LanguageSwitcherComponent } from '../../../../shared/components/language-switcher/language-switcher.component';
 import { CurrencySwitcherComponent } from '../../../../shared/components/currency-switcher/currency-switcher.component';
 import { ThemeToggleComponent } from '../../../../shared/components/theme-toggle/theme-toggle.component';
+import { StoreMenuComponent } from '../../../../shared/components/store-menu/store-menu.component';
 import { StorefrontSearchComponent } from '../../../../shared/components/storefront-search/storefront-search.component';
 import { StorefrontNavMode } from '../../../../shared/components/storefront-nav/storefront-nav.model';
 import { NavLink } from '../../models/storefront-home';
@@ -22,6 +23,7 @@ import { isStorefrontNavLinkActive, navLinkQueryParams } from '../../../../share
     LanguageSwitcherComponent,
     CurrencySwitcherComponent,
     StorefrontSearchComponent,
+    StoreMenuComponent,
     TranslatePipe,
   ],
   templateUrl: './top-nav-guest.component.html',

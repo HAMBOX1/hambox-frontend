@@ -50,7 +50,7 @@ describe('ProductsFacade', () => {
     const { facade, lists, panels } = setUp();
     void facade.apply(pick({ searchTerm: 'halo', section: 'games', categoryIds: ['games', 'pass'], minPrice: 5, inStockOnly: true, attributes: { region: ['us'] }, sort: 'price-asc' }));
 
-    const chosen = { searchTerm: 'halo', section: 'games', categoryIds: ['games', 'pass'], minPrice: 5, maxPrice: undefined, inStockOnly: true, attributes: { region: ['us'] } };
+    const chosen = { pinned: [], searchTerm: 'halo', section: 'games', categoryIds: ['games', 'pass'], minPrice: 5, maxPrice: undefined, inStockOnly: true, attributes: { region: ['us'] } };
     expect(panels[0].query).toEqual(chosen);
     expect(lists[0].query).toEqual({ ...chosen, pageNumber: 1, pageSize: 24, sortBy: 'PriceAsc' });
   });
@@ -139,6 +139,7 @@ describe('ProductsFacade', () => {
     await facade.loadCategories();
     const selection = pick({ categoryIds: ['games'], minPrice: 5, inStockOnly: true, attributes: { region: ['us'] } });
     void facade.apply(selection);
+    expect(facade.chips().map((c) => c.id)).not.toContain('region:us'); // never by its inner name while the panel is on its way
     await panels[0].answer(panel({ appliedAttributes: { region: ['us'] } }));
 
     expect(facade.chips().map((c) => c.label ?? `${c.labelKey} ${c.value ?? ''}`.trim())).toEqual([

@@ -13,6 +13,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { Auth } from '../../../features/auth/services/auth';
 import { StorefrontNavMode } from '../storefront-nav/storefront-nav.model';
+import { StoreMenuComponent } from '../store-menu/store-menu.component';
 import { StorefrontSearchComponent } from '../storefront-search/storefront-search.component';
 import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
 import { NotificationBellComponent } from '../notification-bell/notification-bell.component';
@@ -28,6 +29,7 @@ import { HamboxBottomSheetComponent } from '../hambox-bottom-sheet/hambox-bottom
     RouterLink,
     TranslatePipe,
     StorefrontSearchComponent,
+    StoreMenuComponent,
     ThemeToggleComponent,
     NotificationBellComponent,
     AccountMenuComponent,

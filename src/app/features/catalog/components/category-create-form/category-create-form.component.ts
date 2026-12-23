@@ -119,6 +119,7 @@ export class CategoryCreateFormComponent {
     parentId: this.fb.control<string | null>(null),
     isActive: [true],
     isDraft: [false],
+    showWhenEmpty: [false],
     descriptionHtml: [''],
     iconUrl: this.fb.control<string | null>(null),
     newParent: this.fb.nonNullable.group({
@@ -153,6 +154,7 @@ export class CategoryCreateFormComponent {
           categoryType: parentId ? 'child' : 'root',
           parentId,
           isActive: editing ? category.isActive : true,
+          showWhenEmpty: editing ? (category.showWhenEmpty ?? false) : false,
           isDraft: editing ? (category.isDraft ?? false) : false,
           descriptionHtml: editing ? (category.descriptionHtml ?? '') : '',
           iconUrl: editing ? (category.iconUrl ?? null) : null,
@@ -452,6 +454,9 @@ export class CategoryCreateFormComponent {
 
   protected submit(): void {
     this.form.markAllAsTouched();
+    if (this.form.controls.slug.invalid) {
+      this.advancedCollapsed.set(false); // its message is in there; otherwise Save would seem to do nothing
+    }
 
     if (this.form.invalid || this.submitting()) {
       return;
@@ -466,6 +471,7 @@ export class CategoryCreateFormComponent {
         slug: value.slug,
         isActive: value.isActive,
         isDraft: value.isDraft,
+        showWhenEmpty: value.showWhenEmpty,
         parentId: value.parentId,
         descriptionHtml: value.descriptionHtml.trim() || null,
         iconUrl: value.iconUrl || null,

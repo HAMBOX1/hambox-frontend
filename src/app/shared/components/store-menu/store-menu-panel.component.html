@@ -1,0 +1,120 @@
+@if (menu().tabs.length > 1) {
+  <div class="menu__tabs" role="group" [attr.aria-label]="'STORE_MENU.SECTIONS' | translate">
+    @for (t of menu().tabs; track t.key) {
+      <button type="button" class="menu__tab" [class.is-active]="tab()?.key === t.key" [attr.aria-pressed]="tab()?.key === t.key" (click)="openTab(t.key)">
+        {{ 'STORE_MENU.TABS.' + t.key | translate }}
+      </button>
+    }
+  </div>
+}
+
+@if (tab(); as open) {
+  <ul class="menu__list">
+    @for (node of open.items; track node.id) {
+      <ng-container [ngTemplateOutlet]="entry" [ngTemplateOutletContext]="{ $implicit: node, top: true }" />
+    }
+  </ul>
+}
+
+@if (menu().service.length) {
+  <ul class="menu__list menu__list--service">
+    @for (node of menu().service; track node.id) {
+      <ng-container [ngTemplateOutlet]="entry" [ngTemplateOutletContext]="{ $implicit: node, top: false }" />
+    }
+  </ul>
+}
+
+<ng-template #entry let-node let-top="top">
+  @if (node.kind === 'brands') {
+    <li class="menu__brands">
+      <label class="menu__search">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <input type="search" [value]="search()" (input)="search.set($any($event.target).value)" [placeholder]="'STORE_MENU.SEARCH_BRANDS' | translate" [attr.aria-label]="'STORE_MENU.SEARCH_BRANDS' | translate" />
+      </label>
+      @for (group of brandGroups(node); track group.letter) {
+        <h3 class="menu__letter">{{ group.letter }}</h3>
+        <ul class="menu__list">
+          @for (brand of group.brands; track brand.id) {
+            <ng-container [ngTemplateOutlet]="entry" [ngTemplateOutletContext]="{ $implicit: brand, top: true }" />
+          }
+        </ul>
+      } @empty {
+        <p class="menu__none" role="status">{{ 'STORE_MENU.NO_BRANDS' | translate }}</p>
+      }
+    </li>
+  } @else if (node.kind === 'banner') {
+    <li class="menu__banner-row">
+      @if (href(node); as to) {
+        <a class="menu__banner" [href]="to" [attr.target]="isExternal(to) ? '_blank' : null" [attr.rel]="isExternal(to) ? 'noopener noreferrer' : null" [style.background-color]="node.backgroundColor" [style.color]="node.textColor" (click)="follow($event, to)">
+          <ng-container [ngTemplateOutlet]="banner" [ngTemplateOutletContext]="{ $implicit: node }" />
+        </a>
+      } @else if (node.opensTab) {
+        <button type="button" class="menu__banner" [style.background-color]="node.backgroundColor" [style.color]="node.textColor" (click)="openTab(node.opensTab)">
+          <ng-container [ngTemplateOutlet]="banner" [ngTemplateOutletContext]="{ $implicit: node }" />
+        </button>
+      } @else {
+        <div class="menu__banner" [style.background-color]="node.backgroundColor" [style.color]="node.textColor">
+          <ng-container [ngTemplateOutlet]="banner" [ngTemplateOutletContext]="{ $implicit: node }" />
+        </div>
+      }
+    </li>
+  } @else {
+    <li class="menu__item" [class.menu__item--top]="top">
+      @if (node.children.length) {
+        <button type="button" class="menu__row" [style.background-color]="node.backgroundColor" [style.color]="node.textColor" [attr.aria-expanded]="isOpen(node.id)" (click)="toggle(node.id)">
+          <ng-container [ngTemplateOutlet]="face" [ngTemplateOutletContext]="{ $implicit: node }" />
+          <i class="pi pi-chevron-down menu__chevron" [class.is-open]="isOpen(node.id)" aria-hidden="true"></i>
+        </button>
+        @if (isOpen(node.id)) {
+          <ul class="menu__list menu__list--inside">
+            @if (viewAll(node); as all) {
+              <li class="menu__item">
+                <a class="menu__row menu__row--all" [href]="all" [attr.target]="isExternal(all) ? '_blank' : null" [attr.rel]="isExternal(all) ? 'noopener noreferrer' : null" [attr.aria-label]="('STORE_MENU.VIEW_ALL' | translate) + ': ' + label(node)" (click)="follow($event, all)">
+                  <span class="menu__label">{{ 'STORE_MENU.VIEW_ALL' | translate }}</span>
+                </a>
+              </li>
+            }
+            @for (child of node.children; track child.id) {
+              <ng-container [ngTemplateOutlet]="entry" [ngTemplateOutletContext]="{ $implicit: child, top: false }" />
+            }
+          </ul>
+        }
+      } @else if (href(node); as to) {
+        <a class="menu__row" [href]="to" [attr.target]="isExternal(to) ? '_blank' : null" [attr.rel]="isExternal(to) ? 'noopener noreferrer' : null" [style.background-color]="node.backgroundColor" [style.color]="node.textColor" (click)="follow($event, to)">
+          <ng-container [ngTemplateOutlet]="face" [ngTemplateOutletContext]="{ $implicit: node }" />
+          <i class="pi menu__chevron" [class.pi-external-link]="isExternal(to)" [class.pi-chevron-right]="!isExternal(to) && language() !== 'ar'" [class.pi-chevron-left]="!isExternal(to) && language() === 'ar'" aria-hidden="true"></i>
+        </a>
+      } @else if (node.opensTab) {
+        <button type="button" class="menu__row" [style.background-color]="node.backgroundColor" [style.color]="node.textColor" (click)="openTab(node.opensTab)">
+          <ng-container [ngTemplateOutlet]="face" [ngTemplateOutletContext]="{ $implicit: node }" />
+          <i class="pi menu__chevron" [class.pi-chevron-right]="language() !== 'ar'" [class.pi-chevron-left]="language() === 'ar'" aria-hidden="true"></i>
+        </button>
+      }
+    </li>
+  }
+</ng-template>
+
+<ng-template #face let-node>
+  @if (node.imageUrl) {
+    <img class="menu__icon" [src]="node.imageUrl" alt="" loading="lazy" />
+  } @else {
+    <span class="menu__dot" aria-hidden="true"></span>
+  }
+  <span class="menu__label">{{ label(node) }}</span>
+</ng-template>
+
+<ng-template #banner let-node>
+  @if (node.imageUrl) {
+    <img class="menu__banner-image" [src]="node.imageUrl" [alt]="label(node)" loading="lazy" />
+  }
+  @if (label(node) || text(node)) {
+    <span class="menu__banner-text">
+      @if (label(node)) {
+        <strong>{{ label(node) }}</strong>
+      }
+      @if (text(node)) {
+        <span>{{ text(node) }}</span>
+      }
+    </span>
+  }
+</ng-template>

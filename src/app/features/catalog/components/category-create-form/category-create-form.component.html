@@ -307,6 +307,13 @@
       </div>
     }
 
+    @if (mode() === 'edit') {
+      <div class="admin-field admin-field--checkbox category-create-form__visibility">
+        <p-checkbox formControlName="showWhenEmpty" inputId="category-show-empty" [binary]="true" />
+        <label for="category-show-empty">{{ 'ADMIN.CATALOG_UI.SHOW_WHEN_EMPTY' | translate }}</label>
+      </div>
+    }
+
     <app-admin-section-card [title]="'ADMIN.CATALOG_UI.ADVANCED' | translate" [collapsible]="true" [(collapsed)]="advancedCollapsed">
       <div class="admin-field">
         <label class="admin-field__label" for="category-slug">{{ 'ADMIN.CATALOG_UI.SLUG' | translate }}</label>

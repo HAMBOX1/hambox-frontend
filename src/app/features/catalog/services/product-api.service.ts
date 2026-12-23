@@ -111,6 +111,10 @@ export class ProductApiService {
       params['attributes'] = attributes;
     }
 
+    if (query.pinned?.length) {
+      params['pinned'] = query.pinned.join(',');
+    }
+
     if (query.minPrice !== undefined) {
       params['minPrice'] = query.minPrice;
     }

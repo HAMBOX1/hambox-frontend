@@ -16,7 +16,10 @@
           {{ 'NAVBAR.SECURE_CHECKOUT' | translate }}
         </p>
       } @else {
-        <app-storefront-search class="storefront-nav__search-host" />
+        <div class="storefront-nav__find">
+          <app-store-menu />
+          <app-storefront-search class="storefront-nav__search-host" />
+        </div>
       }
 
       <div class="storefront-nav__actions">

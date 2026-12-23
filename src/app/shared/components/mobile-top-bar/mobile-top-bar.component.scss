@@ -18,7 +18,7 @@
 
 .mobile-top-bar__inner {
   display: grid;
-  grid-template-columns: 72px 1fr 72px;
+  grid-template-columns: 84px minmax(0, 1fr) 84px;
   align-items: center;
   gap: 8px;
   min-height: 56px;
@@ -40,6 +40,10 @@
 }
 
 .mobile-top-bar__logo {
+  // What the two buttons on each side leave free, so the name never slides under them on a small phone.
+  --wordmark-size: min(1.75rem, calc((100vw - 216px) / 5.2));
+  --wordmark-width: min(11rem, calc(100vw - 216px));
+
   display: flex;
   align-items: center;
   justify-content: center;
