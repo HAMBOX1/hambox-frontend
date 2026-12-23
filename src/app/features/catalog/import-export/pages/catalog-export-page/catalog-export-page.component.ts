@@ -16,8 +16,9 @@ import {
 import { adminBreadcrumbs } from '../../../../../shared/components/admin/admin-breadcrumb.helpers';
 import { CatalogExportScope, CatalogPackageFormat, CatalogPackageOptions, defaultCatalogPackageOptions } from '../../models/import-export.model';
 import { CatalogImportExportFacade } from '../../services/catalog-import-export.facade';
-
-import { TranslateService } from '@ngx-translate/core';
+
+
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 type ExportScopeMode = 'entire' | 'filtered' | 'selected';
 
 @Component({
@@ -33,112 +34,112 @@ type ExportScopeMode = 'entire' | 'filtered' | 'selected';
     AdminPageHeaderComponent,
     AdminSectionCardComponent,
     AdminProgressBarComponent,
+    TranslatePipe,
   ],
   providers: [CatalogImportExportFacade, MessageService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p-toast />
     <app-admin-page-header
-      title="Export Catalog"
-      subtitle="Bundle products, categories, variants, inventory, and more into a downloadable package for backup or migration to another HAMBOX site."
+      [title]="'ADMIN.CATALOG_EXPORT.TITLE' | translate"
+      [subtitle]="'ADMIN.CATALOG_EXPORT.SUBTITLE' | translate"
       [breadcrumbs]="breadcrumbs"
     />
 
-    <app-admin-section-card title="Scope" description="What should be exported?">
+    <app-admin-section-card [title]="'ADMIN.CATALOG_EXPORT.SCOPE' | translate" [description]="'ADMIN.CATALOG_EXPORT.SCOPE_TEXT' | translate">
       <div class="export-page__radio-group">
         <p-radiobutton name="scope" inputId="scope-entire" value="entire" [ngModel]="scopeMode()" (ngModelChange)="scopeMode.set($event)" />
-        <label for="scope-entire">Entire catalog</label>
+        <label for="scope-entire">{{ 'ADMIN.CATALOG_EXPORT.ENTIRE' | translate }}</label>
       </div>
       <div class="export-page__radio-group">
         <p-radiobutton name="scope" inputId="scope-filtered" value="filtered" [ngModel]="scopeMode()" (ngModelChange)="scopeMode.set($event)" />
-        <label for="scope-filtered">Filtered results{{ listScope() ? ' (' + listCount() + ')' : '' }}</label>
+        <label for="scope-filtered">{{ 'ADMIN.CATALOG_EXPORT.FILTERED' | translate }}{{ listScope() ? ' (' + listCount() + ')' : '' }}</label>
       </div>
       @if (scopeMode() === 'selected' || selectedProductIds().length > 0) {
         <div class="export-page__radio-group">
           <p-radiobutton name="scope" inputId="scope-selected" value="selected" [ngModel]="scopeMode()" (ngModelChange)="scopeMode.set($event)" />
-          <label for="scope-selected">Selected products ({{ selectedProductIds().length }})</label>
+          <label for="scope-selected">{{ 'ADMIN.CATALOG_EXPORT.SELECTED' | translate: { count: selectedProductIds().length } }}</label>
         </div>
       }
 
       @if (scopeMode() === 'filtered' && !listScope()) {
         <div class="export-page__filter-row">
-          <input pInputText type="text" placeholder="Search term" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" />
+          <input pInputText type="text" [placeholder]="'ADMIN.CATALOG_EXPORT.SEARCH' | translate" [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" />
         </div>
       }
     </app-admin-section-card>
 
-    <app-admin-section-card title="Format" description="Choose the package format.">
+    <app-admin-section-card [title]="'ADMIN.CATALOG_EXPORT.FORMAT' | translate" [description]="'ADMIN.CATALOG_EXPORT.FORMAT_TEXT' | translate">
       <div class="export-page__radio-group">
         <p-radiobutton name="format" inputId="format-hambox" value="Hambox" [ngModel]="format()" (ngModelChange)="format.set($event)" />
-        <label for="format-hambox">HAMBOX Package (.hambox) — full catalog, primary format</label>
+        <label for="format-hambox">{{ 'ADMIN.CATALOG_EXPORT.HAMBOX' | translate }}</label>
       </div>
       <div class="export-page__radio-group">
         <p-radiobutton name="format" inputId="format-xlsx" value="Xlsx" [ngModel]="format()" (ngModelChange)="format.set($event)" />
-        <label for="format-xlsx">Excel (.xlsx) — products only</label>
+        <label for="format-xlsx">{{ 'ADMIN.CATALOG_EXPORT.XLSX' | translate }}</label>
       </div>
       <div class="export-page__radio-group">
         <p-radiobutton name="format" inputId="format-csv" value="Csv" [ngModel]="format()" (ngModelChange)="format.set($event)" />
-        <label for="format-csv">CSV — products only</label>
+        <label for="format-csv">{{ 'ADMIN.CATALOG_EXPORT.CSV' | translate }}</label>
       </div>
     </app-admin-section-card>
 
     @if (format() === 'Hambox') {
-      <app-admin-section-card title="Include" description="What should the package contain?">
+      <app-admin-section-card [title]="'ADMIN.CATALOG_EXPORT.INCLUDE' | translate" [description]="'ADMIN.CATALOG_EXPORT.INCLUDE_TEXT' | translate">
         <div class="export-page__checkbox-grid">
           <div class="export-page__checkbox-item">
-            <p-checkbox [binary]="true" inputId="opt-categories" [ngModel]="options().includeCategories" (ngModelChange)="patchOption('includeCategories', $event)" label="Categories" />
-            <p class="export-page__checkbox-hint">Category tree for every included product, plus parent categories needed to keep it valid.</p>
+            <p-checkbox [binary]="true" inputId="opt-categories" [ngModel]="options().includeCategories" (ngModelChange)="patchOption('includeCategories', $event)" /> <label for="opt-categories">{{ 'ADMIN.CATALOG_EXPORT.CATEGORIES' | translate }}</label>
+            <p class="export-page__checkbox-hint">{{ 'ADMIN.CATALOG_EXPORT.CATEGORIES_HINT' | translate }}</p>
           </div>
           <div class="export-page__checkbox-item">
-            <p-checkbox [binary]="true" inputId="opt-variants" [ngModel]="options().includeVariants" (ngModelChange)="patchOption('includeVariants', $event)" label="Variants" />
-            <p class="export-page__checkbox-hint">Option groups, options, and SKU variants. Required for Inventory and Digital Codes below.</p>
+            <p-checkbox [binary]="true" inputId="opt-variants" [ngModel]="options().includeVariants" (ngModelChange)="patchOption('includeVariants', $event)" /> <label for="opt-variants">{{ 'ADMIN.CATALOG_EXPORT.VARIANTS' | translate }}</label>
+            <p class="export-page__checkbox-hint">{{ 'ADMIN.CATALOG_EXPORT.VARIANTS_HINT' | translate }}</p>
           </div>
           <div class="export-page__checkbox-item">
-            <p-checkbox [binary]="true" inputId="opt-inventory" [ngModel]="options().includeInventory" [disabled]="options().includeDigitalCodes" (ngModelChange)="patchOption('includeInventory', $event)" label="Inventory" />
-            <p class="export-page__checkbox-hint">Stock quantities. Locked on while Digital Codes is checked, since codes live inside inventory batches.</p>
+            <p-checkbox [binary]="true" inputId="opt-inventory" [ngModel]="options().includeInventory" [disabled]="options().includeDigitalCodes" (ngModelChange)="patchOption('includeInventory', $event)" /> <label for="opt-inventory">{{ 'ADMIN.CATALOG_EXPORT.INVENTORY' | translate }}</label>
+            <p class="export-page__checkbox-hint">{{ 'ADMIN.CATALOG_EXPORT.INVENTORY_HINT' | translate }}</p>
           </div>
           <div class="export-page__checkbox-item">
-            <p-checkbox [binary]="true" inputId="opt-codes" [ngModel]="options().includeDigitalCodes" (ngModelChange)="onDigitalCodesChange($event)" label="Digital Codes" />
-            <p class="export-page__checkbox-hint">Actual redemption codes, serials, and PINs — sensitive, see Security below.</p>
+            <p-checkbox [binary]="true" inputId="opt-codes" [ngModel]="options().includeDigitalCodes" (ngModelChange)="onDigitalCodesChange($event)" /> <label for="opt-codes">{{ 'ADMIN.CATALOG_EXPORT.CODES' | translate }}</label>
+            <p class="export-page__checkbox-hint">{{ 'ADMIN.CATALOG_EXPORT.CODES_HINT' | translate }}</p>
           </div>
           <div class="export-page__checkbox-item">
-            <p-checkbox [binary]="true" inputId="opt-images" [ngModel]="options().includeImages" (ngModelChange)="patchOption('includeImages', $event)" label="Images" />
-            <p class="export-page__checkbox-hint">Product image files, bundled into the package.</p>
+            <p-checkbox [binary]="true" inputId="opt-images" [ngModel]="options().includeImages" (ngModelChange)="patchOption('includeImages', $event)" /> <label for="opt-images">{{ 'ADMIN.CATALOG_EXPORT.IMAGES' | translate }}</label>
+            <p class="export-page__checkbox-hint">{{ 'ADMIN.CATALOG_EXPORT.IMAGES_HINT' | translate }}</p>
           </div>
           <div class="export-page__checkbox-item">
-            <p-checkbox [binary]="true" inputId="opt-localization" [ngModel]="options().includeLocalization" (ngModelChange)="patchOption('includeLocalization', $event)" label="Localization" />
-            <p class="export-page__checkbox-hint">Arabic name and description fields, in addition to the English ones.</p>
+            <p-checkbox [binary]="true" inputId="opt-localization" [ngModel]="options().includeLocalization" (ngModelChange)="patchOption('includeLocalization', $event)" /> <label for="opt-localization">{{ 'ADMIN.CATALOG_EXPORT.LOCALIZATION' | translate }}</label>
+            <p class="export-page__checkbox-hint">{{ 'ADMIN.CATALOG_EXPORT.LOCALIZATION_HINT' | translate }}</p>
           </div>
           <div class="export-page__checkbox-item">
-            <p-checkbox [binary]="true" inputId="opt-suppliers" [ngModel]="options().includeSuppliers" (ngModelChange)="patchOption('includeSuppliers', $event)" label="Suppliers" />
-            <p class="export-page__checkbox-hint">Supplier product mappings, buying prices and priority, and each variant's cost price in the Pricing sheet — internal cost data.</p>
+            <p-checkbox [binary]="true" inputId="opt-suppliers" [ngModel]="options().includeSuppliers" (ngModelChange)="patchOption('includeSuppliers', $event)" /> <label for="opt-suppliers">{{ 'ADMIN.CATALOG_EXPORT.SUPPLIERS' | translate }}</label>
+            <p class="export-page__checkbox-hint">{{ 'ADMIN.CATALOG_EXPORT.SUPPLIERS_HINT' | translate }}</p>
           </div>
           <div class="export-page__checkbox-item">
-            <p-checkbox [binary]="true" inputId="opt-collections" [ngModel]="options().includeCollections" (ngModelChange)="patchOption('includeCollections', $event)" label="Internal Categories" />
-            <p class="export-page__checkbox-hint">Internal, owner-only category tree and each product's internal category assignments. Never customer-facing. Import/export column: Collections.</p>
+            <p-checkbox [binary]="true" inputId="opt-collections" [ngModel]="options().includeCollections" (ngModelChange)="patchOption('includeCollections', $event)" /> <label for="opt-collections">{{ 'ADMIN.CATALOG_EXPORT.COLLECTIONS' | translate }}</label>
+            <p class="export-page__checkbox-hint">{{ 'ADMIN.CATALOG_EXPORT.COLLECTIONS_HINT' | translate }}</p>
           </div>
         </div>
       </app-admin-section-card>
 
-      <app-admin-section-card title="Security" description="Digital codes are sensitive — protect them if this package leaves your infrastructure.">
+      <app-admin-section-card [title]="'ADMIN.CATALOG_EXPORT.SECURITY' | translate" [description]="'ADMIN.CATALOG_EXPORT.SECURITY_TEXT' | translate">
         <div class="export-page__checkbox-grid">
           <div class="export-page__checkbox-item">
-            <p-checkbox [binary]="true" inputId="opt-encrypt" [ngModel]="encryptCodes()" [disabled]="!options().includeDigitalCodes" (ngModelChange)="encryptCodes.set($event)" label="Encrypt digital codes" />
-            <p class="export-page__checkbox-hint">
-              Scrambles just the codes file inside the package with the password below — the rest of the package (products, images, etc.) stays readable.
+            <p-checkbox [binary]="true" inputId="opt-encrypt" [ngModel]="encryptCodes()" [disabled]="!options().includeDigitalCodes" (ngModelChange)="encryptCodes.set($event)" /> <label for="opt-encrypt">{{ 'ADMIN.CATALOG_EXPORT.ENCRYPT' | translate }}</label>
+            <p class="export-page__checkbox-hint">{{ 'ADMIN.CATALOG_EXPORT.ENCRYPT_HINT' | translate }}
               @if (!options().includeDigitalCodes) {
-                Enable "Digital Codes" under Include to use this.
+                {{ 'ADMIN.CATALOG_EXPORT.ENCRYPT_OFF' | translate }}
               }
             </p>
           </div>
           <div class="export-page__checkbox-item">
-            <p-checkbox [binary]="true" inputId="opt-password" [ngModel]="passwordProtect()" (ngModelChange)="passwordProtect.set($event)" label="Password-protect the package" />
-            <p class="export-page__checkbox-hint">Encrypts the entire .hambox file — nobody can even open the package without the password. Independent of the option above; use both for double protection.</p>
+            <p-checkbox [binary]="true" inputId="opt-password" [ngModel]="passwordProtect()" (ngModelChange)="passwordProtect.set($event)" /> <label for="opt-password">{{ 'ADMIN.CATALOG_EXPORT.PROTECT' | translate }}</label>
+            <p class="export-page__checkbox-hint">{{ 'ADMIN.CATALOG_EXPORT.PROTECT_HINT' | translate }}</p>
           </div>
         </div>
         @if (encryptCodes() || passwordProtect()) {
           <div class="export-page__filter-row">
-            <p-password [ngModel]="packagePassword()" (ngModelChange)="packagePassword.set($event)" [feedback]="false" [toggleMask]="true" placeholder="Package password (min. 6 characters)" />
+            <p-password [ngModel]="packagePassword()" (ngModelChange)="packagePassword.set($event)" [feedback]="false" [toggleMask]="true" [placeholder]="'ADMIN.CATALOG_EXPORT.PASSWORD' | translate" />
           </div>
         }
       </app-admin-section-card>
@@ -147,14 +148,14 @@ type ExportScopeMode = 'entire' | 'filtered' | 'selected';
     <div class="export-page__actions">
       <button type="button" class="export-page__primary-button" [disabled]="exportState().status === 'running'" (click)="startExport()">
         @if (exportState().status === 'running') {
-          Exporting…
+          {{ 'ADMIN.CATALOG_EXPORT.EXPORTING' | translate }}
         } @else {
-          Start Export
+          {{ 'ADMIN.CATALOG_EXPORT.START' | translate }}
         }
       </button>
 
       @if (canDownload()) {
-        <button type="button" class="export-page__secondary-button" (click)="download()">Download</button>
+        <button type="button" class="export-page__secondary-button" (click)="download()">{{ 'ADMIN.CATALOG_EXPORT.DOWNLOAD' | translate }}</button>
       }
     </div>
 
@@ -162,10 +163,10 @@ type ExportScopeMode = 'entire' | 'filtered' | 'selected';
       @if (exportState().job; as job) {
         <app-admin-progress-bar
           [percent]="job.progressPercent"
-          [label]="exportState().status === 'done' ? 'Export complete' : 'Building package…'"
+          [label]="(exportState().status === 'done' ? 'ADMIN.CATALOG_EXPORT.COMPLETE' : 'ADMIN.CATALOG_EXPORT.BUILDING') | translate"
         />
       } @else {
-        <app-admin-progress-bar [indeterminate]="true" label="Starting export…" />
+        <app-admin-progress-bar [indeterminate]="true" [label]="'ADMIN.CATALOG_EXPORT.STARTING' | translate" />
       }
     }
 
@@ -189,12 +190,15 @@ type ExportScopeMode = 'entire' | 'filtered' | 'selected';
       gap: 1rem 1.5rem;
     }
     .export-page__checkbox-item {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-content: start;
+      align-items: center;
+      gap: 0.25rem 0.5rem;
     }
     .export-page__checkbox-hint {
-      margin: 0 0 0 1.75rem;
+      grid-column: 2;
+      margin: 0;
       font-size: 0.8125rem;
       color: var(--admin-text-secondary, var(--admin-text-muted));
     }

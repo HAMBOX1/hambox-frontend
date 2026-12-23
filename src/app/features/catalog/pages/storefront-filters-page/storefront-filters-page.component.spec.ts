@@ -70,7 +70,7 @@ describe('StorefrontFiltersPageComponent', () => {
     const page = open(StorefrontFiltersPageComponent, 'en');
     await page.settle(answer(true));
     const labels = () => [...page.host.querySelectorAll('app-catalog-sheet-actions button')].map((b) => b.getAttribute('aria-label'));
-    expect(labels()).toEqual(['Download the filter lists template', 'Export filter lists (Excel)', 'Import filter lists (Excel)']);
+    expect(labels()).toEqual(['Download the filter lists template', 'Export filter lists (Excel)', 'Export the filter lists of selected categories (Excel)', 'Import filter lists (Excel)']);
 
     page.host.querySelectorAll<HTMLButtonElement>('.store-filters__tab')[1].click();
     await page.settle(() => []);

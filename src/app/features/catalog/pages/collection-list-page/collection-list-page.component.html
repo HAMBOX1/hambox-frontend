@@ -7,7 +7,7 @@
     [breadcrumbs]="breadcrumbs"
     [compactActions]="true"
   >
-    <app-catalog-sheet-actions adminHeaderActions entityType="Collections" />
+    <app-catalog-sheet-actions adminHeaderActions entityType="Collections" [pickFrom]="parentOptions()" />
     <app-admin-icon-button
       adminHeaderActions
       *hamboxHasPermission="permissions.Catalog.Collections.Create"
@@ -74,6 +74,18 @@
   [style]="{ width: 'min(26rem, 92vw)' }"
   styleClass="collection-list-page__edit-drawer"
 >
+  @if (editingCollection(); as collection) {
+    <a
+      *hamboxHasPermission="permissions.Catalog.History.View"
+      pButton
+      size="small"
+      icon="pi pi-history"
+      severity="secondary"
+      [routerLink]="['/admin/catalog-history']"
+      [queryParams]="{ record: collection.id }"
+      [label]="'ADMIN.CATALOG_HISTORY.TITLE' | translate"
+    ></a>
+  }
   <app-collection-create-form
     mode="edit"
     [submitting]="updating()"

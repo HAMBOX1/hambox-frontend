@@ -96,6 +96,7 @@ export const CATALOG_IMPORT_EXPORT_API = {
   importLookups: '/api/v1/catalog/import/lookups',
   jobs: '/api/v1/catalog/import-export/jobs',
   job: (jobId: string) => `/api/v1/catalog/import-export/jobs/${jobId}`,
+  jobRows: (jobId: string) => `/api/v1/catalog/import-export/jobs/${jobId}/rows`,
   jobDownload: (jobId: string) => `/api/v1/catalog/import-export/jobs/${jobId}/download`,
 } as const;
 

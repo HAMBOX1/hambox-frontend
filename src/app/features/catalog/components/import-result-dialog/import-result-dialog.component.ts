@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -25,16 +25,6 @@ export class ImportResultDialogComponent {
 
   protected readonly duplicatesExpanded = signal(false);
   protected readonly copied = signal(false);
-
-  protected readonly summaryLine = computed(() => {
-    const result = this.result();
-    if (!result) {
-      return '';
-    }
-    return result.duplicateCount === 0
-      ? `${result.importedCount} codes imported successfully.`
-      : `${result.importedCount} imported • ${result.duplicateCount} skipped because they already exist.`;
-  });
 
   constructor() {
     effect(() => {

@@ -7,7 +7,7 @@
     [breadcrumbs]="breadcrumbs"
     [compactActions]="true"
   >
-    <app-catalog-sheet-actions adminHeaderActions entityType="Categories" />
+    <app-catalog-sheet-actions adminHeaderActions entityType="Categories" [pickFrom]="parentOptions()" />
     <app-admin-icon-button
       adminHeaderActions
       *hamboxHasPermission="permissions.Catalog.Categories.Create"

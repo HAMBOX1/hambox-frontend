@@ -1,4 +1,5 @@
 import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
+import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 
 import { ApiError } from '../../../../core/models/api-error.model';
@@ -54,6 +55,7 @@ interface ImportState {
 @Injectable()
 export class CatalogImportExportFacade implements OnDestroy {
   private readonly api = inject(CatalogImportExportApiService);
+  private readonly translate = inject(TranslateService);
 
   private readonly exportStateSignal = signal<ExportState>({ status: 'idle', job: null, error: null });
   private readonly importStateSignal = signal<ImportState>({
@@ -99,6 +101,10 @@ export class CatalogImportExportFacade implements OnDestroy {
   private selectedJobPollHandle: ReturnType<typeof setInterval> | null = null;
   private selectedJobPollTargetId: string | null = null;
 
+  private text(key: string): string {
+    return this.translate.instant(`ADMIN.CATALOG_IMPORT.ERROR.${key}`) as string;
+  }
+
   ngOnDestroy(): void {
     this.stopPolling();
   }
@@ -112,7 +118,7 @@ export class CatalogImportExportFacade implements OnDestroy {
       const jobId = await firstValueFrom(this.api.exportCatalog(request));
       this.pollExportJob(jobId);
     } catch (error) {
-      this.exportStateSignal.set({ status: 'error', job: null, error: extractErrorDetail(error, 'Unable to start the export.') });
+      this.exportStateSignal.set({ status: 'error', job: null, error: extractErrorDetail(error, this.text('EXPORT_START')) });
     }
   }
 
@@ -143,7 +149,7 @@ export class CatalogImportExportFacade implements OnDestroy {
         this.exportStateSignal.update((state) => ({ ...state, job }));
       } catch {
         this.stopPolling('export');
-        this.exportStateSignal.set({ status: 'error', job: null, error: 'Lost connection while exporting.' });
+        this.exportStateSignal.set({ status: 'error', job: null, error: this.text('EXPORT_LOST') });
       }
     };
 
@@ -213,7 +219,7 @@ export class CatalogImportExportFacade implements OnDestroy {
       this.importStateSignal.update((state) => ({
         ...state,
         loading: false,
-        error: extractErrorDetail(error, 'Unable to upload this file.'),
+        error: extractErrorDetail(error, this.text('UPLOAD')),
       }));
     }
   }
@@ -246,7 +252,7 @@ export class CatalogImportExportFacade implements OnDestroy {
         ...state,
         validation: null,
         loading: false,
-        error: extractErrorDetail(error, 'Unable to validate this file.'),
+        error: extractErrorDetail(error, this.text('VALIDATE')),
       }));
     }
   }
@@ -337,7 +343,7 @@ export class CatalogImportExportFacade implements OnDestroy {
         ...state,
         step: 'strategy',
         loading: false,
-        error: extractErrorDetail(error, 'Unable to start the import.'),
+        error: extractErrorDetail(error, this.text('START')),
       }));
     }
   }
@@ -362,7 +368,7 @@ export class CatalogImportExportFacade implements OnDestroy {
         this.importStateSignal.update((state) => ({
           ...state,
           loading: false,
-          error: 'Lost connection while importing.',
+          error: this.text('LOST'),
         }));
       }
     };
@@ -380,7 +386,7 @@ export class CatalogImportExportFacade implements OnDestroy {
     try {
       this.jobListStateSignal.set(await firstValueFrom(this.api.listJobs(params)));
     } catch {
-      this.jobListErrorSignal.set('Unable to load import/export jobs.');
+      this.jobListErrorSignal.set(this.text('JOBS'));
     } finally {
       this.jobListLoadingSignal.set(false);
     }

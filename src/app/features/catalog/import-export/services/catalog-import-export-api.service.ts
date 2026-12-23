@@ -12,7 +12,9 @@ import {
   CatalogImportEntityType,
   CatalogImportMode,
   CatalogImportLookups,
+  CatalogImportOutcome,
   CatalogImportRowOverride,
+  CatalogImportRowsDto,
   CatalogImportValidationReport,
   CatalogPackageJobDto,
   CatalogPackageOptions,
@@ -123,6 +125,10 @@ export class CatalogImportExportApiService {
     }
 
     return this.api.get<PagedResult<CatalogPackageJobDto>>(CATALOG_IMPORT_EXPORT_API.jobs, { params: query });
+  }
+
+  getImportRows(jobId: string, outcome: CatalogImportOutcome | null, page: number, pageSize: number): Observable<CatalogImportRowsDto> {
+    return this.api.get<CatalogImportRowsDto>(CATALOG_IMPORT_EXPORT_API.jobRows(jobId), { params: { page, pageSize, ...(outcome ? { outcome } : {}) } });
   }
 
   downloadJobResult(jobId: string): Observable<Blob> {

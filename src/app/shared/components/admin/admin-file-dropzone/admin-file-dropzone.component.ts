@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 /** Drag-drop + click-to-browse file picker. Emits the raw File and lets the caller perform the actual upload — mirrors product-assets-upload's hand-rolled drag/drop pattern (no PrimeNG FileUploadModule is used anywhere in this app). */
 @Component({
   selector: 'app-admin-file-dropzone',
   standalone: true,
+  imports: [TranslatePipe],
   templateUrl: './admin-file-dropzone.component.html',
   styleUrl: './admin-file-dropzone.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -15,33 +15,33 @@
     <div class="import-result__summary">
       <i class="pi pi-check-circle import-result__summary-icon" aria-hidden="true"></i>
       <div>
-        <p class="import-result__summary-headline">{{ summaryLine() }}</p>
-        <p class="import-result__summary-sub">{{ result.totalSubmitted }} codes processed</p>
+        <p class="import-result__summary-headline">{{ (result.duplicateCount === 0 ? 'ADMIN.IMPORT_RESULT.ALL_IMPORTED' : 'ADMIN.IMPORT_RESULT.SOME_SKIPPED') | translate: { count: result.importedCount, imported: result.importedCount, skipped: result.duplicateCount } }}</p>
+        <p class="import-result__summary-sub">{{ 'ADMIN.IMPORT_RESULT.PROCESSED' | translate: { count: result.totalSubmitted } }}</p>
       </div>
     </div>
 
     <div class="import-result__stats">
       <div class="import-result__stat import-result__stat--success">
         <i class="pi pi-check" aria-hidden="true"></i>
-        <span>{{ result.importedCount }} new code(s) imported</span>
+        <span>{{ 'ADMIN.IMPORT_RESULT.NEW' | translate: { count: result.importedCount } }}</span>
       </div>
       @if (result.duplicateCount > 0) {
         <div class="import-result__stat import-result__stat--warn">
           <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-          <span>{{ result.duplicateCount }} duplicate code(s) skipped</span>
+          <span>{{ 'ADMIN.IMPORT_RESULT.DUPLICATES' | translate: { count: result.duplicateCount } }}</span>
         </div>
       }
       @if (result.invalidCount > 0) {
         <div class="import-result__stat import-result__stat--muted">
           <i class="pi pi-ban" aria-hidden="true"></i>
-          <span>{{ result.invalidCount }} blank line(s) skipped</span>
+          <span>{{ 'ADMIN.IMPORT_RESULT.BLANK' | translate: { count: result.invalidCount } }}</span>
         </div>
       }
     </div>
 
     @if (result.rejected?.length) {
       <div class="import-result__rejected">
-        <p><strong>Rejected lines ({{ result.rejected!.length }})</strong></p>
+        <p><strong>{{ 'ADMIN.IMPORT_RESULT.REJECTED' | translate: { count: result.rejected!.length } }}</strong></p>
         <ul class="import-result__list">
           @for (row of result.rejected!; track row.position) {
             <li class="import-result__item">
@@ -64,7 +64,7 @@
           (click)="duplicatesExpanded.set(!duplicatesExpanded())"
         >
           <i class="pi" [class.pi-chevron-down]="!duplicatesExpanded()" [class.pi-chevron-up]="duplicatesExpanded()"></i>
-          Duplicate Codes ({{ result.duplicateCount }})
+          {{ 'ADMIN.IMPORT_RESULT.DUPLICATE_LIST' | translate: { count: result.duplicateCount } }}
         </button>
 
         @if (duplicatesExpanded()) {
@@ -86,7 +86,7 @@
                 }
                 @if (dup.addedOnUtc) {
                   <span class="import-result__meta">
-                    Added <strong>{{ dup.addedOnUtc | date: 'medium' }}</strong>@if (dup.addedBy) { by <strong>{{ dup.addedBy }}</strong> }
+                    {{ 'ADMIN.IMPORT_RESULT.ADDED' | translate }} <strong>{{ dup.addedOnUtc | date: 'medium' }}</strong>@if (dup.addedBy) { {{ 'ADMIN.IMPORT_RESULT.BY' | translate }} <strong>{{ dup.addedBy }}</strong> }
                   </span>
                 }
               </li>

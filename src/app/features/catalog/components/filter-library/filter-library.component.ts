@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -9,6 +10,8 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { firstValueFrom } from 'rxjs';
 
 import { ApiError } from '../../../../core/models/api-error.model';
+import { PERMISSIONS } from '../../../../core/permissions/permission.constants';
+import { HasPermissionDirective } from '../../../../shared/directives/has-permission.directive';
 import {
   FilterDefinition,
   FilterLibraryApiService,
@@ -53,7 +56,7 @@ const EMPTY_FORM: FilterForm = {
 @Component({
   selector: 'app-filter-library',
   standalone: true,
-  imports: [DatePipe, FormsModule, TranslatePipe, ButtonModule, DialogModule, MultiSelectModule],
+  imports: [DatePipe, FormsModule, RouterLink, HasPermissionDirective, TranslatePipe, ButtonModule, DialogModule, MultiSelectModule],
   template: `
     <div class="library">
       <div class="library__head">
@@ -88,6 +91,17 @@ const EMPTY_FORM: FilterForm = {
                   </span>
                 </div>
                 <div class="library__actions">
+                  <a
+                    *hamboxHasPermission="permissions.Catalog.History.View"
+                    pButton
+                    icon="pi pi-history"
+                    severity="secondary"
+                    [text]="true"
+                    [routerLink]="['/admin/catalog-history']"
+                    [queryParams]="{ record: filter.id }"
+                    [attr.aria-label]="'ADMIN.CATALOG_HISTORY.TITLE' | translate"
+                    [title]="'ADMIN.CATALOG_HISTORY.TITLE' | translate"
+                  ></a>
                   <button pButton type="button" icon="pi pi-pencil" severity="secondary" [text]="true" [attr.aria-label]="'ADMIN.FILTER_SHEETS.LB_EDIT' | translate" [disabled]="!canEdit()" (click)="openEdit(filter)"></button>
                   <button pButton type="button" icon="pi pi-trash" severity="danger" [text]="true" [attr.aria-label]="'ADMIN.FILTER_SHEETS.LB_DELETE' | translate" [disabled]="!canEdit()" (click)="remove(filter)"></button>
                 </div>
@@ -366,6 +380,7 @@ const EMPTY_FORM: FilterForm = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FilterLibraryComponent implements OnInit {
+  protected readonly permissions = PERMISSIONS;
   private readonly api = inject(FilterLibraryApiService);
   private readonly messages = inject(MessageService);
   private readonly translate = inject(TranslateService);

@@ -43,6 +43,8 @@ export interface CatalogExportScope {
   readonly collectionId?: string;
   readonly selectAllMatching: boolean;
   readonly exportEntireCatalog: boolean;
+  /** Only these categories (or internal categories, or the filter lists of these categories). */
+  readonly recordIds?: readonly string[];
 }
 
 export interface CatalogExportRequest extends CatalogExportScope {
@@ -154,6 +156,27 @@ export interface CatalogPackageSummary {
   readonly movedCount?: number;
   readonly replacedCount?: number;
   readonly removedCount?: number;
+}
+
+export const CATALOG_IMPORT_OUTCOMES = ['Created', 'Updated', 'Moved', 'Replaced', 'Removed', 'Unchanged', 'Skipped', 'Failed', 'NotIncluded'] as const;
+export type CatalogImportOutcome = (typeof CATALOG_IMPORT_OUTCOMES)[number];
+
+/** What became of one row of the file. `reference` is what a later sheet has to call the record. */
+export interface CatalogImportRowOutcome {
+  readonly rowNumber: number;
+  readonly entityType: string;
+  readonly label: string;
+  readonly outcome: CatalogImportOutcome;
+  readonly reference: string | null;
+  readonly productId: string | null;
+  readonly messages: readonly string[];
+}
+
+/** A page of them; `counts` is always of the whole file. Empty for an import from before they were kept. */
+export interface CatalogImportRowsDto {
+  readonly items: readonly CatalogImportRowOutcome[];
+  readonly totalCount: number;
+  readonly counts: Readonly<Record<string, number>>;
 }
 
 export interface CatalogPackageJobDto {
