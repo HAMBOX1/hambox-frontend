@@ -411,6 +411,24 @@ describe('SupplierDetailPageComponent — edit mode (existing Bamboo supplier)',
     expect(c.settingsJsonError()).toBe('ADMIN.SUPPLIERS.DETAIL.ACCOUNT_ID_REQUIRED');
   });
 
+  it('the supplier-price switch goes back when the answer is no', async () => {
+    c.canEdit = true;
+    c.facade.detailState.set({ ...c.detail(), reportsUnitCost: true, useLiveCost: false });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const box = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.supplier-detail-page__live-cost input')!;
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.supplier-detail-page__live-cost p-toggleswitch')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(c.liveCostTarget()).toBe(true);
+
+    c.liveCostTarget.set(null);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(box().checked).toBe(false);
+  });
+
   it('moves the supplier-price switch only after a yes, and only once the server agrees', async () => {
     c.askLiveCost(true);
     fixture.detectChanges();

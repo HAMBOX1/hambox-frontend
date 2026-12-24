@@ -365,7 +365,7 @@
           <div class="supplier-detail-page__live-cost">
             <label class="supplier-detail-page__live-cost-switch">
               <p-toggleswitch
-                [ngModel]="d.useLiveCost ?? false"
+                [ngModel]="liveCostTarget() ?? d.useLiveCost ?? false"
                 (ngModelChange)="askLiveCost($event)"
                 [disabled]="!canEdit || actionLoading() || (!d.reportsUnitCost && !d.useLiveCost)"
               />

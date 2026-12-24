@@ -1,3 +1,8 @@
+:host ::ng-deep .p-tablist-active-bar {
+  // It lands under the wrong tab in Arabic; the chosen tab already has its own line.
+  display: none;
+}
+
 .price-search__panel {
   display: flex;
   flex-direction: column;
@@ -90,6 +95,8 @@
 }
 
 .price-offer__name {
+  // The name keeps its own direction, but sits on the side the page starts from.
+  align-self: flex-start;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -121,7 +128,12 @@
   .price-search__amount,
   .price-search__small {
     display: inline;
+    margin-inline-end: 0.25rem;
     font-weight: 600;
+  }
+
+  &[dir='auto'] {
+    width: fit-content;
   }
 }
 
@@ -169,6 +181,7 @@
 
 .price-search__asked {
   display: block;
+  width: fit-content;
   margin-block-end: 0.25rem;
   font-weight: 600;
 }
