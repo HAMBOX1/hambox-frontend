@@ -119,6 +119,10 @@
   white-space: nowrap;
 }
 
+.price-search__best {
+  margin-inline-end: 0.375rem;
+}
+
 .price-search__small {
   display: block;
   color: var(--admin-text-secondary);

@@ -78,6 +78,30 @@ describe('SupplierPriceSearchPageComponent', () => {
     expect(text()).toContain('It did not answer.');
   });
 
+  it('marks an offer of a supplier that is off, in the search and in the sheet', async () => {
+    c.result.set({ baseCurrency: 'USD', items: [offer({ supplierEnabled: false }), offer({ externalProductId: 'e2' })], suppliers: [] });
+    fixture.detectChanges();
+    const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.price-offer')].map((r) => r.textContent!);
+    expect(rows[0]).toContain('ADMIN.SUPPLIERS.PRICE_SEARCH.OFF');
+    expect(rows[1]).not.toContain('ADMIN.SUPPLIERS.PRICE_SEARCH.OFF');
+    expect(text()).toContain('ADMIN.SUPPLIERS.PRICE_SEARCH.OFF_NOTE');
+  });
+
+  it('never says no supplier has the product when no supplier answered', async () => {
+    const silent = { supplierId: 's3', supplierName: 'Visoria', status: 'Failed', count: 0, mayHaveMore: false, message: 'x' };
+    c.result.set({ baseCurrency: 'USD', items: [], suppliers: [silent] });
+    fixture.detectChanges();
+    expect(text()).toContain('ADMIN.SUPPLIERS.PRICE_SEARCH.NOBODY');
+    expect(text()).not.toContain('ADMIN.SUPPLIERS.PRICE_SEARCH.NOTHING');
+    c.result.set({ baseCurrency: 'USD', items: [], suppliers: [silent, { ...silent, supplierId: 's1', status: 'Ok' }] });
+    fixture.detectChanges();
+    expect(c.emptyKey()).toBe('ADMIN.SUPPLIERS.PRICE_SEARCH.NOTHING_SO_FAR');
+    c.result.set({ baseCurrency: 'USD', items: [], suppliers: [{ ...silent, status: 'Ok' }] });
+    fixture.detectChanges();
+    expect(c.emptyKey()).toBe('ADMIN.SUPPLIERS.PRICE_SEARCH.NOTHING');
+    expect(text()).toContain('ADMIN.SUPPLIERS.PRICE_SEARCH.NOTHING');
+  });
+
   it('a card value or an unavailable offer is never called the lowest price', async () => {
     expect(c.isLowest(offer({ priceBasis: 'FaceValue' }), 0)).toBe(false);
     expect(c.isLowest(offer({ priceBasis: 'Listed' }), 0)).toBe(false);

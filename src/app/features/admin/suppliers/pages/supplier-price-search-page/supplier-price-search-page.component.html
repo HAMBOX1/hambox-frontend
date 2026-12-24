@@ -43,12 +43,15 @@
               </p>
             }
             @if (r.items.length === 0) {
-              <app-admin-empty-state icon="pi pi-search" [title]="'ADMIN.SUPPLIERS.PRICE_SEARCH.NOTHING' | translate" />
+              <app-admin-empty-state icon="pi pi-search" [title]="emptyKey() | translate" />
             } @else {
               <p class="price-search__note">
                 {{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.COUNT' | translate: { offers: r.items.length, suppliers: r.suppliers.length - silent().length } }}
                 @if (cut()) {
                   {{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.CUT' | translate: { suppliers: cut() } }}
+                }
+                @if (anyOff()) {
+                  {{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.OFF_NOTE' | translate }}
                 }
               </p>
               <ul class="price-search__list">
@@ -61,6 +64,9 @@
                     <div class="price-offer__side">
                       @if (isLowest(offer, i)) {
                         <app-admin-status-badge [label]="'ADMIN.SUPPLIERS.PRICE_SEARCH.LOWEST' | translate" tone="success" />
+                      }
+                      @if (offer.supplierEnabled === false) {
+                        <app-admin-status-badge [label]="'ADMIN.SUPPLIERS.PRICE_SEARCH.OFF' | translate" tone="warning" />
                       }
                       <app-admin-status-badge
                         [label]="(offer.available ? 'ADMIN.SUPPLIERS.MAPPINGS.AVAILABLE' : 'ADMIN.SUPPLIERS.MAPPINGS.UNAVAILABLE') | translate"
@@ -181,7 +187,10 @@
                       </td>
                       <td>
                         @if (row.best; as best) {
-                          <span>{{ best.supplierName }}</span>
+                          <span class="price-search__best">{{ best.supplierName }}</span>
+                          @if (best.supplierEnabled === false) {
+                            <app-admin-status-badge [label]="'ADMIN.SUPPLIERS.PRICE_SEARCH.OFF' | translate" tone="warning" />
+                          }
                           <span class="price-search__small" dir="auto">{{ best.name }}</span>
                         } @else {
                           —
@@ -202,7 +211,11 @@
                           <span class="price-search__other">
                             <span dir="auto">{{ other.name }}</span>
                             <span class="price-search__small">
-                              {{ other.supplierName }} ·
+                              {{ other.supplierName }}
+                              @if (other.supplierEnabled === false) {
+                                ({{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.OFF' | translate }})
+                              }
+                              ·
                               <ng-container [ngTemplateOutlet]="price" [ngTemplateOutletContext]="{ $implicit: other }" />
                               · {{ (other.available ? 'ADMIN.SUPPLIERS.MAPPINGS.AVAILABLE' : 'ADMIN.SUPPLIERS.MAPPINGS.UNAVAILABLE') | translate }}
                             </span>

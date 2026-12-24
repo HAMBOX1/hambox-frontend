@@ -75,6 +75,13 @@ export class SupplierPriceSearchPageComponent {
   protected readonly searchError = signal<string | null>(null);
   protected readonly silent = computed(() => this.result()?.suppliers.filter((s) => s.status !== 'Ok') ?? []);
   protected readonly cut = computed(() => this.result()?.suppliers.filter((s) => s.mayHaveMore).map((s) => s.supplierName).join(', ') ?? '');
+  /** Nothing found is only a full answer when every supplier answered. */
+  protected readonly emptyKey = computed(() => {
+    const silent = this.silent().length;
+    const asked = this.result()?.suppliers.length ?? 0;
+    return `ADMIN.SUPPLIERS.PRICE_SEARCH.${silent === 0 ? 'NOTHING' : silent === asked ? 'NOBODY' : 'NOTHING_SO_FAR'}`;
+  });
+  protected readonly anyOff = computed(() => this.result()?.items.some((i) => i.supplierEnabled === false) ?? false);
   private searchId = 0;
 
   // ─── From a sheet ───

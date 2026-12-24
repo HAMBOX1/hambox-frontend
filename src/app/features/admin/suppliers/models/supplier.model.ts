@@ -386,6 +386,8 @@ export interface SupplierOfferDto {
   readonly priceInBase: number | null;
   readonly available: boolean;
   readonly imageUrl: string | null;
+  /** False when the supplier is switched off: it is searched, but the store does not sell from it. */
+  readonly supplierEnabled?: boolean;
 }
 
 export interface SupplierSearchStatusDto {
