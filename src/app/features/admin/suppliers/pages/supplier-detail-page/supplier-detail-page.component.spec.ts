@@ -410,4 +410,21 @@ describe('SupplierDetailPageComponent — edit mode (existing Bamboo supplier)',
     httpMock.expectNone((req) => req.method === 'PUT' && req.url === `/api/v1/suppliers/${supplierId}`);
     expect(c.settingsJsonError()).toBe('ADMIN.SUPPLIERS.DETAIL.ACCOUNT_ID_REQUIRED');
   });
+
+  it('moves the supplier-price switch only after a yes, and only once the server agrees', async () => {
+    c.askLiveCost(true);
+    fixture.detectChanges();
+    httpMock.expectNone((r) => r.url.endsWith('/use-live-cost'));
+    expect(c.detail().useLiveCost ?? false).toBe(false);
+
+    const done: Promise<void> = c.confirmLiveCost();
+    const req = httpMock.expectOne((r) => r.method === 'PUT' && r.url === `/api/v1/suppliers/${supplierId}/use-live-cost`);
+    expect(req.request.body).toEqual({ use: true });
+    req.flush(null);
+    await flushMicrotasks();
+    httpMock.match((r) => r.method === 'GET').forEach((r) => r.flush({ ...c.detail(), useLiveCost: true }));
+    await done;
+    expect(c.liveCostTarget()).toBeNull();
+    expect(c.detail().useLiveCost).toBe(true);
+  });
 });

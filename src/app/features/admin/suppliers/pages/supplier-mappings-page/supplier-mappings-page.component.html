@@ -85,7 +85,32 @@
               </span>
             </div>
           </td>
-          <td>{{ mapping.buyingPrice }} {{ mapping.currency }}</td>
+          <td>
+            <div class="supplier-mappings-page__cell">
+              <span class="supplier-mappings-page__cell-primary">{{ mapping.buyingPrice }} {{ mapping.currency }}</span>
+              @if (mapping.liveCost) {
+                <span class="admin-cell-secondary">
+                  {{ 'ADMIN.SUPPLIERS.LIVE_COST.FROM_SUPPLIER' | translate: { price: mapping.liveCost, currency: mapping.liveCostCurrency } }}
+                  · {{ (mapping.usesLiveCost ? 'ADMIN.SUPPLIERS.LIVE_COST.IN_USE' : 'ADMIN.SUPPLIERS.LIVE_COST.NOT_IN_USE') | translate }}
+                </span>
+              }
+              @if (mapping.pendingCost) {
+                <app-admin-status-badge
+                  [label]="'ADMIN.SUPPLIERS.LIVE_COST.HELD' | translate: { price: mapping.pendingCost, currency: mapping.pendingCostCurrency }"
+                  tone="warning"
+                />
+                <button
+                  *hamboxHasPermission="permissions.Suppliers.ManageMappings"
+                  pButton
+                  type="button"
+                  class="admin-btn-secondary admin-btn-sm"
+                  (click)="pendingTarget.set(mapping)"
+                >
+                  {{ 'ADMIN.SUPPLIERS.LIVE_COST.ACCEPT' | translate }}
+                </button>
+              }
+            </div>
+          </td>
           <td>
             @if (mapping.effectiveMarginPercent !== null) {
               {{ mapping.effectiveMarginPercent }}%
@@ -318,4 +343,17 @@
   [target]="mappingDrawerTarget()"
   (closed)="onMappingDrawerClosed()"
   (mappingCreated)="onMappingDrawerCreated()"
+/>
+
+<app-admin-confirm-dialog
+  [visible]="pendingTarget() !== null"
+  (visibleChange)="!$event && pendingTarget.set(null)"
+  [title]="'ADMIN.SUPPLIERS.LIVE_COST.ACCEPT_TITLE' | translate"
+  [message]="
+    'ADMIN.SUPPLIERS.LIVE_COST.ACCEPT_MESSAGE'
+      | translate: { product: pendingTarget()?.externalName ?? pendingTarget()?.externalProductId, price: pendingTarget()?.pendingCost, currency: pendingTarget()?.pendingCostCurrency }
+  "
+  [confirmLabel]="'ADMIN.SUPPLIERS.LIVE_COST.ACCEPT'"
+  [loading]="saving()"
+  (confirmed)="acceptPending()"
 />

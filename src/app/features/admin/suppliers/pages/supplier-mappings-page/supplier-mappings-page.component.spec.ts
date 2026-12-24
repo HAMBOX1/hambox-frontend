@@ -196,4 +196,36 @@ describe('SupplierMappingsPageComponent — new selection-based workflow', () =>
 
     expect(c.dialogOpen()).toBe(false);
   });
+
+  const heldMapping = {
+    id: 'mapping-1', supplierId: 'supplier-1', internalProductId: 'product-1', internalProductVariantId: null, externalProductId: '439685',
+    externalSku: null, externalName: 'Amazon Gift Card $10', buyingPrice: 10, currency: 'USD', priority: 100, status: 'Active',
+    createdOnUtc: '2026-01-01T00:00:00Z', internalProductName: 'Amazon Gift Card', internalVariantSku: null,
+    liveCost: 9.4, liveCostCurrency: 'USD', usesLiveCost: true, pendingCost: 2, pendingCostCurrency: 'USD',
+  };
+
+  it('accepting a held price sends exactly the price that was on screen', async () => {
+    c.pendingTarget.set(heldMapping);
+    const done: Promise<void> = c.acceptPending();
+    const req = httpMock.expectOne((r) => r.url === '/api/v1/suppliers/supplier-1/mappings/mapping-1/pending-cost/accept');
+    expect(req.request.body).toEqual({ cost: 2, currency: 'USD' });
+    req.flush(null);
+    await flushMicrotasks();
+    httpMock.expectOne((r) => r.method === 'GET' && r.url === '/api/v1/suppliers/supplier-1/mappings').flush([]);
+    await done;
+    expect(c.pendingTarget()).toBeNull();
+  });
+
+  it('says so and reloads when the held price has changed since', async () => {
+    const said = vi.spyOn(c.messageService, 'add');
+    c.pendingTarget.set(heldMapping);
+    const done: Promise<void> = c.acceptPending();
+    httpMock
+      .expectOne((r) => r.url.endsWith('/pending-cost/accept'))
+      .flush({ error: { code: 'Suppliers.PendingCostChanged', description: 'It changed.' } }, { status: 409, statusText: 'Conflict' });
+    await flushMicrotasks();
+    httpMock.expectOne((r) => r.method === 'GET' && r.url === '/api/v1/suppliers/supplier-1/mappings').flush([]);
+    await done;
+    expect(said).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }));
+  });
 });

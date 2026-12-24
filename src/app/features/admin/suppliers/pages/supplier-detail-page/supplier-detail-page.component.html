@@ -361,6 +361,22 @@
           </p>
         }
 
+        @if (detail(); as d) {
+          <div class="supplier-detail-page__live-cost">
+            <label class="supplier-detail-page__live-cost-switch">
+              <p-toggleswitch
+                [ngModel]="d.useLiveCost ?? false"
+                (ngModelChange)="askLiveCost($event)"
+                [disabled]="!canEdit || actionLoading() || (!d.reportsUnitCost && !d.useLiveCost)"
+              />
+              <span>{{ 'ADMIN.SUPPLIERS.LIVE_COST.SWITCH' | translate }}</span>
+            </label>
+            <span class="supplier-detail-page__hint">
+              {{ (d.reportsUnitCost ? 'ADMIN.SUPPLIERS.LIVE_COST.SWITCH_HINT' : 'ADMIN.SUPPLIERS.LIVE_COST.NOT_REPORTED') | translate }}
+            </span>
+          </div>
+        }
+
         <div class="supplier-detail-page__actions">
           <button
             pButton
@@ -408,6 +424,15 @@
   [destructive]="true"
   [loading]="actionLoading()"
   (confirmed)="confirmDelete()"
+/>
+
+<app-admin-confirm-dialog
+  [visible]="liveCostTarget() !== null"
+  (visibleChange)="!$event && liveCostTarget.set(null)"
+  [title]="'ADMIN.SUPPLIERS.LIVE_COST.SWITCH' | translate"
+  [message]="(liveCostTarget() ? 'ADMIN.SUPPLIERS.LIVE_COST.CONFIRM_ON' : 'ADMIN.SUPPLIERS.LIVE_COST.CONFIRM_OFF') | translate"
+  [loading]="actionLoading()"
+  (confirmed)="confirmLiveCost()"
 />
 
 <app-admin-unsaved-changes-dialog

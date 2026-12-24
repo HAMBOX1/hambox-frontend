@@ -43,6 +43,9 @@ export interface SupplierDetailDto {
   readonly isEnabled: boolean;
   readonly createdOnUtc: string;
   readonly modifiedOnUtc: string | null;
+  readonly useLiveCost?: boolean;
+  /** False for a supplier that never says what a unit costs us. */
+  readonly reportsUnitCost?: boolean;
 }
 
 export interface CreateSupplierRequest {
@@ -118,6 +121,15 @@ export interface SupplierMappingDto {
   readonly sellingPrice: number | null;
   /** True when this mapping is the one currently driving the variant's storefront effective price. */
   readonly isSelectedForPricing: boolean;
+  /** What the supplier itself last said one unit costs us. Null when it does not say. */
+  readonly liveCost?: number | null;
+  readonly liveCostCurrency?: string | null;
+  readonly liveCostCheckedAtUtc?: string | null;
+  /** The store uses `liveCost` instead of the typed buying price. */
+  readonly usesLiveCost?: boolean;
+  /** A sharply lower price waiting for an admin to accept it. */
+  readonly pendingCost?: number | null;
+  readonly pendingCostCurrency?: string | null;
 }
 
 /** Counts for the supplier detail page's availability status section, from `GET /suppliers/{id}/availability-summary`. */
@@ -355,3 +367,52 @@ export const CODESWHOLESALE_BASE_URLS: Readonly<Record<'Sandbox' | 'Production',
   Sandbox: 'https://sandbox.codeswholesale.com',
   Production: 'https://api.codeswholesale.com',
 };
+
+// ─── Price search across suppliers ──────────────────────────────
+
+/** Only a 'Cost' is known to be what we pay. */
+export type SupplierPriceBasis = 'Cost' | 'Listed' | 'FaceValue';
+
+export interface SupplierOfferDto {
+  readonly supplierId: string;
+  readonly supplierName: string;
+  readonly externalProductId: string;
+  readonly name: string;
+  readonly brandName: string | null;
+  readonly priceBasis: SupplierPriceBasis;
+  readonly price: number | null;
+  readonly maxPrice: number | null;
+  readonly currency: string;
+  readonly priceInBase: number | null;
+  readonly available: boolean;
+  readonly imageUrl: string | null;
+}
+
+export interface SupplierSearchStatusDto {
+  readonly supplierId: string;
+  readonly supplierName: string;
+  readonly status: 'Ok' | 'Failed' | 'NotReady';
+  readonly count: number;
+  readonly mayHaveMore: boolean;
+  readonly message: string | null;
+}
+
+export interface SupplierPriceSearchDto {
+  readonly baseCurrency: string;
+  readonly items: readonly SupplierOfferDto[];
+  readonly suppliers: readonly SupplierSearchStatusDto[];
+}
+
+export interface SupplierSheetNamesDto {
+  readonly rows: readonly { readonly row: number; readonly name: string }[];
+  readonly repeated: number;
+  readonly empty: number;
+}
+
+export interface SupplierSheetMatchDto {
+  readonly name: string;
+  readonly status: 'Found' | 'Review' | 'NotFound';
+  readonly best: SupplierOfferDto | null;
+  readonly others: readonly SupplierOfferDto[];
+  readonly notAnswered: readonly string[];
+}

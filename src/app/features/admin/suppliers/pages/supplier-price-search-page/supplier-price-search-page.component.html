@@ -1,0 +1,241 @@
+<section class="admin-page price-search">
+  <app-admin-page-header
+    [title]="'ADMIN.SUPPLIERS.PRICE_SEARCH.TITLE' | translate"
+    [subtitle]="'ADMIN.SUPPLIERS.PRICE_SEARCH.SUBTITLE' | translate"
+    [breadcrumbs]="breadcrumbs"
+  />
+
+  <p-tabs class="admin-detail-tabs" value="search">
+    <p-tablist>
+      <p-tab value="search">{{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.TAB_SEARCH' | translate }}</p-tab>
+      <p-tab value="sheet">{{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.TAB_SHEET' | translate }}</p-tab>
+    </p-tablist>
+
+    <p-tabpanels>
+      <p-tabpanel value="search">
+        <div class="price-search__panel">
+          <form class="price-search__form" (ngSubmit)="search()">
+            <input
+              pInputText
+              name="term"
+              type="search"
+              maxlength="200"
+              [ngModel]="term()"
+              (ngModelChange)="term.set($event)"
+              [placeholder]="'ADMIN.SUPPLIERS.PRICE_SEARCH.PLACEHOLDER' | translate"
+              [attr.aria-label]="'ADMIN.SUPPLIERS.PRICE_SEARCH.PLACEHOLDER' | translate"
+            />
+            <button pButton type="submit" class="admin-btn-primary" [disabled]="!term().trim() || searching()" [loading]="searching()">
+              {{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.SEARCH' | translate }}
+            </button>
+          </form>
+
+          @if (searchError()) {
+            <app-admin-error-alert [message]="searchError()!" [retryLabel]="'ADMIN.SUPPLIERS.MAPPINGS.RETRY' | translate" (retry)="search()" />
+          } @else if (searching()) {
+            <p class="price-search__note">{{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.SEARCHING' | translate }}</p>
+            <app-admin-loading-skeleton variant="table" [rows]="5" />
+          } @else if (result(); as r) {
+            @for (s of silent(); track s.supplierId) {
+              <p class="price-search__warning" role="status">
+                <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                <span><b>{{ s.supplierName }}</b>: {{ s.message }}</span>
+              </p>
+            }
+            @if (r.items.length === 0) {
+              <app-admin-empty-state icon="pi pi-search" [title]="'ADMIN.SUPPLIERS.PRICE_SEARCH.NOTHING' | translate" />
+            } @else {
+              <p class="price-search__note">
+                {{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.COUNT' | translate: { offers: r.items.length, suppliers: r.suppliers.length - silent().length } }}
+                @if (cut()) {
+                  {{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.CUT' | translate: { suppliers: cut() } }}
+                }
+              </p>
+              <ul class="price-search__list">
+                @for (offer of r.items; track offer.supplierId + offer.externalProductId; let i = $index) {
+                  <li class="price-offer" [class.price-offer--lowest]="isLowest(offer, i)" [class.price-offer--off]="!offer.available">
+                    <div class="price-offer__main">
+                      <span class="price-offer__name" dir="auto">{{ offer.name }}</span>
+                      <a class="price-offer__supplier" [routerLink]="['/admin/suppliers', offer.supplierId]">{{ offer.supplierName }}</a>
+                    </div>
+                    <div class="price-offer__side">
+                      @if (isLowest(offer, i)) {
+                        <app-admin-status-badge [label]="'ADMIN.SUPPLIERS.PRICE_SEARCH.LOWEST' | translate" tone="success" />
+                      }
+                      <app-admin-status-badge
+                        [label]="(offer.available ? 'ADMIN.SUPPLIERS.MAPPINGS.AVAILABLE' : 'ADMIN.SUPPLIERS.MAPPINGS.UNAVAILABLE') | translate"
+                        [tone]="offer.available ? 'info' : 'neutral'"
+                      />
+                    </div>
+                    <div class="price-offer__price">
+                      <ng-container [ngTemplateOutlet]="price" [ngTemplateOutletContext]="{ $implicit: offer }" />
+                      @if (offer.priceInBase !== null && offer.currency !== r.baseCurrency) {
+                        <span class="price-search__small" dir="ltr">≈ {{ offer.priceInBase | number: '1.2-2' }} {{ r.baseCurrency }}</span>
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          } @else {
+            <p class="price-search__note">{{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.HINT' | translate }}</p>
+          }
+        </div>
+      </p-tabpanel>
+
+      <p-tabpanel value="sheet">
+        <div class="price-search__panel">
+          <p class="price-search__note">
+            {{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.SHEET_HINT' | translate }}
+            <button type="button" class="price-search__link" [disabled]="downloading()" (click)="downloadTemplate()">
+              {{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.TEMPLATE' | translate }}
+            </button>
+          </p>
+
+          <app-admin-file-dropzone
+            accept=".xlsx,.csv"
+            [hint]="'ADMIN.SUPPLIERS.PRICE_SEARCH.FILE_HINT' | translate"
+            [disabled]="reading() || running()"
+            (fileSelected)="readSheet($event)"
+          />
+
+          @if (sheetError()) {
+            <app-admin-error-alert
+              [message]="sheetError()!"
+              [showRetry]="sheet() !== null && percent() < 100"
+              [retryLabel]="'ADMIN.SUPPLIERS.PRICE_SEARCH.CARRY_ON' | translate"
+              (retry)="run()"
+            />
+          }
+
+          @if (sheet(); as s) {
+            <div class="price-search__progress">
+              <app-admin-progress-bar
+                [percent]="percent()"
+                [label]="'ADMIN.SUPPLIERS.PRICE_SEARCH.PROGRESS' | translate: { file: fileName(), done: rows().length, total: s.rows.length }"
+              />
+              <div class="price-search__actions">
+                @if (running()) {
+                  <button pButton type="button" class="admin-btn-secondary admin-btn-sm" (click)="stop()">
+                    {{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.STOP' | translate }}
+                  </button>
+                } @else if (percent() < 100 && !sheetError()) {
+                  <button pButton type="button" class="admin-btn-secondary admin-btn-sm" (click)="run()">
+                    {{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.CARRY_ON' | translate }}
+                  </button>
+                }
+                <button
+                  pButton
+                  type="button"
+                  class="admin-btn-primary admin-btn-sm"
+                  [disabled]="running() || rows().length === 0 || downloading()"
+                  (click)="download()"
+                >
+                  {{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.DOWNLOAD' | translate }}
+                </button>
+              </div>
+            </div>
+            <p class="price-search__note">
+              {{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.SUMMARY' | translate: counts() }}
+              @if (s.repeated > 0) {
+                {{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.REPEATED' | translate: { count: s.repeated } }}
+              }
+            </p>
+          }
+
+          @if (rows().length > 0) {
+            <div class="price-search__scroll">
+              <table class="price-search__table">
+                <thead>
+                  <tr>
+                    <th>{{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.COL_NAME' | translate }}</th>
+                    <th>{{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.COL_PRICE' | translate }}</th>
+                    <th>{{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.COL_SUPPLIER' | translate }}</th>
+                    <th>{{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.COL_AVAILABILITY' | translate }}</th>
+                    <th>{{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.COL_OTHERS' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of rows(); track row.name) {
+                    <tr>
+                      <td>
+                        <span dir="auto" class="price-search__asked">{{ row.name }}</span>
+                        @if (row.status !== 'Found') {
+                          <app-admin-status-badge
+                            [label]="'ADMIN.SUPPLIERS.PRICE_SEARCH.STATUS_' + row.status.toUpperCase() | translate"
+                            [tone]="row.status === 'Review' ? 'warning' : 'neutral'"
+                          />
+                        }
+                        @if (row.notAnswered.length > 0) {
+                          <span class="price-search__small">
+                            {{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.NOT_ANSWERED' | translate: { suppliers: row.notAnswered.join(', ') } }}
+                          </span>
+                        }
+                      </td>
+                      <td>
+                        @if (row.best; as best) {
+                          <ng-container [ngTemplateOutlet]="price" [ngTemplateOutletContext]="{ $implicit: best }" />
+                        } @else {
+                          —
+                        }
+                      </td>
+                      <td>
+                        @if (row.best; as best) {
+                          <span>{{ best.supplierName }}</span>
+                          <span class="price-search__small" dir="auto">{{ best.name }}</span>
+                        } @else {
+                          —
+                        }
+                      </td>
+                      <td>
+                        @if (row.best; as best) {
+                          <app-admin-status-badge
+                            [label]="(best.available ? 'ADMIN.SUPPLIERS.MAPPINGS.AVAILABLE' : 'ADMIN.SUPPLIERS.MAPPINGS.UNAVAILABLE') | translate"
+                            [tone]="best.available ? 'success' : 'neutral'"
+                          />
+                        } @else {
+                          —
+                        }
+                      </td>
+                      <td>
+                        @for (other of row.others; track other.supplierId + other.externalProductId) {
+                          <span class="price-search__other">
+                            <span dir="auto">{{ other.name }}</span>
+                            <span class="price-search__small">
+                              {{ other.supplierName }} ·
+                              <ng-container [ngTemplateOutlet]="price" [ngTemplateOutletContext]="{ $implicit: other }" />
+                              · {{ (other.available ? 'ADMIN.SUPPLIERS.MAPPINGS.AVAILABLE' : 'ADMIN.SUPPLIERS.MAPPINGS.UNAVAILABLE') | translate }}
+                            </span>
+                          </span>
+                        } @empty {
+                          —
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </p-tabpanel>
+    </p-tabpanels>
+  </p-tabs>
+</section>
+
+<ng-template #price let-offer>
+  <span class="price-search__amount" dir="ltr">
+    @if (offer.price === null) {
+      —
+    } @else {
+      {{ offer.price | number: '1.2-4' }}
+      @if (offer.maxPrice !== null) {
+        – {{ offer.maxPrice | number: '1.2-4' }}
+      }
+      {{ offer.currency }}
+    }
+  </span>
+  @if (offer.priceBasis !== 'Cost') {
+    <span class="price-search__small">{{ 'ADMIN.SUPPLIERS.PRICE_SEARCH.BASIS_' + offer.priceBasis.toUpperCase() | translate }}</span>
+  }
+</ng-template>

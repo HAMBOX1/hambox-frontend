@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormsModule, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MenuItem, MessageService } from 'primeng/api';
@@ -12,6 +12,7 @@ import { PasswordModule } from 'primeng/password';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 
 import { HasUnsavedChanges } from '../../../../../core/guards/unsaved-changes.guard';
 import { PERMISSIONS } from '../../../../../core/permissions/permission.constants';
@@ -62,6 +63,8 @@ import { SuppliersManagementFacade } from '../../services/suppliers-management.f
     AdminStatusBadgeComponent,
     AdminActionMenuComponent,
     HamboxDatePipe,
+    ToggleSwitchModule,
+    FormsModule,
   ],
   providers: [SuppliersManagementFacade, MessageService],
   templateUrl: './supplier-detail-page.component.html',
@@ -89,6 +92,9 @@ export class SupplierDetailPageComponent implements OnInit, HasUnsavedChanges {
   protected readonly actionLoading = this.facade.actionLoading;
   protected readonly providerTypes = this.facade.providerTypes;
   protected readonly testResult = this.facade.testResult;
+  protected readonly canEdit = this.permissionService.hasPermission(PERMISSIONS.Suppliers.Edit);
+  /** The new position of the supplier-price switch, waiting for confirmation. */
+  protected readonly liveCostTarget = signal<boolean | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
     name: ['', Validators.required],
@@ -594,6 +600,28 @@ export class SupplierDetailPageComponent implements OnInit, HasUnsavedChanges {
         life: 5000,
       });
     }
+  }
+
+  /** The switch changes store prices, so it asks first and only moves once the server agrees. */
+  protected askLiveCost(use: boolean): void {
+    this.liveCostTarget.set(use);
+  }
+
+  protected async confirmLiveCost(): Promise<void> {
+    const id = this.supplierId();
+    const use = this.liveCostTarget();
+    if (id === null || use === null) {
+      return;
+    }
+
+    const success = await this.facade.setUseLiveCost(id, use);
+    this.liveCostTarget.set(null);
+    this.messageService.add({
+      severity: success ? 'success' : 'error',
+      summary: this.translate.instant(success ? 'ADMIN.SUPPLIERS.LIVE_COST.SAVED' : 'ADMIN.SUPPLIERS.MESSAGES.ACTION_FAILED'),
+      detail: success ? '' : (this.facade.detailError() ?? ''),
+      life: 5000,
+    });
   }
 
   protected requestDelete(): void {

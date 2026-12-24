@@ -200,6 +200,27 @@ export class SuppliersManagementFacade {
     return this.runAction(id, () => this.api.post<void>(SUPPLIERS_API.enable(id)));
   }
 
+  async setUseLiveCost(id: string, use: boolean): Promise<boolean> {
+    return this.runAction(id, () => this.api.put<void>(SUPPLIERS_API.useLiveCost(id), { use }));
+  }
+
+  /** Sends the price the admin saw, so the server refuses when a newer one has arrived. Null on success, else the reason. */
+  async acceptPendingCost(mapping: SupplierMappingDto): Promise<string | null> {
+    try {
+      await firstValueFrom(
+        this.api.post<void>(SUPPLIERS_API.acceptPendingCost(mapping.supplierId, mapping.id), {
+          cost: mapping.pendingCost,
+          currency: mapping.pendingCostCurrency,
+        }),
+      );
+      return null;
+    } catch (error) {
+      return this.toErrorMessage(error, 'Failed.');
+    } finally {
+      await this.loadMappings(mapping.supplierId);
+    }
+  }
+
   async disableSupplier(id: string): Promise<boolean> {
     return this.runAction(id, () => this.api.post<void>(SUPPLIERS_API.disable(id)));
   }

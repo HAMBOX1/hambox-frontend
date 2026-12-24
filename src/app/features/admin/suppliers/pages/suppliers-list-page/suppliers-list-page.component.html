@@ -8,6 +8,14 @@
   >
     <a
       adminHeaderActions
+      pButton
+      class="admin-btn-secondary"
+      routerLink="/admin/suppliers/price-search"
+      [label]="'ADMIN.SUPPLIERS.PRICE_SEARCH.TITLE' | translate"
+      icon="pi pi-search"
+    ></a>
+    <a
+      adminHeaderActions
       *hamboxHasPermission="permissions.Suppliers.Create"
       pButton
       class="admin-btn-primary"

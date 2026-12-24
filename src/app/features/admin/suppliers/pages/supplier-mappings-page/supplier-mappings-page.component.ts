@@ -105,6 +105,8 @@ export class SupplierMappingsPageComponent implements OnInit {
   protected readonly deleteDialogOpen = signal(false);
   protected readonly deleteTarget = signal<SupplierMappingDto | null>(null);
   protected readonly saving = signal(false);
+  /** The link whose held price is being looked at. */
+  protected readonly pendingTarget = signal<SupplierMappingDto | null>(null);
 
   protected readonly statusOptions = [
     { label: 'Active', value: 'Active' },
@@ -126,6 +128,24 @@ export class SupplierMappingsPageComponent implements OnInit {
     /** Null = use the platform default margin (Commerce Platform Settings). */
     marginPercentOverride: this.fb.control<number | null>(null, [Validators.min(0)]),
   });
+
+  protected async acceptPending(): Promise<void> {
+    const mapping = this.pendingTarget();
+    if (!mapping || this.saving()) {
+      return;
+    }
+
+    this.saving.set(true);
+    const problem = await this.facade.acceptPendingCost(mapping);
+    this.saving.set(false);
+    this.pendingTarget.set(null);
+    this.messageService.add({
+      severity: problem ? 'error' : 'success',
+      summary: this.translate.instant(problem ? 'ADMIN.SUPPLIERS.MESSAGES.ACTION_FAILED' : 'ADMIN.SUPPLIERS.LIVE_COST.ACCEPTED'),
+      detail: problem ?? '',
+      life: 6000,
+    });
+  }
 
   /** Currency is derived, never typed — from the selected supplier catalog item once picked, otherwise the existing mapping's currency in edit mode. */
   protected readonly currency = computed(() => this.selectedCatalogItem()?.currency ?? this.editingMapping()?.currency ?? 'USD');

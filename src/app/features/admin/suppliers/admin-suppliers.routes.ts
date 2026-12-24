@@ -23,6 +23,14 @@ export const routes: Routes = [
     canDeactivate: [unsavedChangesGuard],
   },
   {
+    path: 'price-search',
+    loadComponent: () =>
+      import('./pages/supplier-price-search-page/supplier-price-search-page.component').then(
+        (c) => c.SupplierPriceSearchPageComponent,
+      ),
+    canActivate: [permissionGuard([PERMISSIONS.Suppliers.View])],
+  },
+  {
     path: ':id/map-products',
     loadComponent: () =>
       import('./pages/map-products-page/map-products-page.component').then(
